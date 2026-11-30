@@ -116,3 +116,16 @@ def test_publish_status(setup):
     s.publish()
     states = {r["name"]: r["state"] for r in s.control.view()["status"]["tasks"]}
     assert states == {"a": "due", "b": "due", "c": "disabled", "hi": "locked until level 500"}
+
+
+def test_buttons_wake_a_long_wait(setup):
+    s = setup()
+    s.next_run = {t.name: datetime.now() + timedelta(hours=1) for t in s.tasks}
+    calls = []
+
+    def sleep(sec):
+        calls.append(sec)
+        s.control.refresh_requested = True   # the user presses "Refresh data" during the wait
+    s.game.sleep = sleep
+    s._idle_wait(600)
+    assert len(calls) == 1                   # woke after the first second, not after 600 s

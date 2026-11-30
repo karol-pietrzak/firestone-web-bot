@@ -227,7 +227,20 @@ class Scheduler:
             return
         self.run_fillers()
         self.publish()
-        self.game.sleep(float(self.settings.section("bot")["scan_interval"]))
+        self._idle_wait(float(self.settings.section("bot")["scan_interval"]))
+
+    def _idle_wait(self, seconds: float) -> None:
+        """Wait up to `seconds`, but wake at once for a button on the settings page (Refresh data, Run now,
+        Pause) or when a task becomes due: a long check interval must not delay what the user asked for."""
+        import time
+
+        end = time.time() + seconds
+        while time.time() < end:
+            if self.control.refresh_requested or self.control.paused or self.control.run_now:
+                return
+            if self.due() is not None:
+                return
+            self.game.sleep(min(1.0, max(0.0, end - time.time())))
 
     def run_forever(self, should_stop=lambda: False) -> None:
         self.control.say("running")
