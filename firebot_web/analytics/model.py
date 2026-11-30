@@ -12,9 +12,14 @@ Where the numbers come from (checked against the game's own screens on 2026-12-0
 - Hero gold-level milestones: x2 every 25 levels, x1.5 more every 100 (fan wiki; the 25-level block cost
   predicted from 100 * 1.12^(L-1) matches the game's shown cost to 0.1 orders of magnitude).
 
-Simplifications, stated so they can be judged:
-- Party damage is split equally between the five party heroes (the game does not send per-hero damage).
-- An "all heroes" slot multiplies every hero's attribute; a hero slot multiplies only its hero's.
+Measured: every item is a separate multiplier. Enchanting a bench hero's Relic (rare, level 2 -> 3, its effect
++27,300% -> +54,700%, i.e. x548/274 = x2.0) doubled another bench hero's damage, health and armor
+(Talia 2.53e177 -> 5.07e177, x2.00) on 2026-12-01. So "all heroes" items work from any hero, party or not, and
+each multiplies the stats by its own (1 + effect).
+
+Simplification, stated so it can be judged:
+- Party damage is split equally between the five party heroes (the game does not send per-hero damage), which
+  only matters for items that boost one hero.
 """
 
 from __future__ import annotations
@@ -172,7 +177,8 @@ def build_report(store) -> dict:
         "notes": [
             "One enchant level roughly doubles that item's effect, so the plan ranks by party damage gained "
             "per void crystal.",
-            "Wrist and Relic boost all heroes, so they usually win, including on heroes outside the party.",
+            "Wrist and Relic boost all heroes from any hero, party or bench, and each item multiplies on its own "
+            "(measured: one 480-crystal relic enchant on a bench hero doubled every hero's damage).",
             "Party damage is assumed to be split evenly between the five party heroes.",
             "Costs above enchant level 8 come from the fan wiki and are estimates.",
         ],
