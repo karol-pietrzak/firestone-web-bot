@@ -128,8 +128,9 @@ def find_green_buttons(img: np.ndarray, rect: Rect, min_area: int = 1500) -> lis
     out = []
     for i in range(1, n):
         x, y, w, h, area = stats[i]
-        # Buttons are wide, solid shapes; green icons and text are small or thin.
-        if area >= min_area and w >= 60 and 25 <= h <= 90 and area / (w * h) > 0.5:
+        # Buttons are wide, solid shapes at least ~35 px tall; green icons and text are small or thin, and
+        # green progress bars (~25 px) are too low.
+        if area >= min_area and w >= 60 and 30 <= h <= 90 and area / (w * h) > 0.5:
             out.append((x1 + int(centroids[i][0]), y1 + int(centroids[i][1])))
     return sorted(out, key=lambda p: (p[1], p[0]))
 

@@ -17,6 +17,7 @@ PREVIEW_TIME = (660, 527, 810, 555)                # "Real time" in the mission 
 PREVIEW_START = (640, 572, 815, 628)               # green "Start mission" (never the orange paid button)
 NEW_MISSIONS = (40, 684, 275, 710)                 # "New missions in" timer, bottom left
 REWARDS_POPUP = (255, 135, 1025, 485)              # "Mission Rewards" popup with a green Okay
+PANEL_AREA = (10, 140, 195, 700)                   # running/finished missions list (green = Claim)
 
 
 def _panel_entries(img: np.ndarray) -> list[tuple[int, timedelta | None]]:
@@ -61,16 +62,19 @@ class MapMissions(Task):
         self._start_idle(game)
         return self._next_run(game)
 
-    # A finished mission shows no timer in the left list.
+    # A finished mission shows a green Claim button in the left list instead of its timer. Claiming opens
+    # "Mission Rewards" with a green Okay. Only green buttons are pressed: a running mission's card opens a
+    # preview with a red Cancel and an orange gem Speed up, and neither may ever be clicked.
     def _collect_finished(self, game: Game) -> None:
-        for top, remaining in read_panel(game):
-            if remaining is not None:
-                continue
-            # Opening a finished mission's card grants it and shows "Mission Rewards" with a green Okay.
-            game.click((100, top + 40), wait=2.0)
-            if not click_green(game, REWARDS_POPUP, limit=1, screen=None):
-                game.save_shot("map-finished-mission-unexpected")
-            game.back_to("map")
+        for _ in range(PANEL_MAX):
+            claims = v.find_green_buttons(game.shot(), PANEL_AREA)
+            if not claims:
+                return
+            game.click(claims[0], wait=2.0)
+            if not click_green(game, REWARDS_POPUP, limit=1):
+                game.save_shot("map-claim-unexpected")
+            if not game.back_to("map"):
+                return
 
     def _start_idle(self, game: Game) -> None:
         img = game.shot()

@@ -136,3 +136,23 @@ def test_free_button(shot, rect, safe):
 def test_dimmed_screen_is_not_recognised():
     dim = (img("back3") * 0.45).astype("uint8")   # what a popup's dark overlay does to the screen behind
     assert v.recognise(dim) is None
+
+
+def test_map_claim_button_not_progress_bar():
+    shot = img("map_claim_and_running")
+    from firebot_web.tasks.map_missions import PANEL_AREA
+    assert v.find_green_buttons(shot, PANEL_AREA) == [(116, 214)]                 # Riverside "Claim"
+    # The running mission's preview offers only red Cancel and orange gem Speed up: nothing to press.
+    assert v.find_green_buttons(shot, (255, 135, 1025, 570)) == []
+    assert not v.is_free_button(shot, (636, 496, 818, 560))                        # red Cancel
+    assert not v.is_free_button(shot, (836, 496, 1018, 560))                       # gem Speed up
+
+
+def test_expedition_and_ritual_timers():
+    e = img("expedition_running")
+    assert str(v.read_duration(e, (300, 222, 630, 250))) == "0:40:58"
+    assert str(v.read_duration(e, (690, 95, 790, 122), short_is_hm=True)) == "2:05:09"
+    assert v.find_green_buttons(e, (250, 130, 1030, 670)) == []    # grey Claim / Start, red X: nothing
+    r = img("rituals_running")
+    assert str(v.read_duration(r, (950, 315, 1210, 360))) == "0:39:55"
+    assert v.find_green_buttons(r, (940, 385, 1220, 620)) == []    # grey Start: nothing

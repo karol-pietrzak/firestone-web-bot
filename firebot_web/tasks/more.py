@@ -79,16 +79,18 @@ class DailyRewards(Task):
 class Expeditions(Task):
     name = "expeditions"
     AREA = (250, 130, 1030, 670)
-    RENEW_TIMER = (690, 95, 780, 122)  # "Expeditions will be renewed in: h:mm"
+    RENEW_TIMER = (690, 95, 790, 122)   # "Expeditions will be renewed in: h:mm(:ss)"
+    CURRENT_TIMER = (300, 222, 630, 250)  # running expedition's remaining time
 
     def run(self, game: Game) -> datetime:
         game.go("expeditions")
         if click_green(game, self.AREA, limit=3, screen="expeditions"):
             game.save_shot("expeditions-acted")
         img = game.shot()
+        running = v.read_duration(img, self.CURRENT_TIMER)
         renew = v.read_duration(img, self.RENEW_TIMER, short_is_hm=True)
-        # A running expedition's own timer has not been seen yet: check at least hourly.
-        return now_plus(earliest(renew, timedelta(hours=1)), timedelta(hours=1))
+        # Back when the running expedition ends, or when new ones arrive; at least every 2 hours.
+        return now_plus(earliest(running, renew, timedelta(hours=2)), timedelta(hours=1))
 
 
 class FreePickaxes(Task):
