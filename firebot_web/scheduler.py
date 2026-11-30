@@ -195,9 +195,7 @@ class Scheduler:
     def step(self) -> None:
         """One pass of the loop: settings, requests, then a task or the fillers, then a short wait."""
         self.apply_settings()
-        for name in self.control.take_run_requests():
-            if name in {t.name for t in self.tasks}:
-                self.next_run[name] = datetime.min
+        forced = [t for t in self.tasks if t.name in self.control.take_run_requests()]
         if self.control.refresh_requested:
             self.control.refresh_requested = False
             self.control.say("reloading the game to refresh the data")
@@ -211,6 +209,13 @@ class Scheduler:
         if self.control.paused:
             self.publish()
             self.game.sleep(1)
+            return
+        if forced:
+            # "Run now" is an explicit request: it runs even while the player is active.
+            self._refresh_level()
+            for task in forced:
+                if self.is_allowed(task):
+                    self.run_task(task)
             return
         idle = self.player_idle_for()
         if idle is not None and idle < PLAYER_IDLE:
