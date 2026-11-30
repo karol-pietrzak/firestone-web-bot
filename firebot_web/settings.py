@@ -15,9 +15,7 @@ from typing import Any
 
 import yaml
 
-from firebot_web.config import ROOT
-
-CONFIG_PATH = ROOT / "config.yaml"
+from firebot_web.config import CONFIG_PATH
 
 
 @dataclass(frozen=True)

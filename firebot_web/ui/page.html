@@ -69,6 +69,10 @@
                           background: #fff; transition: .15s; }
   .switch input:checked + span { background: var(--ok); }
   .switch input:checked + span::before { transform: translateX(18px); }
+  .connrow { display: flex; align-items: center; gap: 12px; }
+  .cdot { width: 10px; height: 10px; border-radius: 50%; background: var(--off); flex: none; }
+  .cdot.ok { background: var(--ok); } .cdot.warn { background: var(--warn); }
+  .ctitle { font-weight: 600; }
   .savebar { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 12px; }
   .savebar .msg { color: var(--muted); font-size: 13px; flex: 1; }
 </style>
@@ -82,6 +86,12 @@
 </header>
 <main>
   <div style="display:grid;gap:20px;align-content:start">
+    <section class="card" id="conn">
+      <h2>Game</h2>
+      <div class="connrow"><span id="conn-dot" class="cdot"></span><div style="flex:1">
+        <div id="conn-title" class="ctitle">Starting…</div><div id="conn-help" class="help" style="margin:2px 0 0"></div></div>
+        <button class="primary" id="open-game" hidden>Open game</button></div>
+    </section>
     <section class="card">
       <h2>Tasks</h2>
       <table id="tasks"></table>
@@ -215,7 +225,25 @@ async function save(ev) {
   $('#msg').textContent = 'Saved. The bot picks it up within a few seconds.';
 }
 
+const CONN = {
+  starting:  ['', 'Starting…', ''],
+  no_chrome: ['warn', 'The game is not open', 'Press “Open game”. Log in on Armor Games and start the game; the bot connects by itself. You can then put the Chrome window behind others.'],
+  no_game:   ['warn', 'Waiting for the game', 'Chrome is open. Log in on Armor Games and start the game in that window.'],
+  connected: ['ok', 'Playing', 'The bot is connected to the game. Keep the Chrome window open (it can be behind other windows).'],
+  lost:      ['warn', 'Reconnecting…', 'The connection to the game was lost; retrying.'],
+  stopped:   ['', 'Stopped', ''],
+};
+
+function renderConnection(state) {
+  const [cls, title, help] = CONN[state] || CONN.starting;
+  $('#conn-dot').className = 'cdot ' + cls;
+  $('#conn-title').textContent = title;
+  $('#conn-help').textContent = help;
+  $('#open-game').hidden = !(state === 'no_chrome');
+}
+
 function renderStatus(view) {
+  renderConnection(view.connection);
   paused = view.paused;
   const st = $('#state');
   st.textContent = paused ? 'paused' : 'running';
@@ -252,6 +280,11 @@ async function init() {
   renderSettings();
   $('#settings').addEventListener('submit', save);
   $('#save').addEventListener('click', save);
+  $('#open-game').addEventListener('click', async () => {
+    $('#open-game').disabled = true;
+    await fetch('/api/open-game', {method: 'POST'});
+    setTimeout(() => { $('#open-game').disabled = false; }, 5000);
+  });
   $('#toggle').addEventListener('click', async () => {
     await fetch(paused ? '/api/resume' : '/api/pause', {method: 'POST'}); poll();
   });

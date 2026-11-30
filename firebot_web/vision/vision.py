@@ -13,6 +13,21 @@ import numpy as np
 import pytesseract
 
 TEMPLATES = Path(__file__).resolve().parent / "templates"
+
+
+def _use_bundled_tesseract() -> None:
+    """The packaged app carries its own Tesseract (bin/, lib/, tessdata/) so users don't install it."""
+    import os
+    import sys
+
+    bundled = Path(getattr(sys, "_MEIPASS", "")) / "tesseract"
+    exe = bundled / ("tesseract.exe" if sys.platform == "win32" else "tesseract")
+    if getattr(sys, "frozen", False) and exe.exists():
+        pytesseract.pytesseract.tesseract_cmd = str(exe)
+        os.environ["TESSDATA_PREFIX"] = str(bundled / "tessdata")
+
+
+_use_bundled_tesseract()
 GAME_SIZE = (1280, 720)
 
 Rect = tuple[int, int, int, int]  # x1, y1, x2, y2

@@ -29,7 +29,21 @@ Each task waits for its own in-game timer, so the bot is idle most of the time. 
 specified in [RULES.md](RULES.md). Not automated yet: the Oracle's gift, the Scarab shop token, choosing
 research talents by priority, and the start screen after the game reloads.
 
-## Setup (macOS, for now)
+## The app (macOS)
+
+Open `FirestoneBot-mac.dmg`, drag **Firestone Bot** to Applications, and open it. The first time, macOS
+may say the app can't be checked: right-click it → **Open** → **Open** (it isn't signed with a paid Apple
+certificate yet). Then, in the app window:
+
+1. Press **Open game**. Chrome opens on the game; log in on Armor Games and start the game.
+2. The app connects by itself and shows **Playing**. Put the Chrome window anywhere (it can be behind other
+   windows). Change tasks and options in the app; closing the app stops the bot (Chrome keeps running).
+
+You need Google Chrome installed. Settings and logs are kept in `~/Library/Application Support/FirestoneBot`.
+
+Build it yourself with `sh packaging/build_mac.sh` (needs the setup below plus `brew install tesseract`).
+
+## Setup from source (macOS, for now)
 
 You need Google Chrome, Python 3.11+, and Tesseract (`brew install tesseract`).
 
@@ -42,8 +56,9 @@ python3 -m venv .venv
 1. **Open the game once and log in:** `.venv/bin/python tools/start_chrome.py`. This opens *your* Chrome with
    a separate profile (`.chrome-profile/`), with nothing automated attached, so the Armor Games login and
    captcha work normally. Start the game. Chrome can stay open from now on.
-2. **Start the bot:** `.venv/bin/python -m firebot_web`. The settings page opens at
-   <http://127.0.0.1:8787/>: turn tasks on or off, change their options, pause, or run a task now.
+2. **Start the bot:** `.venv/bin/python -m firebot_web.app` opens the app window, or
+   `.venv/bin/python -m firebot_web` runs it with the settings page in your browser at
+   <http://127.0.0.1:8787/>. Settings are created in `config.yaml` on first start.
 
 The bot keeps the Mac awake while it runs (the display may still turn off). A closed laptop lid still sleeps
 the Mac. A packaged one-click app is planned: see [PACKAGING.md](PACKAGING.md).

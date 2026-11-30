@@ -1,4 +1,4 @@
-"""Run the bot.
+"""Run the bot from the command line (the app is firebot_web.app).
 
   python -m firebot_web                 start: settings page + all enabled tasks, until stopped
   python -m firebot_web TASK [...]      run the named task(s) once now, then exit (for testing)
@@ -7,101 +7,62 @@
 
 from __future__ import annotations
 
-import os
-import subprocess
 import sys
 import webbrowser
 
+from firebot_web.bot import BotRunner, make_tasks
 from firebot_web.browser.session import open_game
-from firebot_web.config import ROOT, load_browser_config
+from firebot_web.config import load_browser_config
 from firebot_web.game import Game
 from firebot_web.net.socket import GameSocket
+from firebot_web.runtime import AlreadyRunning, keep_awake, single_instance
 from firebot_web.scheduler import Control, Scheduler
 from firebot_web.settings import Settings
-from firebot_web.tasks.fillers import AutoSkill, AutoUpgrade
-from firebot_web.tasks.map_missions import MapMissions
-from firebot_web.tasks.more import (Alchemist, DailyRewards, Expeditions, FirestoneResearch, FreePickaxes,
-                                    OracleRituals)
-from firebot_web.tasks.simple import EngineerTools, GuardianTraining, WarfrontLoot
 from firebot_web.ui import server
 
-TASK_TYPES = [MapMissions, DailyRewards, EngineerTools, WarfrontLoot, GuardianTraining, Expeditions,
-              FreePickaxes, FirestoneResearch, Alchemist, OracleRituals]
-FILLER_TYPES = [AutoUpgrade, AutoSkill]
 
-
-def keep_mac_awake() -> None:
-    """Stop macOS from idle-sleeping while the bot runs (the display may still turn off).
-
-    `caffeinate -i -w PID` ends by itself when this process exits. A closed laptop lid still sleeps
-    the Mac unless it runs on power with an external display.
-    """
-    if sys.platform == "darwin":
-        subprocess.Popen(["caffeinate", "-i", "-w", str(os.getpid())])
-
-
-def single_instance():
-    """Hold an exclusive lock for as long as this process lives: two bots clicking the same game would
-    fight each other, so a second copy refuses to start. The OS releases the lock when the process ends,
-    however it ends."""
-    path = ROOT / "data" / "bot.lock"
-    path.parent.mkdir(exist_ok=True)
-    handle = path.open("a+")  # not "w": that would empty a running copy's file before the lock check
-    try:
-        if sys.platform == "win32":
-            import msvcrt
-            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-        else:
-            import fcntl
-            fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
-    except OSError:
-        sys.exit("The bot is already running (another copy holds data/bot.lock). Stop it first.")
-    handle.seek(0)
-    handle.truncate()
-    handle.write(str(os.getpid()))
-    handle.flush()
-    return handle
+def run_once(names: list[str], settings: Settings, control: Control) -> None:
+    tasks, fillers = make_tasks()
+    known = {t.name: t for t in tasks}
+    unknown = [n for n in names if n not in known]
+    if unknown:
+        sys.exit(f"Unknown task(s) {', '.join(unknown)}. Known: {', '.join(known)}")
+    with open_game(load_browser_config()) as session:
+        if session.find_canvas() is None:
+            sys.exit("Game canvas not found. Is the game running in the bot's Chrome?")
+        scheduler = Scheduler(Game(session, GameSocket(session)), tasks, settings, control, fillers)
+        scheduler.apply_settings()
+        for name in names:
+            scheduler.run_task(known[name])
 
 
 def main() -> None:
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    lock = single_instance()  # noqa: F841 - kept open on purpose until the process exits
-    keep_mac_awake()
-    settings = Settings()
-    control = Control()
-    tasks = [t() for t in TASK_TYPES]
-    fillers = [f({}) for f in FILLER_TYPES]
+    try:
+        lock = single_instance()  # noqa: F841 - kept open on purpose until the process exits
+    except AlreadyRunning:
+        sys.exit("The bot is already running (another copy holds data/bot.lock). Stop it first.")
+    keep_awake()
+    settings, control = Settings(), Control()
 
-    with open_game(load_browser_config()) as session:
-        if session.find_canvas() is None:
-            sys.exit("Game canvas not found. Is the game running in the bot's Chrome?")
-        game = Game(session, GameSocket(session))
-        scheduler = Scheduler(game, tasks, settings, control, fillers)
-        scheduler.apply_settings()
+    if args:
+        run_once(args, settings, control)
+        return
 
-        if args:
-            known = {t.name: t for t in tasks}
-            for name in args:
-                if name not in known:
-                    sys.exit(f"Unknown task '{name}'. Known: {', '.join(known)}")
-                scheduler.run_task(known[name])
-            return
-
-        port = int(settings.section("bot")["ui_port"])
-        try:
-            server.start(settings, control, port)
-        except OSError:
-            # Most likely a second copy of the bot: two bots clicking one game would fight each other.
-            sys.exit(f"Port {port} is already in use. Is the bot already running? "
-                     f"(Open http://127.0.0.1:{port}/ or change 'Settings page port'.)")
-        url = f"http://127.0.0.1:{port}/"
-        control.say(f"settings page: {url}")
-        if "--no-browser" not in sys.argv:
-            webbrowser.open(url)
-        try:
-            scheduler.run_forever()
-        except KeyboardInterrupt:
-            print("\nStopped. Chrome and the game keep running.")
+    port = int(settings.section("bot")["ui_port"])
+    try:
+        server.start(settings, control, port)
+    except OSError:
+        sys.exit(f"Port {port} is already in use. Change 'ui_port' in config.yaml.")
+    url = f"http://127.0.0.1:{port}/"
+    control.say(f"settings page: {url}")
+    if "--no-browser" not in sys.argv:
+        webbrowser.open(url)
+    runner = BotRunner(settings, control)
+    try:
+        runner.run()
+    except KeyboardInterrupt:
+        print("\nStopped. Chrome and the game keep running.")
 
 
 if __name__ == "__main__":

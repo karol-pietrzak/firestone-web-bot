@@ -10,3 +10,6 @@ data/
 *.yaml.tmp
 .DS_Store
 .pytest_cache/
+config.yaml
+build/
+dist/

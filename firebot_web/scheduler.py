@@ -29,6 +29,8 @@ class Control:
     """Shared between the bot thread and the settings page."""
 
     paused: bool = False
+    connection: str = "starting"     # starting | no_chrome | no_game | connected | lost | stopped
+    open_game: object = None          # set by the runner: starts the bot's Chrome on the game page
     run_now: set[str] = field(default_factory=set)
     status: dict = field(default_factory=dict)
     log: deque = field(default_factory=lambda: deque(maxlen=200))
@@ -49,9 +51,14 @@ class Control:
             names, self.run_now = self.run_now, set()
         return names
 
+    def set_connection(self, state: str) -> None:
+        with self.lock:
+            self.connection = state
+
     def view(self) -> dict:
         with self.lock:
-            return {"paused": self.paused, "status": dict(self.status), "log": list(self.log)}
+            return {"paused": self.paused, "connection": self.connection, "status": dict(self.status),
+                    "log": list(self.log)}
 
 
 class Scheduler:
@@ -177,10 +184,10 @@ class Scheduler:
         self.publish()
         self.game.sleep(float(self.settings.section("bot")["scan_interval"]))
 
-    def run_forever(self) -> None:
+    def run_forever(self, should_stop=lambda: False) -> None:
         self.control.say("running")
         failures = 0
-        while True:
+        while not should_stop():
             try:
                 self.step()
                 failures = 0
@@ -190,6 +197,8 @@ class Scheduler:
                 # Anything unexpected (Chrome closed, OCR missing, a bad config edit...) is reported and
                 # retried with a growing pause instead of ending the bot.
                 failures += 1
+                if failures >= 5 or self.game.session.page.is_closed():
+                    raise  # the connection is probably gone: let the runner reconnect from scratch
                 wait = min(300, 10 * failures)
                 self.control.say(f"error: {type(e).__name__}: {e}; retrying in {wait}s "
                                  f"({self.game.save_shot('loop-error')})")

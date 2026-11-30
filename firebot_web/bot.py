@@ -1,0 +1,85 @@
+"""Builds the bot and keeps it connected to the game. Shared by the command line and the app.
+
+The runner never gives up: when Chrome isn't open, the player isn't logged in, or the connection drops, it
+reports that on the settings page and tries again a few seconds later.
+"""
+
+from __future__ import annotations
+
+import threading
+import time
+import traceback
+
+from firebot_web.browser.chrome import port_open, start_chrome
+from firebot_web.browser.session import open_game
+from firebot_web.config import load_browser_config
+from firebot_web.game import Game
+from firebot_web.net.socket import GameSocket
+from firebot_web.scheduler import Control, Scheduler
+from firebot_web.settings import Settings
+from firebot_web.tasks.fillers import AutoSkill, AutoUpgrade
+from firebot_web.tasks.map_missions import MapMissions
+from firebot_web.tasks.more import (Alchemist, DailyRewards, Expeditions, FirestoneResearch, FreePickaxes,
+                                    OracleRituals)
+from firebot_web.tasks.simple import EngineerTools, GuardianTraining, WarfrontLoot
+
+TASK_TYPES = [MapMissions, DailyRewards, EngineerTools, WarfrontLoot, GuardianTraining, Expeditions,
+              FreePickaxes, FirestoneResearch, Alchemist, OracleRituals]
+FILLER_TYPES = [AutoUpgrade, AutoSkill]
+RETRY_SECONDS = 5
+
+
+def make_tasks():
+    return [t() for t in TASK_TYPES], [f({}) for f in FILLER_TYPES]
+
+
+class BotRunner:
+    def __init__(self, settings: Settings, control: Control):
+        self.settings = settings
+        self.control = control
+        self.tasks, self.fillers = make_tasks()
+        self.stop = threading.Event()
+        control.open_game = self.open_game
+
+    def open_game(self) -> None:
+        """Start the bot's Chrome on the game page (the "Open game" button). Nothing is attached yet, so
+        logging in and the captcha work as in a normal browser."""
+        cfg = load_browser_config()
+        if start_chrome(cfg):
+            self.control.say("opened the game in Chrome: log in and start the game")
+        else:
+            self.control.say("Chrome is already open")
+
+    def run(self) -> None:
+        last_state = None
+        while not self.stop.is_set():
+            cfg = load_browser_config()
+            if not port_open(cfg.debug_port):
+                state = "no_chrome"
+            else:
+                try:
+                    state = self._session(cfg)
+                except Exception as e:
+                    state = "lost"
+                    self.control.say(f"connection problem: {type(e).__name__}: {e}")
+                    traceback.print_exc()
+            if state != last_state:
+                self.control.set_connection(state)
+                last_state = state
+            self.stop.wait(RETRY_SECONDS)
+
+    def _session(self, cfg) -> str:
+        """One connection to Chrome. Returns why it ended."""
+        with open_game(cfg, launch=False) as session:
+            if session.find_canvas() is None:
+                return "no_game"
+            self.control.set_connection("connected")
+            self.control.say("connected to the game")
+            game = Game(session, GameSocket(session))
+            scheduler = Scheduler(game, self.tasks, self.settings, self.control, self.fillers)
+            scheduler.run_forever(should_stop=self.stop.is_set)
+            return "stopped"
+
+    def wait_until_stopped(self) -> None:
+        while not self.stop.is_set():
+            time.sleep(0.5)

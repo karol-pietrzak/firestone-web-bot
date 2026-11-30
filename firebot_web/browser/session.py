@@ -78,7 +78,7 @@ class GameSession:
         cdp.send("Emulation.setFocusEmulationEnabled", {"enabled": True})
         cdp.send("Page.setWebLifecycleState", {"state": "active"})
 
-    def restore_window(self) -> None:
+    def restore_window(self, resize: bool = True) -> None:
         """Put the bot's Chrome window back to a normal state and its configured size.
 
         Someone may minimise or shrink the window; the game then no longer fits the page and nothing can be
@@ -88,7 +88,7 @@ class GameSession:
             cdp = self.context.new_cdp_session(self.page)
             window_id = cdp.send("Browser.getWindowForTarget")["windowId"]
             cdp.send("Browser.setWindowBounds", {"windowId": window_id, "bounds": {"windowState": "normal"}})
-            if self.window_size:
+            if resize and self.window_size:
                 w, h = self.window_size
                 cdp.send("Browser.setWindowBounds", {"windowId": window_id, "bounds": {"width": w, "height": h}})
             cdp.detach()
@@ -141,8 +141,47 @@ class GameSession:
                 raise RuntimeError("Game canvas not found on the page.")
             if not self._fits(c):
                 raise RuntimeError("The game does not fit in the browser window; make the window larger.")
+        if not self._is_game_size(c):
+            c = self._resize_for_game_size(c)
         self._canvas = c
         return c
+
+    GAME_W, GAME_H = 1280, 720
+
+    def _is_game_size(self, c: CanvasBox) -> bool:
+        return abs(c.width - self.GAME_W) <= 2 and abs(c.height - self.GAME_H) <= 2
+
+    def _resize_for_game_size(self, c: CanvasBox) -> CanvasBox:
+        """Make the game exactly 1280x720 again.
+
+        On the normal Armor Games page the game has that size by itself. In the site's full-screen / theatre
+        mode it stretches to fill the window instead, and the game then rearranges its buttons for the new
+        shape, so nothing the bot knows matches. In that case the window is resized so that its inside is
+        exactly 1280x720; the game fills it at the size the bot was built for.
+        """
+        inner_w, inner_h = self.page.evaluate("[innerWidth, innerHeight]")
+        fills_window = abs(c.width - inner_w) <= 4 and abs(c.height - inner_h) <= 4
+        try:
+            cdp = self.context.new_cdp_session(self.page)
+            window_id = cdp.send("Browser.getWindowForTarget")["windowId"]
+            bounds = cdp.send("Browser.getWindowBounds", {"windowId": window_id})["bounds"]
+            if fills_window:
+                width = self.GAME_W + (bounds["width"] - inner_w)
+                height = self.GAME_H + (bounds["height"] - inner_h)
+            else:
+                width, height = self.window_size or (bounds["width"], bounds["height"])
+            cdp.send("Browser.setWindowBounds", {"windowId": window_id,
+                                                 "bounds": {"windowState": "normal", "width": width, "height": height}})
+            cdp.detach()
+        except Exception as e:
+            print(f"[session] could not resize the window: {e}")
+        self.page.wait_for_timeout(1500)   # the game re-lays itself out after a resize
+        found = self.find_canvas()
+        if found is None or not self._is_game_size(found):
+            size = "none" if found is None else f"{found.width:.0f}x{found.height:.0f}"
+            raise RuntimeError(f"The game is {size} instead of 1280x720. Turn off full-screen on the Armor "
+                               "Games page, or make the bot's Chrome window larger.")
+        return found
 
     @property
     def canvas(self) -> CanvasBox:
@@ -187,7 +226,7 @@ def _find_game_page(context: BrowserContext, game_url: str) -> Page | None:
 
 
 @contextmanager
-def open_game(cfg: BrowserConfig, reload: bool = False) -> Iterator[GameSession]:
+def open_game(cfg: BrowserConfig, reload: bool = False, launch: bool = True) -> Iterator[GameSession]:
     """Attach to the bot's Chrome (starting it if needed) and yield a session on the game tab.
 
     Leaving the block only disconnects: Chrome and the game keep running, and you stay logged in.
@@ -196,7 +235,8 @@ def open_game(cfg: BrowserConfig, reload: bool = False) -> Iterator[GameSession]
     game's start screen and popups must be handled (see RULES.md §1, startup), so pass `reload=True` only
     when the game is known to be frozen.
     """
-    start_chrome(cfg)
+    if launch:
+        start_chrome(cfg)
     with sync_playwright() as pw:
         browser = pw.chromium.connect_over_cdp(f"http://127.0.0.1:{cfg.debug_port}")
         context = browser.contexts[0]
@@ -210,7 +250,7 @@ def open_game(cfg: BrowserConfig, reload: bool = False) -> Iterator[GameSession]
             page.reload(wait_until="domcontentloaded")
 
         session = GameSession(context, page, (cfg.window_width, cfg.window_height))
-        session.restore_window()
+        session.restore_window(resize=False)   # un-minimise; size is fixed later only if the game needs it
         session.inject_keep_alive()
         session.keep_focused()
         yield session
