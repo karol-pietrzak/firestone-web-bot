@@ -1,0 +1,28 @@
+browser:
+  # Armor Games page of Firestone Idle RPG.
+  game_url: "https://armorgames.com/firestone-idle-rpg-game/18485"
+  # Your installed Google Chrome. The bot starts it as a normal app and attaches to it afterwards.
+  chrome_path: "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
+  # Chrome profile used only by the bot; keeps your Armor Games login between runs.
+  profile_dir: .chrome-profile
+  # Local DevTools port the bot attaches through (localhost only).
+  debug_port: 9222
+  window_width: 1340
+  window_height: 1000
+
+
+bot:
+  scan_interval: 5        # seconds between checks for a due task
+  interaction_delay: 1.0  # seconds to wait after each click
+
+tasks:
+  map_missions:
+    enabled: true
+    mission_time_order: desc   # desc = longest first, asc = shortest first
+  engineer_tools:
+    enabled: true
+  warfront_loot:
+    enabled: true
+  guardian_training:
+    enabled: true
+    guardian_index: null       # 0 Vermilion, 1 Grace, 2 Ankaa, 3 Azhar; null = whoever is selected

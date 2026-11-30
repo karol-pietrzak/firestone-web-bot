@@ -1,0 +1,149 @@
+"""Moving around the game: screenshots, clicks, screen recognition, navigation and recovery.
+
+Coordinates are always in the game's 1280x720 space; the canvas is scaled to that if the window differs.
+"""
+
+from __future__ import annotations
+
+import time
+from datetime import datetime
+
+import cv2
+import numpy as np
+
+from firebot_web.browser.session import GameSession
+from firebot_web.config import ROOT
+from firebot_web.net.socket import GameSocket
+from firebot_web.vision import vision as v
+
+SHOTS = ROOT / "logs" / "shots"
+
+# How to reach each screen from the main battle screen: (screen we must be on, point to click).
+ROUTES: dict[str, list[tuple[str, tuple[int, int]]]] = {
+    "town": [("main", (1238, 115))],
+    "map": [("main", (1238, 205))],
+    "store": [("main", (1238, 380))],
+    "library": [("main", (1238, 115)), ("town", (180, 430))],
+    "magic_quarter": [("main", (1238, 115)), ("town", (410, 190))],
+    "alchemist": [("main", (1238, 115)), ("town", (300, 545))],
+    "oracle": [("main", (1238, 115)), ("town", (685, 650))],
+    "engineer": [("main", (1238, 115)), ("town", (858, 560)), ("engineer_menu", (383, 360))],
+    "guild": [("main", (1238, 115)), ("town", (1005, 100))],
+    "expeditions": [("main", (1238, 115)), ("town", (1005, 100)), ("guild", (160, 260))],
+    "guild_market": [("main", (1238, 115)), ("town", (1005, 100)), ("guild", (410, 160))],
+    "warfront": [("main", (1238, 205)), ("map", (1225, 405))],
+}
+
+LEVEL_RECT = (52, 76, 102, 98)  # character level under the avatar, main screen
+
+
+class NavigationError(RuntimeError):
+    pass
+
+
+class Game:
+    def __init__(self, session: GameSession, socket: GameSocket, interaction_delay: float = 1.0):
+        self.session = session
+        self.socket = socket
+        self.delay = interaction_delay
+
+    # --- primitives ------------------------------------------------------------------------------
+
+    def _scale(self) -> tuple[float, float]:
+        c = self.session.canvas
+        return c.width / v.GAME_SIZE[0], c.height / v.GAME_SIZE[1]
+
+    def shot(self) -> np.ndarray:
+        img = self.session.screenshot()
+        if (img.shape[1], img.shape[0]) != v.GAME_SIZE:
+            img = cv2.resize(img, v.GAME_SIZE, interpolation=cv2.INTER_AREA)
+        return img
+
+    def click(self, point: tuple[int, int], wait: float | None = None) -> None:
+        sx, sy = self._scale()
+        self.session.click(point[0] * sx, point[1] * sy)
+        self.sleep(self.delay if wait is None else wait)
+
+    def sleep(self, seconds: float) -> None:
+        """Wait while still processing browser events (socket messages arrive during waits)."""
+        self.session.page.wait_for_timeout(seconds * 1000)
+
+    def screen(self) -> str | None:
+        return v.recognise(self.shot())
+
+    def save_shot(self, label: str, img: np.ndarray | None = None) -> str:
+        """Keep a screenshot for later; never raises (it is called while handling other errors)."""
+        try:
+            SHOTS.mkdir(parents=True, exist_ok=True)
+            path = SHOTS / f"{datetime.now():%Y%m%d-%H%M%S}-{label}.png"
+            cv2.imwrite(str(path), self.shot() if img is None else img)
+            return str(path)
+        except Exception as e:
+            return f"(no screenshot: {e})"
+
+    def wait_for(self, screen: str, timeout: float = 6.0) -> bool:
+        end = time.time() + timeout
+        while time.time() < end:
+            if self.screen() == screen:
+                return True
+            self.sleep(0.4)
+        return False
+
+    def wait_for_message(self, name: str, since: float, timeout: float = 4.0):
+        end = time.time() + timeout
+        while time.time() < end:
+            msg = self.socket.seen_since(since, name)
+            if msg:
+                return msg
+            self.sleep(0.25)
+        return None
+
+    # --- navigation ------------------------------------------------------------------------------
+
+    def home(self, attempts: int = 10) -> None:
+        """Close windows until the main battle screen shows. Raises if it can't get there."""
+        for _ in range(attempts):
+            img = self.shot()
+            if v.recognise(img) == "main":
+                return
+            x = v.find_close_button(img)
+            if x:
+                self.click(x)
+            else:
+                self.session.page.keyboard.press("Escape")
+                self.sleep(self.delay)
+        path = self.save_shot("lost")
+        raise NavigationError(f"Could not get back to the main screen (screenshot {path}).")
+
+    def back_to(self, screen: str, attempts: int = 5) -> bool:
+        """Close popups until `screen` shows again (e.g. back to the map after a preview)."""
+        for _ in range(attempts):
+            img = self.shot()
+            if v.recognise(img) == screen:
+                return True
+            x = v.find_close_button(img)
+            if not x:
+                return False
+            self.click(x)
+        return self.screen() == screen
+
+    def go(self, target: str) -> np.ndarray:
+        """Navigate from anywhere to `target`; returns its screenshot."""
+        self.home()
+        for expected, point in ROUTES[target]:
+            if not self.wait_for(expected, timeout=4):
+                raise NavigationError(f"Expected screen '{expected}' on the way to '{target}', "
+                                      f"saw '{self.screen()}' ({self.save_shot('route')}).")
+            self.click(point)
+        if not self.wait_for(target, timeout=8):
+            raise NavigationError(f"Screen '{target}' did not open ({self.save_shot('route')}).")
+        self.sleep(0.5)  # let opening animations settle before reading the screen
+        return self.shot()
+
+    # --- reading ---------------------------------------------------------------------------------
+
+    def character_level(self) -> int | None:
+        """Character level read off the main screen (navigates there)."""
+        self.home()
+        text = v.read_text(self.shot(), LEVEL_RECT, whitelist="0123456789")
+        return int(text) if text.isdigit() else None

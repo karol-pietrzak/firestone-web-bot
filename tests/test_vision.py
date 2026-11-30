@@ -1,0 +1,138 @@
+"""Regression tests on real game screenshots (tests/fixtures, 1280x720)."""
+
+from datetime import timedelta
+from pathlib import Path
+
+import cv2
+import pytest
+
+from firebot_web.net.protocol import parse_incoming, parse_outgoing
+from firebot_web.tasks.map_missions import _panel_entries
+from firebot_web.vision import vision as v
+
+F = Path(__file__).parent / "fixtures"
+
+
+def img(name):
+    return cv2.imread(str(F / f"{name}.png"))
+
+
+@pytest.mark.parametrize("shot,screen", [
+    ("back3", "main"), ("main_desert", "main"), ("after_close", "town"), ("map", "map"),
+    ("mission_preview", "mission_preview"), ("library", "library"), ("magic", "magic_quarter"),
+    ("alchemist", "alchemist"), ("rituals", "oracle"), ("engineer", "engineer_menu"), ("engineer2", "engineer"),
+    ("guild", "guild"), ("expeditions2", "expeditions"), ("market", "store"), ("warfront", "warfront"),
+    ("town", None),  # Chaos Rift boss screen: unknown, recovery closes it
+])
+def test_recognise(shot, screen):
+    assert v.recognise(img(shot)) == screen
+
+
+@pytest.mark.parametrize("shot,rect,want", [
+    ("engineer2", (1003, 478, 1160, 512), "1:49:50"),
+    ("magic", (678, 530, 860, 565), "1:51:11"),
+    ("warfront", (20, 520, 185, 555), "1:59:11"),
+    ("mission_preview", (660, 527, 810, 555), "4:02:13"),
+    ("library", (160, 662, 300, 688), "0:52:45"),
+    ("map", (40, 684, 275, 710), "5:59:14"),
+])
+def test_timers(shot, rect, want):
+    assert str(v.read_duration(img(shot), rect)) == want
+
+
+def test_map_panel():
+    got = [str(r) for _, r in _panel_entries(img("mission2_started"))]
+    assert got == ["0:52:23", "2:57:16", "4:01:50"]
+    assert [str(r) for _, r in _panel_entries(img("map_live"))] == ["0:31:35", "2:36:29", "3:41:03"]
+
+
+def test_buttons():
+    assert not v.is_active(img("engineer2"), (1003, 450, 1160, 515))       # claim on cooldown
+    assert v.is_green(img("mission_preview"), (640, 572, 815, 628))         # free start
+    assert not v.is_green(img("mission_preview"), (840, 572, 1015, 628))    # paid "complete instantly"
+    assert v.has(img("map"), "map_idle_banner") and not v.has(img("mission2_started"), "map_idle_banner")
+
+
+def test_close_button_prefers_popup():
+    assert v.find_close_button(img("mission_preview")) == (1023, 148)
+    assert v.find_close_button(img("back3")) is None
+
+
+def test_pin_candidates_cover_idle_missions():
+    pins = v.find_pin_candidates(img("map"))
+    for x, y in [(387, 382), (581, 306), (543, 244), (440, 509), (613, 408), (705, 539), (820, 200)]:
+        assert any(abs(p.x - x) < 12 and abs(p.y - y) < 12 for p in pins), (x, y)
+
+
+def test_durations():
+    assert v.parse_duration("2:00", short_is_hm=True) == timedelta(hours=2)
+    assert v.parse_duration("52:23") == timedelta(minutes=52, seconds=23)
+    assert v.parse_duration("6d 14:31", short_is_hm=True) == timedelta(days=6, hours=14, minutes=31)
+
+
+def test_protocol():
+    m = parse_incoming(0, '{"Function":"MapMissionsReplies","SubFunction":"StartMapMissionReply","Data":[16]}')
+    assert (m.name, m.data) == ("StartMapMissionReply", [16])
+    m = parse_incoming(0, '{"Function":"X","SubFunction":"Y","Data":["{\\"a\\":1}", 5]}')
+    assert m.data == [{"a": 1}, 5]
+    m = parse_outgoing(0, "StartMapMission|==|SESSION|==|USER|==|16|-+-|Server|-+-|914")
+    assert (m.name, m.args) == ("StartMapMission", ["16"])
+
+
+# --- added with the remaining tasks -------------------------------------------------------------
+
+from firebot_web.tasks.fillers import AutoSkill, SKILL_BUTTONS, SKILL_READY_BRIGHTNESS
+from firebot_web.tasks.more import Alchemist, available_talents, free_window
+
+
+def test_more_screens():
+    assert v.recognise(img("supplies")) == "guild_market"
+    assert v.recognise(img("guild_market")) == "guild_market"
+    assert v.recognise(img("research_free")) == "library"
+
+
+def test_green_buttons_only_free_ones():
+    assert v.find_green_buttons(img("mission_preview"), (250, 130, 1030, 640)) == [(727, 600)]   # not the gem one
+    assert v.find_green_buttons(img("map_rewards"), (255, 135, 1025, 485)) == [(639, 430)]       # Okay
+    assert v.find_green_buttons(img("research_claim"), (10, 600, 925, 712))                       # Claim
+    assert v.find_green_buttons(img("research_preview"), (420, 492, 870, 570)) == [(525, 527)]   # Research only
+    assert v.find_green_buttons(img("library"), (10, 600, 925, 712)) == []                        # paid speed-ups
+
+
+def test_research_talents():
+    assert v.has(img("research_free"), "research_select") and not v.has(img("library"), "research_select")
+    assert len(available_talents(img("research_free"), (100, 120, 1140, 590))) == 2
+    assert available_talents(img("library"), (100, 120, 1140, 590)) == []   # both running (gold)
+
+
+def test_skill_brightness():
+    lit = [v.brightness(img("back3"), (x - 14, y - 16, x + 14, y + 16)) > SKILL_READY_BRIGHTNESS
+           for x, y in SKILL_BUTTONS]
+    assert lit == [True, False, False]
+
+
+def test_settings_parsing():
+    assert AutoSkill({"combo": "1, 2,x,3,9"}).combo == [1, 2, 3]
+    assert Alchemist({"resources": [0, 2, 5]}).resources == [0, 2]
+    assert free_window({"free_speedup_seconds": 999}).total_seconds() == 180
+
+
+@pytest.mark.parametrize("shot,rect,safe", [
+    ("mission_preview", (640, 572, 815, 628), True),     # green Start mission
+    ("mission_preview", (840, 572, 1015, 628), False),   # orange gem "Complete instantly"
+    ("research_preview", (420, 492, 632, 562), True),    # green Research
+    ("research_preview", (650, 492, 860, 562), False),   # orange gem "Complete instantly"
+    ("library", (335, 615, 450, 695), False),            # orange gem "Speed up"
+    ("alchemist", (555, 490, 698, 565), False),          # orange gem "Speed up" on a running experiment
+    ("alchemist", (795, 500, 953, 548), False),          # grey: can't afford
+    ("engineer2", (1003, 450, 1160, 515), False),        # grey: cooling down
+    ("store_checkin", (852, 604, 976, 640), False),      # grey: already checked in
+    ("research_claim", (335, 628, 450, 682), True),      # green Claim
+])
+def test_free_button(shot, rect, safe):
+    assert v.is_free_button(img(shot), rect) is safe
+
+
+def test_dimmed_screen_is_not_recognised():
+    dim = (img("back3") * 0.45).astype("uint8")   # what a popup's dark overlay does to the screen behind
+    assert v.recognise(dim) is None

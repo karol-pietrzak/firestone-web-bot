@@ -1,0 +1,253 @@
+"""The remaining features (RULES.md §2).
+
+Several "ready" states (a finished research, an available expedition, a claimable ritual...) had not been
+seen on screen when this was written. Those tasks follow one safe rule: inside the area where the game puts
+that feature's button, click only green buttons (the game's colour for free actions; paid ones are orange or
+show gems), and save a screenshot under logs/shots/ when something unexpected is on screen, to learn from.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+
+from firebot_web.game import Game
+from firebot_web.tasks.base import Task, now_plus
+from firebot_web.vision import vision as v
+
+
+def free_window(settings: dict) -> timedelta:
+    """How early to come back so the last minutes of a timer can be skipped for free (RULES.md terms)."""
+    return timedelta(seconds=max(0, min(180, float(settings.get("free_speedup_seconds", 170)))))
+
+
+def click_green(game: Game, rect: v.Rect, limit: int = 6, wait: float = 1.5, screen: str | None = None) -> int:
+    """Click green buttons in `rect` one at a time. Returns how many.
+
+    With `screen`, the bot returns to that screen after every click and stops if it can't, so a popup opened
+    by one click can never receive the next click (its own green button may be a confirmation).
+    """
+    clicked = 0
+    for _ in range(limit):
+        img = game.shot()
+        if screen is not None and v.recognise(img) != screen:
+            break
+        buttons = v.find_green_buttons(img, rect)
+        if not buttons:
+            break
+        game.click(buttons[0], wait=wait)
+        clicked += 1
+        if screen is not None and not game.back_to(screen):
+            break
+    return clicked
+
+
+def earliest(*times: timedelta | None) -> timedelta | None:
+    known = [t for t in times if t is not None]
+    return min(known) if known else None
+
+
+# --- Daily rewards -----------------------------------------------------------------------------------
+
+class DailyRewards(Task):
+    """Free mystery box (store, first tab) and the daily check-in (store, calendar tab).
+
+    The Scarab game token and the Oracle's gift are not automated yet.
+    """
+
+    name = "daily_rewards"
+    MYSTERY_PANEL = (20, 170, 240, 650)
+    CHECKIN_TAB = (993, 68)
+    CHECKIN_BUTTON = (852, 604, 976, 640)
+    CHECKIN_TIMER = (720, 608, 840, 636)
+
+    def run(self, game: Game) -> datetime:
+        game.go("store")
+        if click_green(game, self.MYSTERY_PANEL, limit=1, screen="store"):
+            game.save_shot("mystery-box-claimed")
+        game.click(self.CHECKIN_TAB, wait=1.5)
+        img = game.shot()
+        if v.is_free_button(img, self.CHECKIN_BUTTON):
+            x1, y1, x2, y2 = self.CHECKIN_BUTTON
+            game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=2.0)
+            img = game.shot()
+        # The mystery box renews daily too, so check at least every 6 hours.
+        return now_plus(earliest(v.read_duration(img, self.CHECKIN_TIMER), timedelta(hours=6)), timedelta(hours=6))
+
+
+# --- Guild ---------------------------------------------------------------------------------------------
+
+class Expeditions(Task):
+    name = "expeditions"
+    AREA = (250, 130, 1030, 670)
+    RENEW_TIMER = (690, 95, 780, 122)  # "Expeditions will be renewed in: h:mm"
+
+    def run(self, game: Game) -> datetime:
+        game.go("expeditions")
+        if click_green(game, self.AREA, limit=3, screen="expeditions"):
+            game.save_shot("expeditions-acted")
+        img = game.shot()
+        renew = v.read_duration(img, self.RENEW_TIMER, short_is_hm=True)
+        # A running expedition's own timer has not been seen yet: check at least hourly.
+        return now_plus(earliest(renew, timedelta(hours=1)), timedelta(hours=1))
+
+
+class FreePickaxes(Task):
+    name = "free_pickaxes"
+    min_level = 50
+    SUPPLIES_TAB = (82, 551)
+    QUANTITY = (430, 315, 500, 352)
+    CARD_BUTTON = (340, 490, 590, 545)
+    NEXT_TIMER = (400, 452, 520, 476)
+
+    @property
+    def threshold(self) -> int:
+        return max(1, min(30, int(self.settings.get("pickaxe_claim_threshold", 30))))
+
+    def run(self, game: Game) -> datetime:
+        game.go("guild_market")
+        game.click(self.SUPPLIES_TAB, wait=1.5)
+        img = game.shot()
+        text = v.read_text(img, self.QUANTITY, whitelist="0123456789")
+        quantity = int(text) if text.isdigit() else 0
+        if quantity >= self.threshold and click_green(game, self.CARD_BUTTON, limit=1):
+            game.back_to("guild_market")
+            game.click(self.SUPPLIES_TAB, wait=1.5)
+            img = game.shot()
+        return now_plus(v.read_duration(img, self.NEXT_TIMER), timedelta(hours=1))
+
+
+# --- Town ------------------------------------------------------------------------------------------------
+
+class Alchemist(Task):
+    """Experiments with the resources listed in `resources` (0 Dragon blood, 1 Strange dust, 2 Exotic coin).
+
+    A resource is used only when its start button is enabled, which the game does only when you can pay the
+    cost (RULES.md: "more than 0" is not enough).
+    """
+
+    name = "alchemist"
+    min_level = 120
+    CARDS = [(517, 737), (765, 985), (1013, 1233)]   # x ranges of the three experiment cards
+    BUTTON_Y = (485, 570)
+    TIMER_Y = (446, 474)
+
+    @property
+    def resources(self) -> list[int]:
+        raw = self.settings.get("resources") or []
+        return [r for r in raw if r in (0, 1, 2)]
+
+    def run(self, game: Game) -> datetime:
+        if not self.resources:
+            return datetime.now() + timedelta(hours=6)  # nothing configured
+        game.go("alchemist")
+        # Claim finished experiments (and free speedups) on the configured cards only: a green button on
+        # another card could be that card's Start, spending a resource the user didn't choose.
+        for r in self.resources:
+            x1, x2 = self.CARDS[r]
+            click_green(game, (x1, self.BUTTON_Y[0], x2, self.BUTTON_Y[1]), limit=1, screen="alchemist")
+        img = game.shot()
+        for r in self.resources:
+            x1, x2 = self.CARDS[r]
+            button = (x1 + 30, self.BUTTON_Y[0] + 10, x2 - 30, self.BUTTON_Y[1] - 15)
+            running = v.read_duration(img, (x1 + 10, self.TIMER_Y[0], x2 - 10, self.TIMER_Y[1])) is not None
+            # is_free_button, not is_active: a running card's orange gem "Speed up" sits in the same place, and
+            # a misread timer must not turn into a gem purchase.
+            if not running and v.is_free_button(img, button):
+                game.click(((button[0] + button[2]) // 2, (button[1] + button[3]) // 2), wait=1.5)
+                game.back_to("alchemist")
+                img = game.shot()
+        timers = [v.read_duration(img, (x1 + 10, self.TIMER_Y[0], x2 - 10, self.TIMER_Y[1])) for x1, x2 in self.CARDS]
+        soonest = earliest(*timers)
+        if soonest is None:
+            return datetime.now() + timedelta(hours=1)
+        return datetime.now() + max(timedelta(seconds=30), soonest - free_window(self.settings))
+
+
+class FirestoneResearch(Task):
+    """Claims finished research, then fills free slots with talents from the visible tree.
+
+    Talents are taken top to bottom, left to right (the order RULES.md numbers them in); maxed talents have
+    no progress bar and running ones have a gold card, so neither is picked. A talent starts only through
+    the preview's green "Research" button, never the gem "Complete instantly" one.
+    """
+
+    name = "firestone_research"
+    SLOTS_AREA = (10, 600, 925, 712)
+    SLOT_TIMERS = [(160, 662, 300, 688), (622, 662, 762, 688)]
+    TREE_AREA = (100, 120, 1140, 590)
+    PREVIEW_RESEARCH = (420, 492, 632, 562)
+
+    def run(self, game: Game) -> datetime:
+        game.go("library")
+        click_green(game, self.SLOTS_AREA, limit=4, screen="library")   # Claim (and free speed-ups)
+        self._fill_slots(game)
+        img = game.shot()
+        timers = [v.read_duration(img, rect) for rect in self.SLOT_TIMERS]
+        soonest = earliest(*timers)
+        if soonest is None:
+            return datetime.now() + timedelta(hours=1)
+        return datetime.now() + max(timedelta(seconds=30), soonest - free_window(self.settings))
+
+    def _fill_slots(self, game: Game) -> None:
+        tried: set[tuple[int, int]] = set()
+        for _ in range(4):
+            img = game.shot()
+            if not v.has(img, "research_select"):
+                return
+            candidates = [n for n in available_talents(img, self.TREE_AREA) if n not in tried]
+            if not candidates:
+                game.save_shot("research-nothing-to-pick", img)
+                return
+            node = candidates[0]
+            tried.add(node)
+            game.click(node, wait=1.5)
+            if v.is_green(game.shot(), self.PREVIEW_RESEARCH):
+                x1, y1, x2, y2 = self.PREVIEW_RESEARCH
+                game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=1.5)
+            game.back_to("library")
+
+
+def available_talents(img, area: v.Rect) -> list[tuple[int, int]]:
+    """Click points of talents that can be researched: a yellow progress bar on a blue card."""
+    import cv2
+    import numpy as np
+
+    x1, y1, x2, y2 = area
+    hsv = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)
+    yellow = ((hsv[..., 0] >= 18) & (hsv[..., 0] <= 34) & (hsv[..., 1] > 120) & (hsv[..., 2] > 200))
+    n, _, stats, _ = cv2.connectedComponentsWithStats(yellow.astype(np.uint8) * 255)
+    points = []
+    for i in range(1, n):
+        x, y, w, h, _ = stats[i]
+        if not (120 <= w <= 220 and 10 <= h <= 26):
+            continue
+        # Card colour just above the bar: blue = available, gold = already running.
+        above = hsv[max(0, y - 14):max(1, y - 6), x + 10:x + w - 10]
+        if above.size and float(((above[..., 0] >= 95) & (above[..., 0] <= 130)).mean()) > 0.5:
+            points.append((x1 + x + w // 2, y1 + y - 10))
+    return sorted(points, key=lambda p: (p[0] // 150, p[1]))
+
+
+class OracleRituals(Task):
+    name = "oracle_rituals"
+    min_level = 200
+    RITUALS_TAB = (545, 290)
+    CARDS = [(650, 140, 930, 375), (940, 140, 1220, 375), (650, 385, 930, 620), (940, 385, 1220, 620)]
+    NEW_RITUALS = (930, 635, 1080, 665)
+
+    def run(self, game: Game) -> datetime:
+        game.go("oracle")
+        game.click(self.RITUALS_TAB, wait=1.5)
+        acted = 0
+        for card in self.CARDS:
+            for _ in range(2):                      # claim, then start
+                if not click_green(game, card, limit=1, screen="oracle"):
+                    break
+                acted += 1
+                game.click(self.RITUALS_TAB, wait=1.5)
+        img = game.shot()
+        if acted:
+            game.save_shot("rituals-acted", img)
+        card_timers = [v.read_duration(img, (x1 + 10, y2 - 60, x2 - 10, y2 - 15)) for x1, _, x2, y2 in self.CARDS]
+        soonest = earliest(*card_timers, v.read_duration(img, self.NEW_RITUALS))
+        return now_plus(earliest(soonest, timedelta(hours=1)), timedelta(hours=1))

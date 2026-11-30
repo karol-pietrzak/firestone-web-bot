@@ -1,0 +1,123 @@
+"""The settings page: a small local web server (127.0.0.1 only) in a background thread.
+
+  GET  /                 the page
+  GET  /api/schema       settings sections and fields
+  GET  /api/config       current settings
+  POST /api/config       {section_key: {field: value}} -> saved to config.yaml, applied on the next loop
+  GET  /api/status       task table, level, paused, recent log lines
+  POST /api/pause        POST /api/resume
+  POST /api/run/<task>   run a task as soon as possible
+"""
+
+from __future__ import annotations
+
+import json
+import threading
+from dataclasses import asdict
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+from firebot_web.scheduler import Control
+from firebot_web.settings import SECTIONS, Settings
+
+PAGE = Path(__file__).with_name("page.html")
+MAX_BODY = 64 * 1024
+
+
+def schema() -> list[dict]:
+    return [{"key": s.key, "title": s.title, "help": s.help, "fields": [asdict(f) for f in s.fields]}
+            for s in SECTIONS]
+
+
+def make_handler(settings: Settings, control: Control):
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args) -> None:  # keep the console for the bot's own log
+            pass
+
+        def _send(self, code: int, body: bytes, ctype: str = "application/json") -> None:
+            self.send_response(code)
+            self.send_header("Content-Type", ctype)
+            self.send_header("Content-Length", str(len(body)))
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body)
+
+        def _json(self, data, code: int = 200) -> None:
+            self._send(code, json.dumps(data).encode())
+
+        def _allowed_hosts(self) -> set[str]:
+            port = self.server.server_address[1]
+            return {f"127.0.0.1:{port}", f"localhost:{port}"}
+
+        def _trusted(self) -> bool:
+            """Requests must be addressed to this machine by name (blocks DNS rebinding, where another
+            website points its own domain at 127.0.0.1) and, if they say where they come from, come from
+            this page (blocks other websites posting to it)."""
+            host = self.headers.get("Host", "")
+            if host not in self._allowed_hosts():
+                return False
+            origin = self.headers.get("Origin")
+            return origin is None or origin == f"http://{host}"
+
+        def do_GET(self) -> None:
+            if not self._trusted():
+                self._json({"error": "forbidden"}, 403)
+                return
+            if self.path == "/":
+                self._send(200, PAGE.read_bytes(), "text/html; charset=utf-8")
+            elif self.path == "/api/schema":
+                self._json(schema())
+            elif self.path == "/api/config":
+                self._json(settings.snapshot())
+            elif self.path == "/api/status":
+                self._json(control.view())
+            else:
+                self._json({"error": "not found"}, 404)
+
+        def do_POST(self) -> None:
+            if not self._trusted():
+                self._json({"error": "forbidden"}, 403)
+                return
+            try:
+                length = int(self.headers.get("Content-Length") or 0)
+            except ValueError:
+                length = -1
+            if length < 0 or length > MAX_BODY:
+                self._json({"error": "bad length"}, 413)
+                return
+            body = self.rfile.read(length) if length else b""
+            if self.path == "/api/config":
+                if not (self.headers.get("Content-Type") or "").startswith("application/json"):
+                    self._json({"error": "expected application/json"}, 415)
+                    return
+                try:
+                    changes = json.loads(body or b"{}")
+                except ValueError:
+                    self._json({"error": "bad json"}, 400)
+                    return
+                if not isinstance(changes, dict):
+                    self._json({"error": "expected an object"}, 400)
+                    return
+                self._json(settings.update(changes))
+            elif self.path == "/api/pause":
+                control.paused = True
+                control.say("paused from the settings page")
+                self._json({"paused": True})
+            elif self.path == "/api/resume":
+                control.paused = False
+                control.say("resumed from the settings page")
+                self._json({"paused": False})
+            elif self.path.startswith("/api/run/"):
+                name = self.path.removeprefix("/api/run/")
+                control.request_run(name)
+                self._json({"requested": name})
+            else:
+                self._json({"error": "not found"}, 404)
+
+    return Handler
+
+
+def start(settings: Settings, control: Control, port: int) -> ThreadingHTTPServer:
+    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(settings, control))
+    threading.Thread(target=server.serve_forever, name="settings-page", daemon=True).start()
+    return server

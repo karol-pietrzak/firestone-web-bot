@@ -1,0 +1,206 @@
+"""All user settings in one place: their defaults, labels and help, for the bot and the settings page.
+
+Settings live in config.yaml. Missing keys fall back to the defaults here, so an old or partial config.yaml
+keeps working; the settings page writes the file back in full.
+"""
+
+from __future__ import annotations
+
+import copy
+import os
+import threading
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from firebot_web.config import ROOT
+
+CONFIG_PATH = ROOT / "config.yaml"
+
+
+@dataclass(frozen=True)
+class Field:
+    key: str
+    label: str
+    kind: str                 # bool | int | float | text | choice | multi
+    default: Any
+    help: str = ""
+    options: list[tuple[Any, str]] = field(default_factory=list)   # for choice / multi
+    min: float | None = None
+    max: float | None = None
+
+
+@dataclass(frozen=True)
+class Section:
+    key: str                  # "bot", "tasks.<name>" or "browser"
+    title: str
+    fields: list[Field]
+    help: str = ""
+
+
+def _enabled(default: bool = False) -> Field:
+    return Field("enabled", "Enabled", "bool", default)
+
+
+SECTIONS: list[Section] = [
+    Section("bot", "General", [
+        Field("scan_interval", "Check for due tasks every (s)", "float", 5, min=5, max=3600),
+        Field("interaction_delay", "Wait after each click (s)", "float", 1.0, min=0.5, max=5),
+        Field("free_speedup_seconds", "Free speed-up window (s)", "float", 170, min=0, max=180,
+              help="Timers under this many seconds can be finished for free; the bot comes back that early."),
+        Field("ui_port", "Settings page port", "int", 8787, min=1024, max=65535,
+              help="Takes effect after a restart."),
+    ]),
+    Section("tasks.map_missions", "Map missions", [
+        _enabled(True),
+        Field("mission_time_order", "Start missions", "choice", "desc",
+              options=[("desc", "Longest first"), ("asc", "Shortest first")]),
+    ]),
+    Section("tasks.daily_rewards", "Daily rewards", [_enabled(True)],
+            help="Free mystery box and daily check-in."),
+    Section("tasks.engineer_tools", "Engineer tools", [_enabled(True)], help="Needs level 50."),
+    Section("tasks.warfront_loot", "Warfront loot", [_enabled(True)], help="Needs level 50."),
+    Section("tasks.guardian_training", "Guardian training", [
+        _enabled(True),
+        Field("guardian_index", "Guardian", "choice", None,
+              options=[(None, "Whoever is selected"), (0, "Vermilion"), (1, "Grace"), (2, "Ankaa"), (3, "Azhar")]),
+    ]),
+    Section("tasks.expeditions", "Guild expeditions", [_enabled(True)]),
+    Section("tasks.free_pickaxes", "Free pickaxes", [
+        _enabled(True),
+        Field("pickaxe_claim_threshold", "Claim when at least", "int", 30, min=1, max=30,
+              help="30 waits for the maximum."),
+    ], help="Needs level 50."),
+    Section("tasks.firestone_research", "Firestone research", [_enabled(True)],
+            help="Claims finished research. Choosing new talents is not automated yet."),
+    Section("tasks.alchemist", "Alchemist", [
+        _enabled(False),
+        Field("resources", "Use", "multi", [],
+              options=[(0, "Dragon blood"), (1, "Strange dust"), (2, "Exotic coin")]),
+    ], help="Needs level 120. Only starts an experiment you can afford."),
+    Section("tasks.oracle_rituals", "Oracle rituals", [_enabled(True)], help="Needs level 200."),
+    Section("tasks.auto_upgrade", "Auto upgrade (between tasks)", [
+        _enabled(False),
+        Field("slots", "Upgrade", "multi", [0, 1, 2, 3, 4, 5, 6],
+              options=[(i, f"Card {i + 1}") for i in range(7)],
+              help="Cards along the bottom bar, left to right."),
+        Field("interval_seconds", "Every (s)", "float", 20, min=2, max=600),
+    ]),
+    Section("tasks.auto_skill", "Auto skill (between tasks)", [
+        _enabled(False),
+        Field("combo", "Combo", "text", "1", help="Skill buttons to press in order, e.g. 1,2,3 (max 10 steps)."),
+    ]),
+]
+
+
+def _get(d: dict, dotted: str) -> dict:
+    for part in dotted.split("."):
+        d = d.setdefault(part, {})
+    return d
+
+
+def coerce(f: Field, value: Any) -> Any:
+    """Turn a value from YAML or the settings page into the field's type, clamped; bad input -> default."""
+    try:
+        if f.kind == "bool":
+            return value if isinstance(value, bool) else str(value).lower() in ("1", "true", "yes", "on")
+        if f.kind in ("int", "float"):
+            n = int(float(value)) if f.kind == "int" else float(value)
+            if f.min is not None:
+                n = max(f.min, n)
+            if f.max is not None:
+                n = min(f.max, n)
+            return int(n) if f.kind == "int" else float(n)
+        if f.kind == "choice":
+            allowed = {str(k): k for k, _ in f.options}
+            return allowed.get(str(value), f.default) if value is not None else (
+                None if None in allowed.values() else f.default)
+        if f.kind == "multi":
+            allowed = {str(k): k for k, _ in f.options}
+            items = value if isinstance(value, list) else str(value).split(",")
+            out = []
+            for item in items:
+                k = allowed.get(str(item).strip())
+                if k is not None and k not in out:
+                    out.append(k)
+            return out
+        return "" if value is None else str(value)
+    except (TypeError, ValueError, OverflowError):
+        return copy.deepcopy(f.default)
+
+
+def normalise(raw: dict) -> dict:
+    """A complete, typed config: every known setting present, unknown sections kept as they are."""
+    out = copy.deepcopy(raw) if raw else {}
+    for section in SECTIONS:
+        target = _get(out, section.key)
+        for f in section.fields:
+            target[f.key] = coerce(f, target[f.key] if f.key in target else copy.deepcopy(f.default))
+    return out
+
+
+class Settings:
+    """Thread-safe access to config.yaml; reloads when the file changes on disk."""
+
+    def __init__(self, path: Path = CONFIG_PATH):
+        self.path = path
+        self._lock = threading.Lock()          # guards _data
+        self._write_lock = threading.RLock()   # serialises file reads/writes (page thread vs bot thread)
+        self._mtime = -1.0
+        self._data: dict = {}
+        self.reload_if_changed()
+
+    def reload_if_changed(self) -> bool:
+        """Re-read config.yaml if it changed. A file that doesn't parse (a typo while editing by hand) is
+        reported and ignored: the last good settings stay in effect."""
+        with self._write_lock:
+            mtime = self.path.stat().st_mtime if self.path.exists() else 0.0
+            if mtime == self._mtime:
+                return False
+            try:
+                raw = yaml.safe_load(self.path.read_text()) if self.path.exists() else {}
+            except yaml.YAMLError as e:
+                print(f"[settings] {self.path.name} has an error and was not loaded: {e}")
+                self._mtime = mtime
+                return False
+            with self._lock:
+                self._data = normalise(raw if isinstance(raw, dict) else {})
+                self._mtime = mtime
+            return True
+
+    def snapshot(self) -> dict:
+        with self._lock:
+            return copy.deepcopy(self._data)
+
+    def section(self, dotted: str) -> dict:
+        return _get(self.snapshot(), dotted)
+
+    def update(self, changes: dict) -> dict:
+        """Apply {section_key: {field: value}} from the settings page and save the file."""
+        with self._write_lock:
+            self.reload_if_changed()   # don't overwrite an edit made by hand since the last read
+            with self._lock:
+                data = copy.deepcopy(self._data)
+            return self._apply_and_save(data, changes)
+
+    def _apply_and_save(self, data: dict, changes: dict) -> dict:
+        for section in SECTIONS:
+            incoming = changes.get(section.key)
+            if not isinstance(incoming, dict):
+                continue
+            target = _get(data, section.key)
+            for f in section.fields:
+                if f.key in incoming:
+                    target[f.key] = coerce(f, incoming[f.key])
+        text = "# Firestone web bot settings. Edit here or on the settings page.\n" + \
+            yaml.safe_dump(data, sort_keys=False, allow_unicode=True)
+        # Write to a temporary file and swap it in, so a reader never sees a half-written file.
+        tmp = self.path.with_suffix(".yaml.tmp")
+        tmp.write_text(text)
+        os.replace(tmp, self.path)
+        with self._lock:
+            self._data = data
+            self._mtime = self.path.stat().st_mtime
+        return data

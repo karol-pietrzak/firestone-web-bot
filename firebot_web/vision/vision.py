@@ -1,0 +1,230 @@
+"""Reading the game picture. All coordinates are in the game's 1280x720 space."""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from datetime import timedelta
+from functools import lru_cache
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytesseract
+
+TEMPLATES = Path(__file__).resolve().parent / "templates"
+GAME_SIZE = (1280, 720)
+
+Rect = tuple[int, int, int, int]  # x1, y1, x2, y2
+
+# Popups first: they sit on top of a screen whose anchor is still visible behind them.
+SCREEN_ORDER = [
+    "mission_preview", "engineer_menu", "expeditions",
+    "main", "town", "map", "warfront", "library", "magic_quarter", "alchemist", "oracle", "engineer",
+    "guild", "guild_market", "store",
+]
+MATCH_THRESHOLD = 0.85
+
+
+@lru_cache(maxsize=None)
+def template(name: str) -> np.ndarray:
+    img = cv2.imread(str(TEMPLATES / f"{name}.png"))
+    if img is None:
+        raise FileNotFoundError(f"Template {name} missing; run tools/make_templates.py")
+    return img
+
+
+def match(img: np.ndarray, name: str, region: Rect | None = None) -> tuple[float, tuple[int, int]]:
+    """Best match score of a template, and the centre of the match in game coordinates."""
+    t = template(name)
+    ox, oy = 0, 0
+    if region:
+        x1, y1, x2, y2 = region
+        img, ox, oy = img[y1:y2, x1:x2], x1, y1
+    if img.shape[0] < t.shape[0] or img.shape[1] < t.shape[1]:
+        return 0.0, (0, 0)
+    _, score, _, loc = cv2.minMaxLoc(cv2.matchTemplate(img, t, cv2.TM_CCOEFF_NORMED))
+    # The normalised score ignores overall brightness, so a screen dimmed behind a popup would still
+    # "match". Reject matches much darker (or brighter) than the reference image.
+    patch = img[loc[1]:loc[1] + t.shape[0], loc[0]:loc[0] + t.shape[1]]
+    ratio = (float(patch.mean()) + 1) / (float(t.mean()) + 1)
+    if not 0.75 <= ratio <= 1.33:
+        score = 0.0
+    return float(score), (ox + loc[0] + t.shape[1] // 2, oy + loc[1] + t.shape[0] // 2)
+
+
+def has(img: np.ndarray, name: str, region: Rect | None = None, threshold: float = MATCH_THRESHOLD) -> bool:
+    return match(img, name, region)[0] >= threshold
+
+
+def recognise(img: np.ndarray) -> str | None:
+    """Which known screen is showing, or None."""
+    for screen in SCREEN_ORDER:
+        if has(img, f"screen_{screen}"):
+            return screen
+    return None
+
+
+def find_close_button(img: np.ndarray) -> tuple[int, int] | None:
+    """The X button of the top-most window: a popup's small X wins over the screen's large X behind it."""
+    for name in ("close_small", "close_large"):
+        score, point = match(img, name)
+        if score >= 0.8:
+            return point
+    return None
+
+
+def is_active(img: np.ndarray, rect: Rect, min_colourful: float = 0.25) -> bool:
+    """Whether a button is enabled: the game greys disabled buttons out, active ones are colourful."""
+    x1, y1, x2, y2 = rect
+    hsv = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)
+    return float((hsv[..., 1] > 90).mean()) >= min_colourful
+
+
+def is_free_button(img: np.ndarray, rect: Rect) -> bool:
+    """An enabled button that is safe to press: colourful, green or blue, and showing no gems.
+
+    The game draws paid buttons orange and puts a pink gem icon on them; enabled free buttons are green or
+    blue; disabled ones are grey. Use this (or `is_green`) for anything the bot clicks; `is_active` alone
+    would also accept a paid button.
+    """
+    x1, y1, x2, y2 = rect
+    hsv = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)
+    h, sat, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    colourful = (sat > 90) & (val > 80)
+    if float(colourful.mean()) < 0.25:
+        return False                                   # grey: disabled
+    orange = colourful & (h >= 5) & (h <= 25)
+    gem = colourful & (h >= 140) & (h <= 170)
+    free = colourful & (h >= 35) & (h <= 130)          # green .. blue
+    return float(orange.mean()) < 0.1 and float(gem.mean()) < 0.02 and float(free.mean()) >= 0.25
+
+
+def brightness(img: np.ndarray, rect: Rect) -> float:
+    """Mean brightness (0-255) of an area: the game darkens buttons that are cooling down."""
+    x1, y1, x2, y2 = rect
+    return float(cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)[..., 2].mean())
+
+
+def _green_mask(hsv: np.ndarray) -> np.ndarray:
+    return (hsv[..., 0] >= 35) & (hsv[..., 0] <= 85) & (hsv[..., 1] > 90) & (hsv[..., 2] > 80)
+
+
+def is_green(img: np.ndarray, rect: Rect, min_fraction: float = 0.3) -> bool:
+    """Whether a button is the game's green "go" button (free actions), never an orange paid one."""
+    x1, y1, x2, y2 = rect
+    hsv = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)
+    return float(_green_mask(hsv).mean()) >= min_fraction
+
+
+def find_green_buttons(img: np.ndarray, rect: Rect, min_area: int = 1500) -> list[tuple[int, int]]:
+    """Centres of green button-sized areas inside `rect`, top to bottom. The game draws free actions
+    (Claim, Start, Check in) green; paid ones are orange or show gems, so they never qualify."""
+    x1, y1, x2, y2 = rect
+    hsv = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)
+    mask = _green_mask(hsv).astype(np.uint8) * 255
+    mask = cv2.morphologyEx(mask, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_RECT, (9, 9)))
+    n, _, stats, centroids = cv2.connectedComponentsWithStats(mask)
+    out = []
+    for i in range(1, n):
+        x, y, w, h, area = stats[i]
+        # Buttons are wide, solid shapes; green icons and text are small or thin.
+        if area >= min_area and w >= 60 and 25 <= h <= 90 and area / (w * h) > 0.5:
+            out.append((x1 + int(centroids[i][0]), y1 + int(centroids[i][1])))
+    return sorted(out, key=lambda p: (p[1], p[0]))
+
+
+# --- text ---------------------------------------------------------------------------------------
+
+_DURATION = re.compile(r"(?:(\d+)d\s*)?(\d{1,2}):(\d{2})(?::(\d{2}))?")
+
+
+def parse_duration(text: str, short_is_hm: bool = False) -> timedelta | None:
+    """'1:02:03' / '02:03' / '2d 1:02:03' -> timedelta. A two-part value is m:s unless short_is_hm."""
+    m = _DURATION.search(text)
+    if not m:
+        return None
+    days, a, b, c = m.groups()
+    days = int(days or 0)
+    if c is not None:
+        h, mi, s = int(a), int(b), int(c)
+    elif short_is_hm:
+        h, mi, s = int(a), int(b), 0
+    else:
+        h, mi, s = 0, int(a), int(b)
+    return timedelta(days=days, hours=h, minutes=mi, seconds=s)
+
+
+def read_text(img: np.ndarray, rect: Rect, whitelist: str = "0123456789:d") -> str:
+    x1, y1, x2, y2 = rect
+    g = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY)
+    g = cv2.resize(g, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+    b = cv2.threshold(g, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+    if b.mean() < 127:  # make the text dark on light, which Tesseract prefers
+        b = 255 - b
+    return pytesseract.image_to_string(b, config=f"--psm 7 -c tessedit_char_whitelist={whitelist}").strip()
+
+
+def read_white_text(img: np.ndarray, rect: Rect, whitelist: str = "0123456789:d") -> str:
+    """OCR of white text only: robust on timers drawn over coloured or grey progress bars."""
+    x1, y1, x2, y2 = rect
+    hsv = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)
+    mask = ((hsv[..., 2] > 185) & (hsv[..., 1] < 70)).astype(np.uint8) * 255
+    mask = cv2.resize(mask, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+    mask = 255 - cv2.threshold(mask, 127, 255, cv2.THRESH_BINARY)[1]
+    mask = cv2.copyMakeBorder(mask, 10, 10, 10, 10, cv2.BORDER_CONSTANT, value=255)
+    return pytesseract.image_to_string(mask, config=f"--psm 7 -c tessedit_char_whitelist={whitelist}").strip()
+
+
+def read_duration(img: np.ndarray, rect: Rect, short_is_hm: bool = False) -> timedelta | None:
+    """Read a timer two ways and keep the reading with more digits: each way sometimes drops a digit
+    (a contrast threshold loses text over bright bars, the white-only mask loses digits over green ones),
+    but neither invents digits."""
+    best: timedelta | None = None
+    best_digits = -1
+    for text in (read_text(img, rect), read_white_text(img, rect)):
+        m = _DURATION.search(text)
+        if not m:
+            continue
+        digits = sum(ch.isdigit() for ch in m.group(0))
+        if digits > best_digits:
+            best, best_digits = parse_duration(m.group(0), short_is_hm), digits
+    return best
+
+
+# --- map mission pins ----------------------------------------------------------------------------
+
+MAP_AREA: Rect = (200, 80, 1170, 640)
+
+
+@dataclass(frozen=True)
+class Pin:
+    x: int
+    y: int
+
+
+def find_pin_candidates(img: np.ndarray) -> list[Pin]:
+    """Round mission icons standing on a light base. Over-inclusive on purpose: a candidate counts as a
+    mission only once clicking it opens the mission preview."""
+    gray = cv2.medianBlur(cv2.cvtColor(img, cv2.COLOR_BGR2GRAY), 3)
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    found: list[tuple[int, int, float]] = []
+    for sensitivity in (12, 15):
+        circles = cv2.HoughCircles(gray, cv2.HOUGH_GRADIENT, dp=1, minDist=25, param1=100,
+                                   param2=sensitivity, minRadius=18, maxRadius=25)
+        for x, y, r in ([] if circles is None else circles[0]):
+            x, y, r = int(x), int(y), int(r)
+            x1, y1, x2, y2 = MAP_AREA
+            if not (x1 < x < x2 and y1 < y < y2):
+                continue
+            stand = hsv[y + r + 6:y + r + 20, x - 8:x + 9]
+            base = float(((stand[..., 1] < 90) & (stand[..., 2] > 140)).mean()) if stand.size else 0.0
+            disk = hsv[y - r // 2:y + r // 2, x - r // 2:x + r // 2]
+            colourful = float((disk[..., 1] > 100).mean()) if disk.size else 0.0
+            if base > 0.35 and colourful > 0.12:
+                found.append((x, y, base))
+    pins: list[Pin] = []
+    for x, y, _ in sorted(found, key=lambda p: -p[2]):
+        if all(abs(x - p.x) > 20 or abs(y - p.y) > 20 for p in pins):
+            pins.append(Pin(x, y))
+    return pins

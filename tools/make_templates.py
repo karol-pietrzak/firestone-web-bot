@@ -1,0 +1,57 @@
+"""Cut the reference images the bot recognises screens by, out of saved screenshots.
+
+Every entry is (template name, source screenshot in spike_out/drive/, rectangle x1, y1, x2, y2) in the
+game's 1280x720 coordinates. Re-run after re-taking a screenshot when the game's art changes.
+
+Usage:
+  .venv/bin/python tools/make_templates.py
+"""
+
+import sys
+from pathlib import Path
+
+import cv2
+
+ROOT = Path(__file__).resolve().parent.parent
+SRC = ROOT / "spike_out" / "drive"
+DST = ROOT / "firebot_web" / "vision" / "templates"
+
+TEMPLATES = [
+    # Screen anchors: a piece of each screen that is always there and nowhere else.
+    ("screen_main", "back3.png", (1222, 266, 1256, 298)),         # Guild button icon (opaque part only)
+    ("screen_town", "after_close.png", (525, 2, 755, 36)),        # "Town - Irongard" banner
+    ("screen_map", "map.png", (1105, 664, 1265, 706)),            # "Rank List" button
+    ("screen_warfront", "warfront.png", (72, 30, 278, 58)),       # "Campaign level"
+    ("screen_mission_preview", "mission_preview.png", (540, 377, 740, 402)),  # "Mission Rewards"
+    ("screen_library", "library.png", (1150, 268, 1266, 490)),    # Meteorite / Firestone side panel
+    ("screen_magic_quarter", "magic.png", (25, 222, 125, 310)),   # Biography icon
+    ("screen_alchemist", "alchemist.png", (772, 122, 968, 158)),  # "Experiments"
+    ("screen_oracle", "oracle.png", (78, 18, 232, 46)),           # "Oracle level"
+    ("screen_engineer_menu", "engineer.png", (582, 143, 700, 176)),  # "Engineer" popup title
+    ("screen_engineer", "engineer2.png", (58, 18, 200, 46)),      # "Engineer level"
+    ("screen_guild", "guild.png", (585, 4, 695, 36)),             # "Guild" banner
+    ("screen_expeditions", "expeditions2.png", (530, 32, 750, 60)),  # "Guild expeditions"
+    ("screen_store", "market.png", (525, 110, 755, 156)),         # "Daily deals"
+    ("screen_guild_market", "supplies.png", (30, 302, 125, 340)), # "Market" tab label (guild shop only)
+    # Library: a research slot is free ("Select a firestone research").
+    ("research_select", "research_claimed.png", (82, 640, 388, 672)),
+    # Map: squads are idle (banner text).
+    ("map_idle_banner", "map.png", (318, 674, 808, 704)),
+    # Close buttons, large (full screens) and small (popups).
+    ("close_large", "town.png", (1203, 15, 1250, 62)),
+    ("close_small", "engineer.png", (995, 137, 1042, 183)),
+]
+
+
+def main() -> None:
+    DST.mkdir(parents=True, exist_ok=True)
+    for name, src, (x1, y1, x2, y2) in TEMPLATES:
+        img = cv2.imread(str(SRC / src))
+        if img is None:
+            sys.exit(f"Missing screenshot {SRC / src}")
+        cv2.imwrite(str(DST / f"{name}.png"), img[y1:y2, x1:x2])
+    print(f"Wrote {len(TEMPLATES)} templates to {DST}")
+
+
+if __name__ == "__main__":
+    main()

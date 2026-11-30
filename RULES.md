@@ -1,0 +1,143 @@
+# Bot behaviour spec
+
+What the bot decides to do in Firestone Idle RPG. This is a behaviour spec only: it says *what* to do,
+not how any existing implementation does it. All code in this project is written from this document.
+
+Terms:
+- **Task**: one game feature the bot looks after (e.g. "Oracle rituals").
+- **next_run**: the moment a task wants to run again.
+- **Free window**: `free_speedup_seconds` (default 170, range 0–180). The game finishes a timer for free
+  when less than about 3 minutes remain, so the bot plans to come back that much *earlier* than the timer
+  ends and uses the free speedup instead of waiting.
+
+## 1. Scheduler
+
+1. Every `scan_interval` seconds (default 5, range 5–3600) the scheduler looks at all tasks and runs **at
+   most one**.
+2. A task is **eligible** only if it is enabled in config **and** the character level is known **and** the
+   level meets the task's minimum (table below). An unknown level blocks every task that has a minimum
+   above 1.
+3. Among eligible tasks:
+   1. If any task's **notification badge** is visible on screen, the first such task runs.
+   2. Otherwise, the task whose `next_run` is in the past and is the earliest runs.
+4. Before and after every task, **recovery** runs: close stray popups, event windows and menus (clicking
+   "collect" on popups that offer it) until the main screen is recognised.
+5. A task must set its `next_run`. If it doesn't, the scheduler sets `now + scan_interval` and logs a
+   warning once, so a broken task can't monopolise the loop.
+6. A task that makes no progress for `max_task_runtime` seconds (default 120, range 10–3600) is aborted.
+7. Fillers (AutoUpgrade, AutoSkill, §3) run only when no task is ready, showing a badge, running, or due
+   within 30 seconds.
+
+### Startup and reloads
+
+- Attaching to the game never reloads it.
+- Whenever the game has (re)loaded, before any task runs: press the game's start screen button, then
+  close every popup that appears on entry (offline rewards, events, offers, news) until the main battle
+  screen is recognised. Popups offering a free "collect" are collected, never a paid option.
+- Reloading the page is a last resort, only when the game is frozen (no frames drawn, picture unchanged
+  for several minutes) or disconnected. After a reload, the startup steps above run again.
+
+### Level requirements
+
+| Feature | Min level |
+|---|---|
+| Daily rewards (Mystery Box, Check-in), Expeditions, Map missions, Firestone research, Guardian training | 1 |
+| Free pickaxes, Engineer tools, Warfront campaign loot | 50 |
+| Scarab game shop free token (part of Daily rewards) | 60 |
+| Alchemist experiments | 120 |
+| Oracle rituals, Oracle's gift (part of Daily rewards) | 200 |
+
+## 2. Tasks
+
+### Daily rewards
+1. Open the store, claim the **Mystery Box**, close.
+2. Open the store, claim the daily **Check-in**, close.
+3. If level is unknown: `next_run = now + scan_interval`, stop.
+4. If level ≥ 60: open the Scarab game shop, claim the **free token**, close.
+5. If level ≥ 200: open the Oracle store, claim **Oracle's gift**, close.
+6. `next_run` = the timer of the last reward checked.
+
+### Expeditions (guild)
+1. Open expeditions. Claim a finished expedition, then start a new one.
+2. `next_run` = remaining time of the running expedition if one is running, otherwise the "next
+   expedition" timer.
+
+### Free pickaxes (guild shop)
+1. Open the guild shop, read the free pickaxe count.
+2. Claim only if count ≥ `pickaxe_claim_threshold` (default 30, range 1–30).
+3. `next_run` = the pickaxe refill timer.
+
+### Map missions
+1. Open the map.
+2. For each **active** mission: if it is completed, open and collect it. Otherwise open it and, if the free
+   speedup is offered, use it and close the rewards popup. Close the preview.
+3. For each **idle** mission, ordered by duration (`mission_time_order`: `desc` = longest first, default;
+   `asc` = shortest first): open it. If it shows "not enough squads", close it and move on; otherwise
+   start it.
+4. `next_run` = the earliest end time among active missions minus the free window. If none are active, use
+   the map's own refresh timer.
+
+### Warfront campaign loot (map)
+Claim the loot. `next_run` = the loot timer.
+
+### Engineer tools (town)
+Claim the tools. `next_run` = the engineer timer.
+
+### Alchemist experiments (town)
+Config `resource_type`: list of 0 = Dragon blood, 1 = Strange dust, 2 = Exotic coin. If empty, the task
+turns itself off.
+1. For each of the 3 experiment slots: if the free speedup is offered, use it; if claimable, claim.
+2. Keep only configured resources whose quantity covers the experiment's cost (shown on the slot's start
+   button, e.g. Strange dust 40, Exotic coin 1250 — "more than 0" is not enough). If none remain:
+   `next_run = now + 1h`, stop.
+3. Start an experiment for each remaining resource whose slot is not already running.
+4. `next_run` = the earliest end time among the configured slots minus the free window. If no timer can be
+   read, `now + 1h`.
+
+### Firestone research (library)
+Config `research_priority`: ordered list of talent IDs 1–16. IDs count talents on the visible tree screen
+top to bottom, then left to right.
+1. Claim finished research in every slot; use the free speedup on any slot that offers it.
+2. While a research slot is empty:
+   1. Try each priority ID in order. A talent can be picked only if it is unlocked, not completed and not
+      already running. Open it; start it only if the preview shows it unlocked and not maxed.
+   2. If no priority talent could be started (or the list is empty), pick the first talent that can be.
+   3. If nothing could be started, stop.
+3. `next_run` = the earliest slot end time minus the free window.
+
+### Guardian training (magic quarters)
+Config `guardian_index`: 0 = Vermilion, 1 = Grace, 2 = Ankaa, 3 = Azhar (default 0). `use_strange_dust`
+(default false).
+1. Pick the configured guardian if it is unlocked; otherwise the first unlocked guardian in order 0–3.
+2. Select it and press **Train**.
+3. If `use_strange_dust`: press **Enlightenment** as long as it can be pressed.
+4. Close any "guardian locked" popup. `next_run` = the training timer.
+
+### Oracle rituals (town, level 200)
+Claim every finished ritual, then start every available ritual. `next_run` = the first running ritual's
+timer, otherwise the "next ritual" timer.
+
+## 3. Fillers
+
+### AutoUpgrade
+- Config `upgrade_target_slots`: ordered slot IDs 0–6 (0 = Specials, 1 = Guardian, 2–6 = Heroes 1–5).
+  Empty = every visible slot.
+- Open the upgrades panel. Make sure the level-up mode is **not** "x100".
+- For each target slot, hold its level-up/buy button for 0.5 s, then wait 0.5 s. Check the pause condition
+  (§1.7) between slots.
+- On pause: close the upgrades panel. Resume automatically.
+
+### AutoSkill
+- Config `combo_sequence`: up to 10 steps, each 1, 2 or 3 (the hero skill buttons). Default "1".
+- Press the buttons in order, forever. Before each press, wait up to 60 s for that button to be ready; if it
+  never is, skip it. Wait 1 s after each press.
+
+## 4. Settings summary
+
+| Key | Default | Range |
+|---|---|---|
+| `scan_interval` | 5 | 5–3600 s |
+| `max_task_runtime` | 120 | 10–3600 s |
+| `free_speedup_seconds` | 170 | 0–180 s |
+| `interaction_delay` | 1.0 | 0.5–5 s |
+| per task `enabled` | false | |

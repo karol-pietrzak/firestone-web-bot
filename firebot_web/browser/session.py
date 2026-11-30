@@ -1,0 +1,216 @@
+"""The bot's handle on the game, inside a real Chrome window that can stay behind other windows."""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from dataclasses import dataclass
+from typing import Iterator
+from urllib.parse import urlparse
+
+import numpy as np
+import cv2
+from playwright.sync_api import BrowserContext, ElementHandle, Frame, Page, sync_playwright
+
+from firebot_web.browser.chrome import start_chrome
+from firebot_web.config import BrowserConfig
+
+# Runs in every frame, including the iframe the game lives in, before any game script.
+# - The page always reports itself visible, so the game never pauses on "tab hidden".
+# - A requestAnimationFrame counter lets us measure whether the game is actually still being drawn.
+KEEP_ALIVE_SCRIPT = """
+(() => {
+  if (window.__firebotKeepAlive) return;
+  window.__firebotKeepAlive = true;
+  try {
+    Object.defineProperty(Document.prototype, 'hidden', { get: () => false, configurable: true });
+    Object.defineProperty(Document.prototype, 'visibilityState', { get: () => 'visible', configurable: true });
+  } catch (e) {}
+  const swallow = e => e.stopImmediatePropagation();
+  document.addEventListener('visibilitychange', swallow, true);
+  window.addEventListener('blur', swallow, true);
+  window.__firebotRaf = 0;
+  const tick = () => { window.__firebotRaf++; requestAnimationFrame(tick); };
+  requestAnimationFrame(tick);
+})();
+"""
+
+
+@dataclass(frozen=True)
+class CanvasBox:
+    """The game canvas in page coordinates (CSS pixels)."""
+
+    frame: Frame
+    x: float
+    y: float
+    width: float
+    height: float
+    handle: ElementHandle | None = None
+
+    def to_page(self, cx: float, cy: float) -> tuple[float, float]:
+        """Canvas-relative point -> page point, for mouse events."""
+        return self.x + cx, self.y + cy
+
+
+class GameSession:
+    def __init__(self, context: BrowserContext, page: Page, window_size: tuple[int, int] | None = None):
+        self.context = context
+        self.page = page
+        self.window_size = window_size
+        self._canvas: CanvasBox | None = None
+
+    # --- setup -----------------------------------------------------------------------------------
+
+    def inject_keep_alive(self) -> None:
+        """Install the keep-alive script into the frames already loaded, so attaching needs no reload.
+
+        A reload is costly here: the game then waits for a click on its start screen and may open popups
+        (offline rewards, events). Registered init scripts only reach documents loaded later.
+        """
+        for frame in self.page.frames:
+            try:
+                frame.evaluate(KEEP_ALIVE_SCRIPT)
+            except Exception:
+                pass
+
+    def keep_focused(self) -> None:
+        """Make the page believe it has focus even when another app is in front."""
+        cdp = self.context.new_cdp_session(self.page)
+        cdp.send("Emulation.setFocusEmulationEnabled", {"enabled": True})
+        cdp.send("Page.setWebLifecycleState", {"state": "active"})
+
+    def restore_window(self) -> None:
+        """Put the bot's Chrome window back to a normal state and its configured size.
+
+        Someone may minimise or shrink the window; the game then no longer fits the page and nothing can be
+        seen or clicked. Done through DevTools, so it works whether or not the window is in front.
+        """
+        try:
+            cdp = self.context.new_cdp_session(self.page)
+            window_id = cdp.send("Browser.getWindowForTarget")["windowId"]
+            cdp.send("Browser.setWindowBounds", {"windowId": window_id, "bounds": {"windowState": "normal"}})
+            if self.window_size:
+                w, h = self.window_size
+                cdp.send("Browser.setWindowBounds", {"windowId": window_id, "bounds": {"width": w, "height": h}})
+            cdp.detach()
+        except Exception as e:
+            print(f"[session] could not restore the window: {e}")
+        self.page.wait_for_timeout(500)
+
+    # --- canvas ----------------------------------------------------------------------------------
+
+    def find_canvas(self) -> CanvasBox | None:
+        """The largest visible <canvas> in any frame: on a portal page that is the game."""
+        best: CanvasBox | None = None
+        for frame in self.page.frames:
+            try:
+                handles = frame.query_selector_all("canvas")
+            except Exception:
+                continue
+            for handle in handles:
+                box = handle.bounding_box()
+                if not box or box["width"] < 200 or box["height"] < 200:
+                    continue
+                if best is None or box["width"] * box["height"] > best.width * best.height:
+                    best = CanvasBox(frame, box["x"], box["y"], box["width"], box["height"], handle)
+        self._canvas = best
+        return best
+
+    def _fits(self, c: CanvasBox) -> bool:
+        width, height = self.page.evaluate("[innerWidth, innerHeight]")
+        return c.x >= 0 and c.y >= 0 and c.x + c.width <= width + 1 and c.y + c.height <= height + 1
+
+    def _locate(self) -> CanvasBox:
+        """The canvas's current position, fixing the window/scroll if the game isn't fully on the page."""
+        c = self._canvas if self._canvas is not None else self.find_canvas()
+        if c is None:
+            raise RuntimeError("Game canvas not found on the page.")
+        box = c.handle.bounding_box() if c.handle else None
+        c = CanvasBox(c.frame, box["x"], box["y"], box["width"], box["height"], c.handle) if box else c
+        if not self._fits(c):
+            self.restore_window()
+            c = self.find_canvas() or c
+            # Scroll the page so the whole game is inside it (a partly visible canvas counts as "in view"
+            # for the browser, so scroll explicitly). Centre it when there is room.
+            width, height = self.page.evaluate("[innerWidth, innerHeight]")
+            dx = c.x - max(0, (width - c.width) / 2)
+            dy = c.y - max(0, (height - c.height) / 2)
+            self.page.evaluate(f"window.scrollBy({dx}, {dy})")
+            self.page.wait_for_timeout(300)
+            c = self.find_canvas()
+            if c is None:
+                raise RuntimeError("Game canvas not found on the page.")
+            if not self._fits(c):
+                raise RuntimeError("The game does not fit in the browser window; make the window larger.")
+        self._canvas = c
+        return c
+
+    @property
+    def canvas(self) -> CanvasBox:
+        return self._locate()
+
+    # --- perception & input ----------------------------------------------------------------------
+
+    def screenshot(self) -> np.ndarray:
+        """The game canvas as a BGR image (OpenCV order). Works while the window is covered."""
+        c = self.canvas
+        # scale="css": one image pixel per CSS pixel, so image coordinates are click coordinates even on a
+        # Retina screen (which would otherwise double the image size).
+        png = self.page.screenshot(clip={"x": c.x, "y": c.y, "width": c.width, "height": c.height}, scale="css")
+        return cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_COLOR)
+
+    def click(self, cx: float, cy: float) -> None:
+        """Click at a canvas-relative point. Synthetic event: the real mouse cursor does not move."""
+        x, y = self.canvas.to_page(cx, cy)
+        self.page.mouse.click(x, y)
+
+    def hold(self, cx: float, cy: float, seconds: float) -> None:
+        x, y = self.canvas.to_page(cx, cy)
+        self.page.mouse.move(x, y)
+        self.page.mouse.down()
+        self.page.wait_for_timeout(seconds * 1000)
+        self.page.mouse.up()
+
+    def raf_count(self) -> int | None:
+        """Animation frames drawn so far in the game's frame, or None if unreadable."""
+        try:
+            return self.canvas.frame.evaluate("window.__firebotRaf ?? null")
+        except Exception:
+            return None
+
+
+def _find_game_page(context: BrowserContext, game_url: str) -> Page | None:
+    host = urlparse(game_url).netloc
+    for page in context.pages:
+        if urlparse(page.url).netloc == host:
+            return page
+    return None
+
+
+@contextmanager
+def open_game(cfg: BrowserConfig, reload: bool = False) -> Iterator[GameSession]:
+    """Attach to the bot's Chrome (starting it if needed) and yield a session on the game tab.
+
+    Leaving the block only disconnects: Chrome and the game keep running, and you stay logged in.
+
+    The running game is not reloaded: the keep-alive script is injected into it instead. A reload means the
+    game's start screen and popups must be handled (see RULES.md §1, startup), so pass `reload=True` only
+    when the game is known to be frozen.
+    """
+    start_chrome(cfg)
+    with sync_playwright() as pw:
+        browser = pw.chromium.connect_over_cdp(f"http://127.0.0.1:{cfg.debug_port}")
+        context = browser.contexts[0]
+        context.add_init_script(KEEP_ALIVE_SCRIPT)
+
+        page = _find_game_page(context, cfg.game_url)
+        if page is None:
+            page = context.new_page()
+            page.goto(cfg.game_url, wait_until="domcontentloaded")
+        elif reload:
+            page.reload(wait_until="domcontentloaded")
+
+        session = GameSession(context, page, (cfg.window_width, cfg.window_height))
+        session.restore_window()
+        session.inject_keep_alive()
+        session.keep_focused()
+        yield session
