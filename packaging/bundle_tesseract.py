@@ -20,6 +20,16 @@ OUT = ROOT / "build" / "vendor" / "tesseract"
 SYSTEM = ("/usr/lib/", "/System/")
 
 
+def native_tesseract() -> str | None:
+    """The Tesseract built for this Mac's processor. Apple Silicon Macs often have two Homebrews: the native
+    one in /opt/homebrew and an Intel one in /usr/local; bundling the Intel build makes macOS warn about
+    Intel-only software every time the app reads text."""
+    import platform
+
+    preferred = "/opt/homebrew/bin/tesseract" if platform.machine() == "arm64" else "/usr/local/bin/tesseract"
+    return preferred if Path(preferred).exists() else shutil.which("tesseract")
+
+
 def deps(binary: Path) -> list[str]:
     out = subprocess.run(["otool", "-L", str(binary)], check=True, capture_output=True, text=True).stdout
     names = [line.strip().split(" (")[0] for line in out.splitlines()[1:]]
@@ -40,7 +50,7 @@ def resolve(name: str, loader: Path) -> Path:
 def main() -> None:
     if sys.platform != "darwin":
         sys.exit("macOS only")
-    exe = shutil.which("tesseract")
+    exe = native_tesseract()
     if not exe:
         sys.exit("tesseract not found: brew install tesseract")
     exe = Path(exe).resolve()

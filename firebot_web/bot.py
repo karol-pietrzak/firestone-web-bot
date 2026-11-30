@@ -10,6 +10,7 @@ import threading
 import time
 import traceback
 
+from firebot_web.analytics.snapshot import SnapshotStore
 from firebot_web.browser.chrome import port_open, start_chrome
 from firebot_web.browser.session import open_game
 from firebot_web.config import load_browser_config
@@ -22,9 +23,10 @@ from firebot_web.tasks.map_missions import MapMissions
 from firebot_web.tasks.more import (Alchemist, DailyRewards, Expeditions, FirestoneResearch, FreePickaxes,
                                     OracleRituals)
 from firebot_web.tasks.simple import EngineerTools, GuardianTraining, WarfrontLoot
+from firebot_web.tasks.temple import Temple
 
 TASK_TYPES = [MapMissions, DailyRewards, EngineerTools, WarfrontLoot, GuardianTraining, Expeditions,
-              FreePickaxes, FirestoneResearch, Alchemist, OracleRituals]
+              FreePickaxes, FirestoneResearch, Alchemist, OracleRituals, Temple]
 FILLER_TYPES = [AutoUpgrade, AutoSkill]
 RETRY_SECONDS = 5
 
@@ -39,7 +41,9 @@ class BotRunner:
         self.control = control
         self.tasks, self.fillers = make_tasks()
         self.stop = threading.Event()
+        self.snapshot = SnapshotStore()
         control.open_game = self.open_game
+        control.snapshot = self.snapshot
 
     def open_game(self) -> None:
         """Start the bot's Chrome on the game page (the "Open game" button). Nothing is attached yet, so
@@ -72,10 +76,14 @@ class BotRunner:
         """One connection to Chrome. Returns why it ended."""
         with open_game(cfg, launch=False) as session:
             if session.find_canvas() is None:
+                if session.press_play():
+                    self.control.say("pressed Play game on the Armor Games page")
                 return "no_game"
             self.control.set_connection("connected")
             self.control.say("connected to the game")
-            game = Game(session, GameSocket(session))
+            socket = GameSocket(session)
+            socket.subscribe(self.snapshot.on_message)
+            game = Game(session, socket)
             scheduler = Scheduler(game, self.tasks, self.settings, self.control, self.fillers)
             scheduler.run_forever(should_stop=self.stop.is_set)
             return "stopped"

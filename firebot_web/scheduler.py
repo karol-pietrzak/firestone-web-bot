@@ -22,6 +22,7 @@ STATE_FILE = ROOT / "data" / "schedule.json"
 RETRY_AFTER_ERROR = timedelta(minutes=5)
 LEVEL_REFRESH = timedelta(hours=1)
 FILLER_QUIET = timedelta(seconds=30)
+PLAYER_IDLE = 600   # seconds without player actions before the bot acts again
 
 
 @dataclass
@@ -29,8 +30,11 @@ class Control:
     """Shared between the bot thread and the settings page."""
 
     paused: bool = False
+    player_active: bool = False       # the player is using the game right now; the bot waits
     connection: str = "starting"     # starting | no_chrome | no_game | connected | lost | stopped
     open_game: object = None          # set by the runner: starts the bot's Chrome on the game page
+    refresh_requested: bool = False   # reload the game once to get a fresh data snapshot
+    snapshot: object = None           # analytics data store (set by the runner)
     run_now: set[str] = field(default_factory=set)
     status: dict = field(default_factory=dict)
     log: deque = field(default_factory=lambda: deque(maxlen=200))
@@ -57,7 +61,7 @@ class Control:
 
     def view(self) -> dict:
         with self.lock:
-            return {"paused": self.paused, "connection": self.connection, "status": dict(self.status),
+            return {"paused": self.paused, "player_active": self.player_active, "connection": self.connection, "status": dict(self.status),
                     "log": list(self.log)}
 
 
@@ -105,11 +109,14 @@ class Scheduler:
     def _refresh_level(self) -> None:
         if datetime.now() - self._level_read_at < LEVEL_REFRESH and self.level is not None:
             return
+        self._busy(True)
         try:
             level = self.game.character_level()
         except NavigationError as e:
             self.control.say(str(e))
             return
+        finally:
+            self._busy(False)
         if level is not None:
             self.level = level
             self._level_read_at = datetime.now()
@@ -125,6 +132,13 @@ class Scheduler:
         ready = [t for t in self.tasks if self.is_allowed(t) and self.next_run.get(t.name, datetime.min) <= now]
         return min(ready, key=lambda t: self.next_run.get(t.name, datetime.min), default=None)
 
+    def player_idle_for(self) -> float | None:
+        """Seconds since the player last did something in the game themselves, or None if never seen."""
+        import time
+
+        last = getattr(getattr(self.game, "socket", None), "last_player_action", 0.0)
+        return None if not last else time.time() - last
+
     def quiet_for(self, span: timedelta, now: datetime | None = None) -> bool:
         """No allowed task is due within `span`."""
         limit = (now or datetime.now()) + span
@@ -136,6 +150,7 @@ class Scheduler:
         self.current = task.name
         self.publish()
         self.control.say(f"running {task.name}")
+        self._busy(True)
         try:
             next_time = task.run(self.game)
         except Exception as e:
@@ -150,6 +165,7 @@ class Scheduler:
         except NavigationError as e:
             self.control.say(str(e))
         self.current = None
+        self._busy(False)   # (after home(): closing windows is the bot's doing too)
         self.control.say(f"{task.name} next at {next_time:%H:%M:%S}")
         self.publish()
 
@@ -159,11 +175,22 @@ class Scheduler:
             return
         if self.game.screen() != "main":
             return
-        for filler in active:
-            try:
-                filler.tick(self.game)
-            except Exception as e:
-                self.control.say(f"{filler.name} FAILED: {e}")
+        self._busy(True)
+        try:
+            for filler in active:
+                try:
+                    filler.tick(self.game)
+                except Exception as e:
+                    self.control.say(f"{filler.name} FAILED: {e}")
+        finally:
+            self._busy(False)
+
+    def _busy(self, busy: bool) -> None:
+        socket = getattr(self.game, "socket", None)
+        if socket is not None:
+            if not busy:
+                self.game.sleep(1.5)   # let the replies to the bot's own last clicks arrive first
+            socket.bot_busy = busy
 
     def step(self) -> None:
         """One pass of the loop: settings, requests, then a task or the fillers, then a short wait."""
@@ -171,10 +198,28 @@ class Scheduler:
         for name in self.control.take_run_requests():
             if name in {t.name for t in self.tasks}:
                 self.next_run[name] = datetime.min
+        if self.control.refresh_requested:
+            self.control.refresh_requested = False
+            self.control.say("reloading the game to refresh the data")
+            self._busy(True)
+            try:
+                ok = self.game.reload_game()
+            finally:
+                self._busy(False)
+            self.control.say("data refreshed" if ok else "reload did not finish; will retry later")
+            return
         if self.control.paused:
             self.publish()
             self.game.sleep(1)
             return
+        idle = self.player_idle_for()
+        if idle is not None and idle < PLAYER_IDLE:
+            # You are playing: stay out of the way until you've been idle for a while.
+            self.control.player_active = True
+            self.publish()
+            self.game.sleep(5)
+            return
+        self.control.player_active = False
         self._refresh_level()
         task = self.due()
         if task:

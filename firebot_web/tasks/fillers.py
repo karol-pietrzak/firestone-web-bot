@@ -17,7 +17,48 @@ SKILL_BUTTONS = [(205, 678), (255, 678), (305, 678)]
 SKILL_READY_BRIGHTNESS = 150
 
 
+MODE_BUTTON = (1185, 660)            # cycles: Next milestone -> max -> x1 -> x10 -> x100
+MODE_AREA = (1100, 600, 1280, 720)
+
+
+def card_affordable(img, card: v.Rect) -> bool:
+    """A hero card is orange when its upgrade can be paid, grey when not (the portrait is colourful either
+    way, so only the card's own background corner is looked at)."""
+    import cv2
+
+    x1, y1, x2, _ = card
+    hsv = cv2.cvtColor(img[y1 + 4:y1 + 36, x2 - 55:x2 - 6], cv2.COLOR_BGR2HSV)
+    return float(((hsv[..., 0] >= 8) & (hsv[..., 0] <= 25) & (hsv[..., 1] > 120)).mean()) > 0.4
+
+
+def parse_cost(text: str) -> float | None:
+    """'7.1e433' / '12500' -> log10 of the cost (the numbers are far beyond float range)."""
+    import math
+    import re
+
+    m = re.search(r"(\d+(?:\.\d+)?)(?:e(\d+))?", text)
+    if not m:
+        return None
+    mantissa = float(m.group(1))
+    if mantissa <= 0:
+        return None
+    return math.log10(mantissa) + (int(m.group(2)) if m.group(2) else 0)
+
+
+def card_cost(img, card: v.Rect) -> float | None:
+    x1, _, x2, _ = card
+    return parse_cost(v.read_text(img, (x1 + 28, 684, x2 - 4, 708), "0123456789.e"))
+
+
 class AutoUpgrade:
+    """Levels up heroes between tasks.
+
+    Strategy "milestone" (default): put the game's buy button in "Next milestone" mode, then buy the cheapest
+    affordable milestone among the chosen cards, one per tick. Milestones multiply a hero's attributes, so
+    reaching them cheapest-first is the most damage per gold. Strategy "all": click every chosen card in
+    whatever mode the game is in.
+    """
+
     name = "auto_upgrade"
 
     def __init__(self, settings: dict):
@@ -38,11 +79,44 @@ class AutoUpgrade:
         if time.time() - self._last < interval:
             return
         self._last = time.time()
+        if self.settings.get("strategy", "milestone") == "all":
+            self._click_all(game)
+        else:
+            self._cheapest_milestone(game)
+
+    def _click_all(self, game: Game) -> None:
         for slot in self.slots:
             if game.screen() != "main":   # a popup appeared: stop clicking the bottom bar
                 return
             x1, y1, x2, y2 = UPGRADE_CARDS[slot]
             game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=0.4)
+
+    def _ensure_milestone_mode(self, game: Game) -> bool:
+        for _ in range(6):
+            img = game.shot()
+            if v.recognise(img) != "main":
+                return False
+            if v.has(img, "upgrade_mode_milestone", MODE_AREA):
+                return True
+            game.click(MODE_BUTTON, wait=0.6)
+        return False
+
+    def _cheapest_milestone(self, game: Game) -> None:
+        if not self._ensure_milestone_mode(game):
+            return
+        img = game.shot()
+        options = []
+        for slot in self.slots:
+            card = UPGRADE_CARDS[slot]
+            if card_affordable(img, card):
+                cost = card_cost(img, card)
+                if cost is not None:
+                    options.append((cost, slot))
+        if not options:
+            return
+        _, slot = min(options)
+        x1, y1, x2, y2 = UPGRADE_CARDS[slot]
+        game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=0.4)
 
 
 class AutoSkill:

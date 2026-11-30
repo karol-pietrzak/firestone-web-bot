@@ -17,6 +17,7 @@
     }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--text);
          font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
   header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line);
@@ -73,13 +74,31 @@
   .cdot { width: 10px; height: 10px; border-radius: 50%; background: var(--off); flex: none; }
   .cdot.ok { background: var(--ok); } .cdot.warn { background: var(--warn); }
   .ctitle { font-weight: 600; }
+  .tabs { display: flex; gap: 4px; margin-right: auto; }
+  .tabs button { border-color: transparent; }
+  .tabs button.on { border-color: var(--line); font-weight: 600; }
+  .an { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .kpi .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .kpi .l { color: var(--muted); font-size: 13px; }
+  table.t th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 500; padding: 6px 4px; }
+  table.t td { font-variant-numeric: tabular-nums; font-size: 14px; }
+  .tag { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); }
+  .tag.ok { color: var(--ok); border-color: var(--ok); }
+  .gearcell { display: inline-block; min-width: 34px; text-align: center; border-radius: 6px; padding: 1px 4px;
+              margin: 1px; font-size: 12.5px; color: #fff; }
+  .r1,.r0 { background: #8a8a8a; } .r2 { background: #3f9d4a; } .r3 { background: #2f6fd1; } .r4 { background: #8a3fd1; }
+  .r5 { background: #e07a1f; } .r6 { background: #d13f3f; } .r7 { background: #b8952a; }
+  .scroll { overflow-x: auto; }
   .savebar { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 12px; }
   .savebar .msg { color: var(--muted); font-size: 13px; flex: 1; }
 </style>
 </head>
 <body>
 <header>
-  <h1>Firestone Bot</h1>
+  <h1 style="flex:none">Firestone Bot</h1>
+  <nav class="tabs"><button id="tab-bot" class="on">Bot</button><button id="tab-an">Analytics</button></nav>
   <span id="state" class="pill">connecting…</span>
   <span id="level" class="pill">level –</span>
   <button id="toggle">Pause</button>
@@ -108,6 +127,26 @@
       <button class="primary" id="save" disabled>Save</button></div>
   </section>
 </main>
+<div class="an" id="analytics" hidden>
+  <section class="card">
+    <div class="connrow"><div style="flex:1"><h2 style="margin:0">Your account</h2>
+      <div class="help" id="an-updated" style="margin:4px 0 0"></div></div>
+      <button id="refresh-data">Refresh data</button></div>
+    <div class="kpis" id="an-kpis" style="margin-top:12px"></div>
+  </section>
+  <section class="card"><h2>Best enchants for party damage</h2>
+    <p class="help">Each enchant level roughly doubles that item's effect. Ranked by party damage gained per void crystal.</p>
+    <div class="scroll"><table class="t" id="an-plan"></table></div></section>
+  <section class="card"><h2>Seal upgrades available</h2>
+    <p class="help">A seal raises the item's rarity one step: epic → legendary needs enchant 6, legendary → mythic needs enchant 9.</p>
+    <div class="scroll"><table class="t" id="an-seals"></table></div></section>
+  <section class="card"><h2>Party: next hero milestones</h2>
+    <div class="scroll"><table class="t" id="an-miles"></table></div></section>
+  <section class="card"><h2>Heroes and gear</h2>
+    <p class="help">Gear in slot order: weapon, chest, boots, wrist, shoulder, belt, ring, relic. Number = enchant level, colour = rarity.</p>
+    <div class="scroll"><table class="t" id="an-heroes"></table></div></section>
+  <section class="card"><h2>How this is calculated</h2><ul id="an-notes" class="help"></ul></section>
+</div>
 <script>
 const $ = s => document.querySelector(s);
 let schema = [], config = {}, dirty = false, paused = false;
@@ -246,8 +285,8 @@ function renderStatus(view) {
   renderConnection(view.connection);
   paused = view.paused;
   const st = $('#state');
-  st.textContent = paused ? 'paused' : 'running';
-  st.className = 'pill ' + (paused ? 'paused' : 'running');
+  st.textContent = paused ? 'paused' : view.player_active ? 'waiting: you are playing' : 'running';
+  st.className = 'pill ' + (paused || view.player_active ? 'paused' : 'running');
   $('#toggle').textContent = paused ? 'Resume' : 'Pause';
   $('#level').textContent = 'level ' + ((view.status || {}).level ?? '–');
   const rows = ((view.status || {}).tasks || []).map(t => {
@@ -274,7 +313,52 @@ async function poll() {
   }
 }
 
+const fmt = n => n == null ? '–' : Number(n).toLocaleString();
+function row(cells, head = false) { return el('tr', {}, ...cells.map(c => el(head ? 'th' : 'td', {}, c))); }
+
+async function loadAnalytics() {
+  const r = await (await fetch('/api/analytics')).json();
+  if (!r.ready) { $('#an-updated').textContent = r.reason; return; }
+  $('#an-updated').textContent = 'Data from ' + new Date(r.updated * 1000).toLocaleString() +
+    '. Refreshing reloads the game once (the bot presses Play and claims the offline reward).';
+  const k = [['Void crystals', fmt(r.void_crystals)], ['Gold', r.gold_log10 ? '1e' + r.gold_log10 : '–'],
+             ['Temple firestones', r.temple_firestones || '–'], ['Max stage', fmt(r.max_stage)],
+             ['Empowerments', fmt(r.empowerments)], ['Party', r.party.join(', ')], ['Leader', r.leader]];
+  $('#an-kpis').replaceChildren(...k.map(([l, v]) => el('div', {class: 'kpi'}, el('div', {class: 'v'}, v), el('div', {class: 'l'}, l))));
+  $('#an-plan').replaceChildren(row(['Hero', 'Item', 'Boosts', 'Level', 'Cost', 'Party damage', ''], true),
+    ...r.damage_plan.map(o => row([o.hero + (o.in_party ? '' : ' (bench)'), `${o.rarity} ${o.slot}`,
+      (o.scope === 'all' ? 'all heroes: ' : 'this hero: ') + o.attribute, `${o.level} → ${o.level + 1} / ${o.cap}`,
+      fmt(o.cost) + (o.cost_confirmed ? '' : ' ?'), '+' + o.party_damage_gain_pct + '%',
+      el('span', {class: 'tag' + (o.affordable ? ' ok' : '')}, o.affordable ? 'can afford' : 'need more')])));
+  $('#an-seals').replaceChildren(row(['Hero', 'Item', 'Boosts', 'Upgrade', 'Effect', 'New max level'], true),
+    ...r.seal_upgrades.map(x => row([x.hero + (x.in_party ? '' : ' (bench)'), x.slot,
+      (x.scope === 'all' ? 'all heroes: ' : 'this hero: ') + x.attribute, `${x.from} → ${x.to} (${x.seal})`,
+      x.multiplier ? '×' + x.multiplier : '?', x.new_cap])));
+  $('#an-miles').replaceChildren(row(['Hero', 'Level', 'Next milestone', 'Effect', 'Gold needed (approx.)'], true),
+    ...r.heroes.filter(h => h.in_party).map(h => row([h.name + (h.leader ? ' (leader)' : ''), fmt(h.gold_level),
+      `${fmt(h.milestone.target)} (+${h.milestone.levels})`, '×' + h.milestone.multiplier + ' all attributes',
+      '1e' + h.milestone.log10_cost])));
+  $('#an-heroes').replaceChildren(row(['Hero', 'Level', 'Gear'], true),
+    ...r.heroes.map(h => row([h.name + (h.in_party ? ' ★' : ''), fmt(h.gold_level),
+      el('span', {}, ...h.gear.map(g => el('span', {class: 'gearcell r' + ({Common:1,Uncommon:2,Rare:3,Epic:4,Legendary:5,Mythic:6,Titan:7}[g.rarity] || 0),
+        title: `${g.slot}: ${g.rarity} ${g.level}/${g.cap}`}, String(g.level))))])));
+  $('#an-notes').replaceChildren(...r.notes.map(n => el('li', {}, n)));
+}
+
+function showTab(an) {
+  $('main').hidden = an; $('#analytics').hidden = !an;
+  $('#tab-bot').classList.toggle('on', !an); $('#tab-an').classList.toggle('on', an);
+  if (an) loadAnalytics();
+}
+
 async function init() {
+  $('#tab-bot').addEventListener('click', () => showTab(false));
+  $('#tab-an').addEventListener('click', () => showTab(true));
+  $('#refresh-data').addEventListener('click', async () => {
+    await fetch('/api/refresh-data', {method: 'POST'});
+    $('#an-updated').textContent = 'Reloading the game… the numbers update in about a minute.';
+    setTimeout(loadAnalytics, 90000);
+  });
   schema = await (await fetch('/api/schema')).json();
   config = await (await fetch('/api/config')).json();
   renderSettings();

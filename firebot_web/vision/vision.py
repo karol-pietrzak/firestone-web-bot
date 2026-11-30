@@ -25,6 +25,13 @@ def _use_bundled_tesseract() -> None:
     if getattr(sys, "frozen", False) and exe.exists():
         pytesseract.pytesseract.tesseract_cmd = str(exe)
         os.environ["TESSDATA_PREFIX"] = str(bundled / "tessdata")
+        return
+    # From source on Apple Silicon: prefer the native Homebrew build over an Intel one earlier in PATH.
+    import platform
+
+    native = Path("/opt/homebrew/bin/tesseract")
+    if sys.platform == "darwin" and platform.machine() == "arm64" and native.exists():
+        pytesseract.pytesseract.tesseract_cmd = str(native)
 
 
 _use_bundled_tesseract()
@@ -36,7 +43,7 @@ Rect = tuple[int, int, int, int]  # x1, y1, x2, y2
 SCREEN_ORDER = [
     "mission_preview", "engineer_menu", "expeditions",
     "main", "town", "map", "warfront", "library", "magic_quarter", "alchemist", "oracle", "engineer",
-    "guild", "guild_market", "store",
+    "guild", "guild_market", "store", "temple",
 ]
 MATCH_THRESHOLD = 0.85
 
@@ -192,20 +199,32 @@ def read_white_text(img: np.ndarray, rect: Rect, whitelist: str = "0123456789:d"
     return pytesseract.image_to_string(mask, config=f"--psm 7 -c tessedit_char_whitelist={whitelist}").strip()
 
 
+_FULL_TIME = re.compile(r"(?:\d+d\s*)?\d{1,2}(?::\d{2}){1,2}")
+
+
 def read_duration(img: np.ndarray, rect: Rect, short_is_hm: bool = False) -> timedelta | None:
-    """Read a timer two ways and keep the reading with more digits: each way sometimes drops a digit
-    (a contrast threshold loses text over bright bars, the white-only mask loses digits over green ones),
-    but neither invents digits."""
-    best: timedelta | None = None
+    """Read a timer two ways (contrast threshold, and white text only) and keep the best reading.
+
+    A reading counts only if it is a well-formed time as a whole ('52:45', '1:02:03', '2d 4:05'); OCR
+    sometimes drops a digit or inserts a stray one ('52:415'), and a malformed reading is never trusted
+    over a well-formed one. Among well-formed readings, the one with more digits wins (a dropped leading
+    digit is the common error). If neither is well-formed, the old lenient search is the fallback.
+    """
+    texts = [read_text(img, rect), read_white_text(img, rect)]
+    valid = [t.strip() for t in texts if _FULL_TIME.fullmatch(t.strip())]
+    if valid:
+        best = max(valid, key=lambda t: sum(ch.isdigit() for ch in t))
+        return parse_duration(best, short_is_hm)
+    best_value: timedelta | None = None
     best_digits = -1
-    for text in (read_text(img, rect), read_white_text(img, rect)):
+    for text in texts:
         m = _DURATION.search(text)
         if not m:
             continue
         digits = sum(ch.isdigit() for ch in m.group(0))
         if digits > best_digits:
-            best, best_digits = parse_duration(m.group(0), short_is_hm), digits
-    return best
+            best_value, best_digits = parse_duration(m.group(0), short_is_hm), digits
+    return best_value
 
 
 # --- map mission pins ----------------------------------------------------------------------------
@@ -244,3 +263,22 @@ def find_pin_candidates(img: np.ndarray) -> list[Pin]:
         if all(abs(x - p.x) > 20 or abs(y - p.y) > 20 for p in pins):
             pins.append(Pin(x, y))
     return pins
+
+
+_SCI = re.compile(r"(\d+(?:\.\d+)?)(?:e(\d+))?")
+
+
+def read_magnitude(img: np.ndarray, rect: Rect) -> float | None:
+    """Read a game number such as '2.27e229' or '12500' and return log10 of it (the numbers are far beyond
+    float range). Tries both OCR ways and keeps a full match, preferring one with an exponent."""
+    import math
+
+    best = None
+    for text in (read_text(img, rect, "0123456789.e"), read_white_text(img, rect, "0123456789.e")):
+        m = _SCI.fullmatch(text.strip())
+        if not m or float(m.group(1)) <= 0:
+            continue
+        value = math.log10(float(m.group(1))) + (int(m.group(2)) if m.group(2) else 0)
+        if best is None or (m.group(2) and not best[1]):
+            best = (value, bool(m.group(2)))
+    return None if best is None else best[0]

@@ -30,11 +30,13 @@ ROUTES: dict[str, list[tuple[str, tuple[int, int]]]] = {
     "engineer": [("main", (1238, 115)), ("town", (858, 560)), ("engineer_menu", (383, 360))],
     "guild": [("main", (1238, 115)), ("town", (1005, 100))],
     "expeditions": [("main", (1238, 115)), ("town", (1005, 100)), ("guild", (160, 260))],
+    "temple": [("main", (1238, 115)), ("town", (635, 150))],
     "guild_market": [("main", (1238, 115)), ("town", (1005, 100)), ("guild", (410, 160))],
     "warfront": [("main", (1238, 205)), ("map", (1225, 405))],
 }
 
-LEVEL_RECT = (52, 76, 102, 98)  # character level under the avatar, main screen
+LEVEL_RECT = (52, 76, 102, 98)
+POPUP_AREA = (200, 100, 1080, 700)     # where centred popups put their buttons  # character level under the avatar, main screen
 
 
 class NavigationError(RuntimeError):
@@ -109,9 +111,15 @@ class Game:
             x = v.find_close_button(img)
             if x:
                 self.click(x)
-            else:
-                self.session.page.keyboard.press("Escape")
-                self.sleep(self.delay)
+                continue
+            # Popups without an X (offline progress, rewards) have a green Claim / Okay. Green is the
+            # game's colour for free actions, so taking it is safe.
+            green = v.find_green_buttons(img, POPUP_AREA)
+            if green:
+                self.click(green[0], wait=2.0)
+                continue
+            self.session.page.keyboard.press("Escape")
+            self.sleep(self.delay)
         path = self.save_shot("lost")
         raise NavigationError(f"Could not get back to the main screen (screenshot {path}).")
 
@@ -139,6 +147,30 @@ class Game:
             raise NavigationError(f"Screen '{target}' did not open ({self.save_shot('route')}).")
         self.sleep(0.5)  # let opening animations settle before reading the screen
         return self.shot()
+
+    def reload_game(self, timeout: float = 120) -> bool:
+        """Reload the game page (the server then sends a fresh full snapshot), press Armor Games' Play
+        button, wait for the game, and clear the popups shown on entry (offline progress...)."""
+        self.session.page.reload(wait_until="domcontentloaded")
+        self.session._canvas = None
+        end = time.time() + timeout
+        while time.time() < end:
+            self.sleep(2)
+            self.session.press_play()
+            if self.session.find_canvas() is not None:
+                break
+        else:
+            return False
+        # The game draws its loading screen first; wait until a known screen or popup can be handled.
+        end = time.time() + 60
+        while time.time() < end:
+            self.sleep(3)
+            try:
+                self.home(attempts=3)
+                return True
+            except NavigationError:
+                continue
+        return False
 
     # --- reading ---------------------------------------------------------------------------------
 

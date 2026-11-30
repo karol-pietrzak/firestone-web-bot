@@ -49,11 +49,22 @@ def redact(incoming: bool, text: str) -> str:
     return ARG_SEP.join(parts) + sep + tail
 
 
+# Commands the game sends by itself, without anyone clicking (heartbeats, saves, periodic refreshes).
+AUTOMATIC_COMMANDS = {
+    "UpdateCharacter", "UpdateAchievement", "UpdateOnlineStatus", "TavernAskForBeers", "AskForMeteorites",
+    "GetSocialsOnlineStatus", "GetOnlineUsers", "GetAllLeaderboardData", "EditLeaderboardData",
+    "SetUserAnalyticsResourceUsage", "SetUserAnalyticsDeviceInfo", "EditHDSAccountData", "LoadSpecialOffers",
+    "AuthenticateUser", "LoadUserData", "LoadAchievements", "PostInstallEvents", "UpdateUnclaimedFreePickaxes",
+}
+
+
 class GameSocket:
     def __init__(self, session):
         self._handlers: list[Callable[[Message], None]] = []
         self.recent: deque[Message] = deque(maxlen=500)
         self._seen: deque[tuple] = deque(maxlen=200)   # DevTools can report one frame more than once
+        self.bot_busy = False            # set by the scheduler while a task or filler is acting
+        self.last_player_action = 0.0    # time of the last action command sent while the bot was idle
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -77,6 +88,9 @@ class GameSocket:
         msg = parse_incoming(now, text) if incoming else parse_outgoing(now, text)
         if msg is None:
             return
+        if not incoming and not self.bot_busy and msg.name not in AUTOMATIC_COMMANDS:
+            # An action the bot didn't make: someone is playing.
+            self.last_player_action = now
         self.recent.append(msg)
         for handler in self._handlers:
             try:

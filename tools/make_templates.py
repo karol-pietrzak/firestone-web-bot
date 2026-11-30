@@ -32,9 +32,12 @@ TEMPLATES = [
     ("screen_guild", "guild.png", (585, 4, 695, 36)),             # "Guild" banner
     ("screen_expeditions", "expeditions2.png", (530, 32, 750, 60)),  # "Guild expeditions"
     ("screen_store", "market.png", (525, 110, 755, 156)),         # "Daily deals"
+    ("screen_temple", "temple.png", (765, 98, 1065, 134)),       # "Temple of eternals" title
     ("screen_guild_market", "supplies.png", (30, 302, 125, 340)), # "Market" tab label (guild shop only)
     # Library: a research slot is free ("Select a firestone research").
     ("research_select", "research_claimed.png", (82, 640, 388, 672)),
+    # Main screen: the hero upgrade button is in "Next milestone" mode.
+    ("upgrade_mode_milestone", "upgrade_milestone.png", (1135, 632, 1245, 690)),
     # Map: squads are idle (banner text).
     ("map_idle_banner", "map.png", (318, 674, 808, 704)),
     # Close buttons, large (full screens) and small (popups).

@@ -1,0 +1,62 @@
+"""Analytics model on a small synthetic snapshot (no real account data in the repository)."""
+
+from firebot_web.analytics.model import build_report, enchant_cost, level_ratio, milestone_info
+
+
+class FakeStore:
+    updated = 0.0
+
+    def __init__(self, messages):
+        self.messages = messages
+
+    def get(self, name):
+        return self.messages.get(name)
+
+
+def gear(*items):
+    return [{"s": s, "r": r, "e": e} for s, (r, e) in enumerate(items)]
+
+
+def snapshot():
+    heroes = [
+        {"code": 3, "r": 1, "gearsRaw": gear((5, 9), (5, 6), (5, 6), (4, 6), (3, 6), (3, 6), (3, 6), (4, 7))},
+        {"code": 8, "r": 1, "gearsRaw": gear((5, 6), (3, 4), (3, 3), (4, 5), (3, 2), (4, 3), (3, 2), (3, 2))},
+    ]
+    character = [{"stats": [{"id": "STA002", "num": {"MA": 1.055, "EX": 3}},
+                            {"id": "STA008", "num": {"MA": 6.8, "EX": 558}}]},
+                 {"heroInSlot": [3], "leaderId": 3},
+                 {"heroSaved": [{"id": 3, "MBGoldLvl": 8725}, {"id": 8, "MBGoldLvl": 1}]},
+                 {"bigCurSaved": [{"id": "BIGCUR001", "num": {"MA": 4.38, "EX": 435}}]}]
+    return FakeStore({"SetHeroesReply": [{"list": heroes}], "CharacterLoad": character,
+                      "CurrenciesLoadReply": [{"curs": [{"c": "1", "q": 1720}]}]})
+
+
+def test_costs_match_the_game():
+    # Prices seen in Hall of heroes > Gear enchanting on 2026-12-01.
+    assert enchant_cost(6, 1)[0] == 1920 and enchant_cost(6, 2)[0] == 3840
+    assert enchant_cost(6, 3)[0] == 7680 and enchant_cost(7, 3)[0] == 15360
+    assert level_ratio(6) == 2.0 and level_ratio(8) == 2.0
+
+
+def test_milestones():
+    assert milestone_info(8700) == {"target": 8725, "levels": 25, "multiplier": 2.0,
+                                    "log10_cost": milestone_info(8700)["log10_cost"]}
+    assert milestone_info(8790)["multiplier"] == 3.0   # 8800 is also a x1.5 hundred-milestone
+
+
+def test_report_ranks_all_hero_items_first_and_respects_caps():
+    r = build_report(snapshot())
+    assert r["ready"] and r["void_crystals"] == 1720 and r["max_stage"] == 1055
+    plan = r["damage_plan"]
+    # A cheap "all heroes" item on a bench hero beats an expensive one; hero-only items on the bench add nothing.
+    assert plan[0]["scope"] == "all" and plan[0]["cost"] <= 960
+    assert all(o["scope"] == "all" or o["in_party"] for o in plan)
+    # Rare items stop at enchant 6: Burt's rare shoulder/belt/ring at 6 are not offered.
+    assert not any(o["hero"] == "Burt" and o["slot"] in ("Shoulder", "Belt", "Ring") for o in r["damage_plan"] + r["other_enchants"])
+    # Seals: Burt's legendary weapon at enchant 9 can become mythic; epic wrist at 6 can become legendary.
+    seals = {(s["hero"], s["slot"], s["to"]) for s in r["seal_upgrades"]}
+    assert ("Burt", "Weapon", "Mythic") in seals and ("Burt", "Wrist", "Legendary") in seals
+
+
+def test_no_data_yet():
+    assert build_report(FakeStore({}))["ready"] is False

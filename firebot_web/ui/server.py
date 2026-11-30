@@ -8,6 +8,8 @@
   POST /api/pause        POST /api/resume
   POST /api/run/<task>   run a task as soon as possible
   POST /api/open-game    open the bot's Chrome on the game page
+  GET  /api/analytics    progress report and upgrade plan from the latest game data
+  POST /api/refresh-data reload the game once to get fresh data
 """
 
 from __future__ import annotations
@@ -72,6 +74,10 @@ def make_handler(settings: Settings, control: Control):
                 self._json(settings.snapshot())
             elif self.path == "/api/status":
                 self._json(control.view())
+            elif self.path == "/api/analytics":
+                from firebot_web.analytics.model import build_report
+                from firebot_web.analytics.snapshot import SnapshotStore
+                self._json(build_report(control.snapshot or SnapshotStore()))
             else:
                 self._json({"error": "not found"}, 404)
 
@@ -108,6 +114,9 @@ def make_handler(settings: Settings, control: Control):
                 control.paused = False
                 control.say("resumed from the settings page")
                 self._json({"paused": False})
+            elif self.path == "/api/refresh-data":
+                control.refresh_requested = True
+                self._json({"refreshing": True})
             elif self.path == "/api/open-game":
                 if callable(control.open_game):
                     threading.Thread(target=control.open_game, daemon=True).start()

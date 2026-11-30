@@ -156,3 +156,31 @@ def test_expedition_and_ritual_timers():
     r = img("rituals_running")
     assert str(v.read_duration(r, (950, 315, 1210, 360))) == "0:39:55"
     assert v.find_green_buttons(r, (940, 385, 1220, 620)) == []    # grey Start: nothing
+
+
+def test_upgrade_milestone_reading():
+    from firebot_web.tasks.fillers import UPGRADE_CARDS, card_affordable, card_cost, parse_cost
+    m, x10 = img("upgrade_milestone"), img("upgrade_x10")
+    assert v.has(m, "upgrade_mode_milestone", (1100, 600, 1280, 720))
+    assert not v.has(x10, "upgrade_mode_milestone", (1100, 600, 1280, 720))
+    assert [card_affordable(x10, c) for c in UPGRADE_CARDS] == [True] * 6 + [False]
+    assert round(card_cost(m, UPGRADE_CARDS[0]), 3) == round(parse_cost("1.3e431"), 3)
+    assert parse_cost("7.1e433") > parse_cost("1.3e431") > parse_cost("12500")
+
+
+def test_temple_reading():
+    from firebot_web.tasks.temple import EMPOWER, FOUND, TEMPLE, gain_percent
+    t = img("temple")
+    assert v.recognise(t) == "temple"
+    found, temple = v.read_magnitude(t, FOUND), v.read_magnitude(t, TEMPLE)
+    assert round(found, 2) == 181.39 and round(temple, 2) == 229.36
+    assert gain_percent(found, temple) < 1e-40                       # the game shows +0%
+    assert gain_percent(230, 229.36) > 100                           # found > temple: big gain
+    assert v.find_green_buttons(t, EMPOWER) == [(914, 336)]
+
+
+def test_offline_progress_popup_has_only_a_free_claim():
+    shot = img("offline_progress")
+    from firebot_web.game import POPUP_AREA
+    assert v.find_close_button(shot) is None
+    assert v.find_green_buttons(shot, POPUP_AREA) == [(639, 618)]

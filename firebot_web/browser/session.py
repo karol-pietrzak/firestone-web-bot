@@ -96,6 +96,20 @@ class GameSession:
             print(f"[session] could not restore the window: {e}")
         self.page.wait_for_timeout(500)
 
+    def press_play(self) -> bool:
+        """Click Armor Games' own "PLAY GAME" button, shown on the page after a reload before the game
+        loads. A real page element (not part of the game), so it is clicked through the page. Returns
+        whether it was there."""
+        for frame in self.page.frames:
+            try:
+                button = frame.query_selector("#play-game, div.play-game")
+                if button and button.is_visible():
+                    button.click()
+                    return True
+            except Exception:
+                continue
+        return False
+
     # --- canvas ----------------------------------------------------------------------------------
 
     def find_canvas(self) -> CanvasBox | None:

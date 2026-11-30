@@ -79,12 +79,22 @@ SECTIONS: list[Section] = [
               options=[(0, "Dragon blood"), (1, "Strange dust"), (2, "Exotic coin")]),
     ], help="Needs level 120. Only starts an experiment you can afford."),
     Section("tasks.oracle_rituals", "Oracle rituals", [_enabled(True)], help="Needs level 200."),
+    Section("tasks.temple", "Temple: new run (prestige)", [
+        _enabled(False),
+        Field("min_gain_percent", "Only when gold gain is at least (%)", "float", 100, min=1, max=1e9,
+              help="Empowering ends the run. 100% means the next runs earn twice the gold."),
+        Field("min_run_hours", "And the run lasted at least (h)", "float", 1, min=0, max=720),
+    ], help="Off by default: empowering resets your heroes and stage."),
     Section("tasks.auto_upgrade", "Auto upgrade (between tasks)", [
         _enabled(False),
         Field("slots", "Upgrade", "multi", [0, 1, 2, 3, 4, 5, 6],
               options=[(i, f"Card {i + 1}") for i in range(7)],
               help="Cards along the bottom bar, left to right."),
-        Field("interval_seconds", "Every (s)", "float", 20, min=2, max=600),
+        Field("strategy", "How", "choice", "milestone",
+              options=[("milestone", "Cheapest next milestone first"), ("all", "Click every chosen card")],
+              help="Milestones multiply a hero's attributes, so reaching them cheapest-first gives the most "
+                   "damage per gold."),
+        Field("interval_seconds", "Every (s)", "float", 10, min=2, max=600),
     ]),
     Section("tasks.auto_skill", "Auto skill (between tasks)", [
         _enabled(False),
