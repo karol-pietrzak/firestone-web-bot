@@ -168,8 +168,9 @@ class Alchemist(Task):
 class FirestoneResearch(Task):
     """Claims finished research, then fills free slots with talents from the visible tree.
 
-    Talents are taken top to bottom, left to right (the order RULES.md numbers them in); maxed talents have
-    no progress bar and running ones have a gold card, so neither is picked. A talent starts only through
+    Talents are taken top to bottom, left to right (the order RULES.md numbers them in); maxed, running and
+    locked talents are drawn in other colours, so none of them is picked. The library may open on the
+    Meteorite tab; `Game.go` switches it to Firestone. A talent starts only through
     the preview's green "Research" button, never the gem "Complete instantly" one.
     """
 
@@ -210,23 +211,32 @@ class FirestoneResearch(Task):
 
 
 def available_talents(img, area: v.Rect) -> list[tuple[int, int]]:
-    """Click points of talents that can be researched: a yellow progress bar on a blue card."""
+    """Click points of talents that can be researched: a deep-blue card with a progress bar.
+
+    The bar's yellow fill can be anything from empty (0/20) to nearly full, so the card is found by its
+    colour and the bar by its dark track. Maxed cards are a lighter blue without a bar, running ones gold and
+    locked ones grey: none of them match.
+    """
     import cv2
     import numpy as np
 
     x1, y1, x2, y2 = area
     hsv = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)
-    yellow = ((hsv[..., 0] >= 18) & (hsv[..., 0] <= 34) & (hsv[..., 1] > 120) & (hsv[..., 2] > 200))
-    n, _, stats, _ = cv2.connectedComponentsWithStats(yellow.astype(np.uint8) * 255)
+    h, s, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    card = (h >= 106) & (h <= 120) & (s > 200) & (val > 185) & (val < 245)
+    n, _, stats, _ = cv2.connectedComponentsWithStats(card.astype(np.uint8) * 255)
     points = []
     for i in range(1, n):
-        x, y, w, h, _ = stats[i]
-        if not (120 <= w <= 220 and 10 <= h <= 26):
+        x, y, w, ch, _ = stats[i]
+        if not (220 <= w <= 300 and 55 <= ch <= 85):
             continue
-        # Card colour just above the bar: blue = available, gold = already running.
-        above = hsv[max(0, y - 14):max(1, y - 6), x + 10:x + w - 10]
-        if above.size and float(((above[..., 0] >= 95) & (above[..., 0] <= 130)).mean()) > 0.5:
-            points.append((x1 + x + w // 2, y1 + y - 10))
+        bar = hsv[y + ch // 2 + 4:y + ch - 6, x + 75:x + w - 10]      # lower half, right of the icon
+        bh, bs, bv = bar[..., 0], bar[..., 1], bar[..., 2]
+        track = (bh >= 105) & (bh <= 125) & (bs > 150) & (bv < 150)
+        fill = (bh >= 18) & (bh <= 34) & (bs > 120) & (bv > 200)
+        text = (bs < 60) & (bv > 200)
+        if bar.size and float((track | fill | text).mean()) > 0.4:
+            points.append((x1 + x + w // 2, y1 + y + ch // 2))
     return sorted(points, key=lambda p: (p[0] // 150, p[1]))
 
 

@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import json
+import re
 import time
 from collections import deque
 from datetime import date
@@ -58,6 +59,18 @@ AUTOMATIC_COMMANDS = {
 }
 
 
+_VISUAL_LEVEL = re.compile(r'visualLevel\\*"\s*:\s*(\d+)')
+
+
+def visual_level(text: str) -> int | None:
+    """Character level carried by a raw message: the login snapshot (CharacterLoad) and the game's own
+    periodic save (UpdateCharacter, every few minutes) both include "visualLevel"."""
+    if "visualLevel" not in text:
+        return None
+    m = _VISUAL_LEVEL.search(text)
+    return int(m.group(1)) if m else None
+
+
 class GameSocket:
     def __init__(self, session):
         self._handlers: list[Callable[[Message], None]] = []
@@ -65,6 +78,7 @@ class GameSocket:
         self._seen: deque[tuple] = deque(maxlen=200)   # DevTools can report one frame more than once
         self.bot_busy = False            # set by the scheduler while a task or filler is acting
         self.last_player_action = 0.0    # time of the last action command sent while the bot was idle
+        self.character_level: int | None = None   # from the game's own data, see visual_level
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -82,6 +96,9 @@ class GameSocket:
         if key in self._seen:
             return
         self._seen.append(key)
+        level = visual_level(text)
+        if level:
+            self.character_level = level
         with (LOG_DIR / f"ws-{date.today().isoformat()}.jsonl").open("a") as log:
             log.write(json.dumps({"t": round(now, 3), "dir": "in" if incoming else "out",
                                   "data": redact(incoming, text)}) + "\n")

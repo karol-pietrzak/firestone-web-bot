@@ -19,6 +19,9 @@ class FakeGame:
     def character_level(self):
         return self.level
 
+    def known_level(self):
+        return getattr(self, "data_level", None)
+
     def home(self):
         self.homed += 1
 
@@ -129,3 +132,20 @@ def test_buttons_wake_a_long_wait(setup):
     s.game.sleep = sleep
     s._idle_wait(600)
     assert len(calls) == 1                   # woke after the first second, not after 600 s
+
+
+def test_level_from_game_data_beats_screen_reading(setup):
+    game = FakeGame(level=4)          # what the screen read gave once, at load
+    game.data_level = 244
+    s = setup(game=game)
+    s._refresh_level()
+    assert s.level == 244
+
+
+def test_lower_screen_reading_is_ignored(setup):
+    s = setup(game=FakeGame(level=239))
+    s._refresh_level()
+    s.game.level = 4
+    s._level_read_at = datetime.min    # force a new reading
+    s._refresh_level()
+    assert s.level == 239

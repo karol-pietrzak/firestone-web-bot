@@ -64,6 +64,19 @@ def test_pin_candidates_cover_idle_missions():
         assert any(abs(p.x - x) < 12 and abs(p.y - y) < 12 for p in pins), (x, y)
 
 
+def test_map_framing():
+    from firebot_web.tasks.map_missions import LABEL_HOME, land_centre, zoom_knob_x
+
+    framed = img("map_framed")
+    score, point = v.match(framed, "map_label")
+    assert score > 0.95 and point == LABEL_HOME
+    assert zoom_knob_x(framed) is None                      # fully zoomed out
+    assert 950 <= zoom_knob_x(img("map_zoomed_in")) <= 1010
+    assert v.match(img("map_pushed_up"), "map_label")[0] > 0.95   # still found when the map is off-centre
+    assert land_centre(framed) is not None
+    assert not any(p.x < 200 for p in v.find_pin_candidates(framed))   # nothing under the panel
+
+
 def test_durations():
     assert v.parse_duration("2:00", short_is_hm=True) == timedelta(hours=2)
     assert v.parse_duration("52:23") == timedelta(minutes=52, seconds=23)
@@ -103,6 +116,19 @@ def test_research_talents():
     assert v.has(img("research_free"), "research_select") and not v.has(img("library"), "research_select")
     assert len(available_talents(img("research_free"), (100, 120, 1140, 590))) == 2
     assert available_talents(img("library"), (100, 120, 1140, 590)) == []   # both running (gold)
+
+
+def test_research_tree_two_with_short_bars():
+    # Skip stage 4/20 and All main attributes 9/50: almost no yellow fill; Firestone Finder is running.
+    shot = img("research_tree2")
+    assert v.recognise(shot) == "library" and v.has(shot, "research_select")
+    assert available_talents(shot, (100, 120, 1140, 590)) == [(252, 173), (252, 347)]
+
+
+def test_library_on_meteorite_tab():
+    shot = img("research_meteorite")
+    assert v.recognise(shot) == "meteorite"
+    assert available_talents(shot, (100, 120, 1140, 590)) == []
 
 
 def test_skill_brightness():

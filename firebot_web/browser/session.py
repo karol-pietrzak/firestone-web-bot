@@ -223,6 +223,16 @@ class GameSession:
         self.page.wait_for_timeout(seconds * 1000)
         self.page.mouse.up()
 
+    def drag(self, start: tuple[float, float], end: tuple[float, float], steps: int = 20) -> None:
+        """Press at `start`, move to `end` in small steps, release (canvas-relative points)."""
+        x1, y1 = self.canvas.to_page(*start)
+        x2, y2 = self.canvas.to_page(*end)
+        self.page.mouse.move(x1, y1)
+        self.page.mouse.down()
+        self.page.mouse.move(x2, y2, steps=steps)
+        self.page.wait_for_timeout(150)   # stop before releasing, so the map doesn't keep gliding
+        self.page.mouse.up()
+
     def raf_count(self) -> int | None:
         """Animation frames drawn so far in the game's frame, or None if unreadable."""
         try:

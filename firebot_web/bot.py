@@ -6,6 +6,7 @@ reports that on the settings page and tries again a few seconds later.
 
 from __future__ import annotations
 
+import json
 import threading
 import time
 import traceback
@@ -15,7 +16,7 @@ from firebot_web.browser.chrome import port_open, start_chrome
 from firebot_web.browser.session import open_game
 from firebot_web.config import load_browser_config
 from firebot_web.game import Game
-from firebot_web.net.socket import GameSocket
+from firebot_web.net.socket import GameSocket, visual_level
 from firebot_web.scheduler import Control, Scheduler
 from firebot_web.settings import Settings
 from firebot_web.tasks.fillers import AutoSkill, AutoUpgrade
@@ -83,6 +84,8 @@ class BotRunner:
             self.control.say("connected to the game")
             socket = GameSocket(session)
             socket.subscribe(self.snapshot.on_message)
+            # Until the game sends its own data again, the last saved snapshot knows the level.
+            socket.character_level = visual_level(json.dumps(self.snapshot.get("CharacterLoad") or []))
             game = Game(session, socket)
             scheduler = Scheduler(game, self.tasks, self.settings, self.control, self.fillers)
             scheduler.run_forever(should_stop=self.stop.is_set)

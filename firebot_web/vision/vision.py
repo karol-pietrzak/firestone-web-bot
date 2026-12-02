@@ -42,7 +42,7 @@ Rect = tuple[int, int, int, int]  # x1, y1, x2, y2
 # Popups first: they sit on top of a screen whose anchor is still visible behind them.
 SCREEN_ORDER = [
     "mission_preview", "engineer_menu", "expeditions",
-    "main", "town", "map", "warfront", "library", "magic_quarter", "alchemist", "oracle", "engineer",
+    "main", "town", "map", "warfront", "library", "meteorite", "magic_quarter", "alchemist", "oracle", "engineer",
     "guild", "guild_market", "store", "temple",
 ]
 MATCH_THRESHOLD = 0.85
@@ -229,7 +229,17 @@ def read_duration(img: np.ndarray, rect: Rect, short_is_hm: bool = False) -> tim
 
 # --- map mission pins ----------------------------------------------------------------------------
 
-MAP_AREA: Rect = (200, 80, 1170, 640)
+MAP_AREA: Rect = (200, 60, 1170, 676)
+# Buttons and panels drawn over the map: a pin "found" there is not looked at.
+MAP_UI: list[Rect] = [
+    (0, 0, 400, 130),        # commander level
+    (0, 130, 200, 720),      # running missions panel
+    (700, 0, 1280, 60),      # squads and currencies
+    (1170, 255, 1280, 465),  # Warfront / Engineer buttons
+    (1200, 565, 1270, 630),  # chat
+    (0, 665, 290, 720),      # "New missions in"
+    (845, 660, 1280, 720),   # zoom slider, Rank List
+]
 
 
 @dataclass(frozen=True)
@@ -251,6 +261,8 @@ def find_pin_candidates(img: np.ndarray) -> list[Pin]:
             x, y, r = int(x), int(y), int(r)
             x1, y1, x2, y2 = MAP_AREA
             if not (x1 < x < x2 and y1 < y < y2):
+                continue
+            if any(ux1 <= x <= ux2 and uy1 <= y + r <= uy2 for ux1, uy1, ux2, uy2 in MAP_UI):
                 continue
             stand = hsv[y + r + 6:y + r + 20, x - 8:x + 9]
             base = float(((stand[..., 1] < 90) & (stand[..., 2] > 140)).mean()) if stand.size else 0.0

@@ -107,6 +107,12 @@ class Scheduler:
     # --- selection ------------------------------------------------------------------------------------------
 
     def _refresh_level(self) -> None:
+        # The game's own data is exact and costs nothing: use it whenever it is known.
+        known = getattr(self.game, "known_level", lambda: None)()
+        if known is not None:
+            self.level = known
+            self._level_read_at = datetime.now()
+            return
         if datetime.now() - self._level_read_at < LEVEL_REFRESH and self.level is not None:
             return
         self._busy(True)
@@ -117,7 +123,8 @@ class Scheduler:
             return
         finally:
             self._busy(False)
-        if level is not None:
+        # A level never goes down: a lower screen reading is an OCR slip.
+        if level is not None and (self.level is None or level >= self.level):
             self.level = level
             self._level_read_at = datetime.now()
 

@@ -24,6 +24,7 @@ TEMPLATES = [
     ("screen_warfront", "warfront.png", (72, 30, 278, 58)),       # "Campaign level"
     ("screen_mission_preview", "mission_preview.png", (540, 377, 740, 402)),  # "Mission Rewards"
     ("screen_library", "library.png", (1150, 268, 1266, 490)),    # Meteorite / Firestone side panel
+    ("screen_meteorite", "meteorite.png", (1150, 268, 1266, 490)),  # same panel, Meteorite tab selected
     ("screen_magic_quarter", "magic.png", (25, 222, 125, 310)),   # Biography icon
     ("screen_alchemist", "alchemist.png", (772, 122, 968, 158)),  # "Experiments"
     ("screen_oracle", "oracle.png", (78, 18, 232, 46)),           # "Oracle level"
@@ -40,6 +41,8 @@ TEMPLATES = [
     ("upgrade_mode_milestone", "upgrade_milestone.png", (1135, 632, 1245, 690)),
     # Map: squads are idle (banner text).
     ("map_idle_banner", "map.png", (318, 674, 808, 704)),
+    # Map, fully zoomed out: the "World of Alandria" label, to drag the map to one known position.
+    ("map_label", "map_framed.png", (170, 512, 308, 590)),
     # Close buttons, large (full screens) and small (popups).
     ("close_large", "town.png", (1203, 15, 1250, 62)),
     ("close_small", "engineer.png", (995, 137, 1042, 183)),

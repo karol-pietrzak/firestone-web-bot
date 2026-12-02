@@ -35,8 +35,14 @@ ROUTES: dict[str, list[tuple[str, tuple[int, int]]]] = {
     "warfront": [("main", (1238, 205)), ("map", (1225, 405))],
 }
 
-LEVEL_RECT = (52, 76, 102, 98)
-POPUP_AREA = (200, 100, 1080, 700)     # where centred popups put their buttons  # character level under the avatar, main screen
+# A screen that can open in place of the target, and the click that turns it into the target. The library
+# reopens on whichever tab was used last: Meteorite research instead of Firestone research.
+DETOURS: dict[tuple[str, str], tuple[int, int]] = {
+    ("library", "meteorite"): (1207, 420),   # "Firestone" tab on the right
+}
+
+LEVEL_RECT = (52, 76, 102, 98)         # character level under the avatar, main screen
+POPUP_AREA = (200, 100, 1080, 700)     # where centred popups put their buttons
 
 
 class NavigationError(RuntimeError):
@@ -65,6 +71,11 @@ class Game:
         sx, sy = self._scale()
         self.session.click(point[0] * sx, point[1] * sy)
         self.sleep(self.delay if wait is None else wait)
+
+    def drag(self, start: tuple[int, int], end: tuple[int, int], wait: float = 0.8) -> None:
+        sx, sy = self._scale()
+        self.session.drag((start[0] * sx, start[1] * sy), (end[0] * sx, end[1] * sy))
+        self.sleep(wait)
 
     def sleep(self, seconds: float) -> None:
         """Wait while still processing browser events (socket messages arrive during waits)."""
@@ -143,8 +154,17 @@ class Game:
                 raise NavigationError(f"Expected screen '{expected}' on the way to '{target}', "
                                       f"saw '{self.screen()}' ({self.save_shot('route')}).")
             self.click(point)
-        if not self.wait_for(target, timeout=8):
-            raise NavigationError(f"Screen '{target}' did not open ({self.save_shot('route')}).")
+        end = time.time() + 8
+        while True:
+            seen = self.screen()
+            if seen == target:
+                break
+            if time.time() >= end:
+                raise NavigationError(f"Screen '{target}' did not open ({self.save_shot('route')}).")
+            if (target, seen) in DETOURS:
+                self.click(DETOURS[(target, seen)], wait=1.5)
+            else:
+                self.sleep(0.4)
         self.sleep(0.5)  # let opening animations settle before reading the screen
         return self.shot()
 
@@ -174,8 +194,15 @@ class Game:
 
     # --- reading ---------------------------------------------------------------------------------
 
+    def known_level(self) -> int | None:
+        """Character level from the game's own data (no navigation), once the socket has seen it."""
+        return getattr(self.socket, "character_level", None)
+
     def character_level(self) -> int | None:
-        """Character level read off the main screen (navigates there)."""
+        """Character level: from the game's data if known, else read off the main screen (navigates there)."""
+        known = self.known_level()
+        if known is not None:
+            return known
         self.home()
         text = v.read_text(self.shot(), LEVEL_RECT, whitelist="0123456789")
         return int(text) if text.isdigit() else None
