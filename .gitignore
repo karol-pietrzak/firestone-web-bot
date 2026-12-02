@@ -13,3 +13,4 @@ data/
 config.yaml
 build/
 dist/
+dist-next/

@@ -39,6 +39,8 @@ TEMPLATES = [
     ("research_select", "research_claimed.png", (82, 640, 388, 672)),
     # Main screen: the hero upgrade button is in "Next milestone" mode.
     ("upgrade_mode_milestone", "upgrade_milestone.png", (1135, 632, 1245, 690)),
+    # Main screen: the run is farming below its boss (forward arrow right of the stage bar).
+    ("stage_forward", "main_farming.png", (792, 6, 826, 46)),
     # Map: squads are idle (banner text).
     ("map_idle_banner", "map.png", (318, 674, 808, 704)),
     # Map, fully zoomed out: the "World of Alandria" label, to drag the map to one known position.

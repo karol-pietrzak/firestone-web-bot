@@ -46,8 +46,23 @@ def parse_cost(text: str) -> float | None:
 
 
 def card_cost(img, card: v.Rect) -> float | None:
+    """log10 of the card's price. Both OCR ways are tried: the plain one misses short prices such as '69'."""
     x1, _, x2, _ = card
-    return parse_cost(v.read_text(img, (x1 + 28, 684, x2 - 4, 708), "0123456789.e"))
+    return v.read_magnitude(img, (x1 + 28, 684, x2 - 4, 708))
+
+
+BURST_SECONDS = 20         # one tick buys for at most this long, so tasks are never held up
+BURST_CLICKS = 60
+# After a lost boss fight the run farms the stage below; a forward arrow then shows right of the stage bar,
+# and pressing it goes back to the boss. (The skull itself does nothing.)
+STAGE_FORWARD_AREA = (760, 0, 860, 60)
+BOSS_RETRY = 180           # seconds between boss attempts while the run is farming
+
+
+def stage_forward(img) -> tuple[int, int] | None:
+    """Where the forward arrow is, when the run is farming below its boss."""
+    score, point = v.match(img, "stage_forward", STAGE_FORWARD_AREA)
+    return point if score >= 0.8 else None
 
 
 class AutoUpgrade:
@@ -64,10 +79,20 @@ class AutoUpgrade:
     def __init__(self, settings: dict):
         self.settings = settings
         self._last = 0.0
+        self._more = False        # the last burst stopped with upgrades still affordable
+        self._boss_at = 0.0
 
     @property
     def enabled(self) -> bool:
         return bool(self.settings.get("enabled", False))
+
+    @property
+    def interval(self) -> float:
+        return float(self.settings.get("interval_seconds", 20))
+
+    def next_in(self) -> float:
+        """Seconds until this filler wants to run again (the scheduler wakes up for it)."""
+        return 0.0 if self._more else max(0.0, self._last + self.interval - time.time())
 
     @property
     def slots(self) -> list[int]:
@@ -75,14 +100,26 @@ class AutoUpgrade:
         return [s for s in raw if isinstance(s, int) and 0 <= s < len(UPGRADE_CARDS)]
 
     def tick(self, game: Game) -> None:
-        interval = float(self.settings.get("interval_seconds", 20))
-        if time.time() - self._last < interval:
+        if self.next_in() > 0:
             return
         self._last = time.time()
         if self.settings.get("strategy", "milestone") == "all":
             self._click_all(game)
+            bought = 1
         else:
-            self._cheapest_milestone(game)
+            bought = self._cheapest_milestones(game)
+        if bought:
+            self._retry_boss(game)
+
+    def _retry_boss(self, game: Game) -> None:
+        """After a lost boss fight the run farms waves until someone moves on: with stronger heroes, try again."""
+        if time.time() - self._boss_at < BOSS_RETRY:
+            return
+        img = game.shot()
+        arrow = stage_forward(img) if v.recognise(img) == "main" else None
+        if arrow:
+            self._boss_at = time.time()
+            game.click(arrow, wait=0.5)
 
     def _click_all(self, game: Game) -> None:
         for slot in self.slots:
@@ -101,22 +138,39 @@ class AutoUpgrade:
             game.click(MODE_BUTTON, wait=0.6)
         return False
 
-    def _cheapest_milestone(self, game: Game) -> None:
+    def _cheapest_milestones(self, game: Game) -> int:
+        """Buy the cheapest affordable milestone, again and again, until nothing is affordable or the burst's
+        time is up. Only the card just bought changes price, so only it is read again. Returns how many."""
+        self._more = False
         if not self._ensure_milestone_mode(game):
-            return
-        img = game.shot()
-        options = []
-        for slot in self.slots:
-            card = UPGRADE_CARDS[slot]
-            if card_affordable(img, card):
-                cost = card_cost(img, card)
-                if cost is not None:
-                    options.append((cost, slot))
-        if not options:
-            return
-        _, slot = min(options)
-        x1, y1, x2, y2 = UPGRADE_CARDS[slot]
-        game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=0.4)
+            return 0
+        costs: dict[int, float | None] = {}
+        bought = 0
+        end = time.time() + BURST_SECONDS
+        while bought < BURST_CLICKS:
+            img = game.shot()
+            if v.recognise(img) != "main":     # a popup appeared: stop clicking the bottom bar
+                break
+            options = []
+            for slot in self.slots:
+                card = UPGRADE_CARDS[slot]
+                if not card_affordable(img, card):
+                    continue
+                if costs.get(slot) is None:
+                    costs[slot] = card_cost(img, card)
+                if costs[slot] is not None:
+                    options.append((costs[slot], slot))
+            if not options:
+                break
+            if time.time() >= end:
+                self._more = True              # still affordable: carry on at the next tick
+                break
+            _, slot = min(options)
+            x1, y1, x2, y2 = UPGRADE_CARDS[slot]
+            game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=0.35)
+            costs.pop(slot, None)
+            bought += 1
+        return bought
 
 
 class AutoSkill:
@@ -125,6 +179,9 @@ class AutoSkill:
     def __init__(self, settings: dict):
         self.settings = settings
         self._step = 0
+
+    def next_in(self) -> float:
+        return 3.0
 
     @property
     def enabled(self) -> bool:

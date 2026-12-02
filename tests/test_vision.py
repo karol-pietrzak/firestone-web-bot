@@ -210,3 +210,48 @@ def test_offline_progress_popup_has_only_a_free_claim():
     from firebot_web.game import POPUP_AREA
     assert v.find_close_button(shot) is None
     assert v.find_green_buttons(shot, POPUP_AREA) == [(639, 618)]
+
+
+def test_upgrade_costs_read_on_every_card():
+    from firebot_web.tasks.fillers import UPGRADE_CARDS, card_cost
+
+    shot = img("main_fresh_run")     # after a new run: heroes at level 5, prices 69 / 33 / 2.8e430
+    costs = [card_cost(shot, c) for c in UPGRADE_CARDS]
+    assert [round(c, 2) for c in costs] == [1.84, 1.84, 1.84, 1.84, 1.52, 1.52, 430.45]
+
+
+def test_farming_arrow():
+    from firebot_web.tasks.fillers import stage_forward
+
+    assert stage_forward(img("main_farming")) is not None
+    for shot in ("main_boss_next", "main_fresh_run", "back3"):
+        assert stage_forward(img(shot)) is None, shot
+
+
+def test_upgrade_burst_buys_until_nothing_is_affordable(monkeypatch):
+    import firebot_web.tasks.fillers as fl
+
+    prices = {0: 3.0, 1: 1.0, 2: 2.0}
+    gold = {"left": 4}
+
+    class FakeGame:
+        clicks = []
+
+        def shot(self):
+            return "img"
+
+        def click(self, point, wait=None):
+            slot = next(i for i, c in enumerate(fl.UPGRADE_CARDS) if (c[0] + c[2]) // 2 == point[0])
+            self.clicks.append(slot)
+            gold["left"] -= 1
+            prices[slot] += 1.5
+
+    monkeypatch.setattr(fl.v, "recognise", lambda img: "main")
+    monkeypatch.setattr(fl, "card_affordable", lambda img, c: gold["left"] > 0 and fl.UPGRADE_CARDS.index(c) in prices)
+    monkeypatch.setattr(fl, "card_cost", lambda img, c: prices[fl.UPGRADE_CARDS.index(c)])
+    up = fl.AutoUpgrade({"enabled": True, "slots": [0, 1, 2]})
+    monkeypatch.setattr(up, "_ensure_milestone_mode", lambda game: True)
+    game = FakeGame()
+    assert up._cheapest_milestones(game) == 4
+    assert game.clicks == [1, 2, 1, 0]        # always the cheapest at that moment
+    assert not up._more

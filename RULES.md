@@ -120,12 +120,14 @@ timer, otherwise the "next ritual" timer.
 ## 3. Fillers
 
 ### AutoUpgrade
-- Config `upgrade_target_slots`: ordered slot IDs 0–6 (0 = Specials, 1 = Guardian, 2–6 = Heroes 1–5).
-  Empty = every visible slot.
-- Open the upgrades panel. Make sure the level-up mode is **not** "x100".
-- For each target slot, hold its level-up/buy button for 0.5 s, then wait 0.5 s. Check the pause condition
-  (§1.7) between slots.
-- On pause: close the upgrades panel. Resume automatically.
+- Config `slots`: cards along the bottom bar, left to right (0–6). `interval_seconds`: pause between bursts.
+- Put the buy button in "Next milestone" mode. Then, for up to 20 s, buy the cheapest affordable milestone
+  among the chosen cards, again and again, until nothing is affordable. If time ran out first, the next
+  burst follows at once; otherwise after `interval_seconds`. The scheduler wakes up for it whatever the
+  check interval is.
+- Stop at once if the main screen is covered (a popup).
+- After a burst that bought something: if the run is farming below its boss (a forward arrow shows right of
+  the stage bar after a lost boss fight), press the arrow to fight the boss again, at most every 3 minutes.
 
 ### AutoSkill
 - Config `combo_sequence`: up to 10 steps, each 1, 2 or 3 (the hero skill buttons). Default "1".

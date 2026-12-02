@@ -239,7 +239,12 @@ class Scheduler:
             return
         self.run_fillers()
         self.publish()
-        self._idle_wait(float(self.settings.section("bot")["scan_interval"]))
+        wait = float(self.settings.section("bot")["scan_interval"])
+        for filler in self.fillers:
+            if filler.enabled and hasattr(filler, "next_in"):
+                # The check interval is for tasks; fillers (upgrades, skills) have their own pace.
+                wait = min(wait, max(1.0, filler.next_in()))
+        self._idle_wait(wait)
 
     def _idle_wait(self, seconds: float) -> None:
         """Wait up to `seconds`, but wake at once for a button on the settings page (Refresh data, Run now,
