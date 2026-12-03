@@ -39,6 +39,7 @@ TEMPLATES = [
     ("research_select", "research_claimed.png", (82, 640, 388, 672)),
     # Main screen: the hero upgrade button is in "Next milestone" mode.
     ("upgrade_mode_milestone", "upgrade_milestone.png", (1135, 632, 1245, 690)),
+    ("upgrade_mode_max", "upgrade_max.png", (1150, 660, 1230, 688)),   # the word "max" only: "Upgrade" is on x1/x10/x100 too
     # Main screen: the run is farming below its boss (forward arrow right of the stage bar).
     ("stage_forward", "main_farming.png", (792, 6, 826, 46)),
     # Map: squads are idle (banner text).

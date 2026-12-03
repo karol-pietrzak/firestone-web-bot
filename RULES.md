@@ -125,6 +125,9 @@ timer, otherwise the "next ritual" timer.
   among the chosen cards, again and again, until nothing is affordable. If time ran out first, the next
   burst follows at once; otherwise after `interval_seconds`. The scheduler wakes up for it whatever the
   check interval is.
+- Early in a run (for `max_minutes_after_empower` minutes after an empowerment, default 15; 0 = never),
+  gold grows so fast that a hero can take thousands of levels at once: put the button in "Upgrade max" mode
+  instead and click every chosen card that can be paid, once per round.
 - Stop at once if the main screen is covered (a popup).
 - After every upgrade round, whether or not it bought anything: if the run is farming below its boss (a
   forward arrow shows right of the stage bar after a lost boss fight), press the arrow to fight the boss

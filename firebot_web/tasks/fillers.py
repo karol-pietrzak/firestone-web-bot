@@ -103,13 +103,22 @@ class AutoUpgrade:
         if self.next_in() > 0:
             return
         self._last = time.time()
-        if self.settings.get("strategy", "milestone") == "all":
+        if self.early_in_run(game):
+            self._max_all(game)
+        elif self.settings.get("strategy", "milestone") == "all":
             self._click_all(game)
         else:
             self._cheapest_milestones(game)
         # Not only after buying: the heroes also grow stronger from research, guardians and the like, and a
         # run left farming with nothing to buy would otherwise stay there all night.
         self._retry_boss(game)
+
+    def early_in_run(self, game: Game) -> bool:
+        """Right after an empowerment gold grows so fast that a hero can take thousands of levels at once, and
+        buying one milestone per click falls far behind: for the first minutes of a run, buy "max" instead."""
+        minutes = float(self.settings.get("max_minutes_after_empower", 15))
+        started = getattr(getattr(game, "socket", None), "last_empowerment", None)
+        return bool(minutes > 0 and started and time.time() - started < minutes * 60)
 
     def run_now(self, game: Game) -> None:
         """A round on request: buy now and try the boss now, whatever the timers say."""
@@ -134,21 +143,39 @@ class AutoUpgrade:
             x1, y1, x2, y2 = UPGRADE_CARDS[slot]
             game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=0.4)
 
-    def _ensure_milestone_mode(self, game: Game) -> bool:
+    def _ensure_mode(self, game: Game, mode: str) -> bool:
+        """Press the mode button until it shows `mode` ("milestone" or "max"); it cycles through five modes."""
         for _ in range(6):
             img = game.shot()
             if v.recognise(img) != "main":
                 return False
-            if v.has(img, "upgrade_mode_milestone", MODE_AREA):
+            if v.has(img, f"upgrade_mode_{mode}", MODE_AREA):
                 return True
             game.click(MODE_BUTTON, wait=0.6)
         return False
+
+    def _max_all(self, game: Game) -> int:
+        """Early in a run: in "Upgrade max" mode, click every chosen card that can be paid. Returns how many."""
+        if not self._ensure_mode(game, "max"):
+            return 0
+        img = game.shot()
+        bought = 0
+        for slot in self.slots:
+            if v.recognise(img) != "main":     # a popup appeared: stop clicking the bottom bar
+                break
+            card = UPGRADE_CARDS[slot]
+            if card_affordable(img, card):
+                x1, y1, x2, y2 = card
+                game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=0.35)
+                bought += 1
+                img = game.shot()              # the gold just went down: look again before the next card
+        return bought
 
     def _cheapest_milestones(self, game: Game) -> int:
         """Buy the cheapest affordable milestone, again and again, until nothing is affordable or the burst's
         time is up. Only the card just bought changes price, so only it is read again. Returns how many."""
         self._more = False
-        if not self._ensure_milestone_mode(game):
+        if not self._ensure_mode(game, "milestone"):
             return 0
         costs: dict[int, float | None] = {}
         bought = 0
