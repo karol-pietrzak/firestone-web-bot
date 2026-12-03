@@ -111,6 +111,12 @@ class AutoUpgrade:
         # run left farming with nothing to buy would otherwise stay there all night.
         self._retry_boss(game)
 
+    def run_now(self, game: Game) -> None:
+        """A round on request: buy now and try the boss now, whatever the timers say."""
+        self._last = self._boss_at = 0.0
+        self._more = False
+        self.tick(game)
+
     def _retry_boss(self, game: Game) -> None:
         """After a lost boss fight the run farms waves until someone moves on: try the boss again every few minutes."""
         if time.time() - self._boss_at < BOSS_RETRY:

@@ -299,9 +299,10 @@ function renderStatus(view) {
   $('#stage').textContent = 'stage ' + (stg.stage ?? '–') + (stuck >= 30 ? ` · no progress for ${stuck} min` : '');
   $('#stage').classList.toggle('paused', stuck >= 30);
   const rows = ((view.status || {}).tasks || []).map(t => {
-    const cls = t.state.startsWith('locked') ? 'locked' : t.state;
+    const cls = t.state.startsWith('locked') ? 'locked' : t.state === 'between tasks' ? 'waiting' : t.state;
     const run = el('button', {onclick: () => fetch('/api/run/' + t.name, {method: 'POST'})}, 'Run now');
-    if (t.state === 'disabled' || cls === 'locked' || t.state === 'running') run.disabled = true;
+    // A filler (upgrades, skills) can be run by hand even when it is off between tasks.
+    if ((t.state === 'disabled' && !t.filler) || cls === 'locked' || t.state === 'running') run.disabled = true;
     return el('tr', {}, el('td', {class: 'name'}, titleOf(t.name)),
               el('td', {}, el('span', {class: 'state ' + cls}, t.state)),
               el('td', {class: 'next'}, t.state === 'waiting' ? fmtTime(t.next) : ''),

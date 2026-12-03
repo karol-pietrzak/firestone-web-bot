@@ -257,3 +257,50 @@ def test_run_now_works_for_any_task(setup):
     s.control.request_run("b")      # not the first task in the list
     s.step()
     assert s.tasks[1].runs == 1
+
+
+class FakeFiller:
+    name = "auto_upgrade"
+
+    def __init__(self):
+        self.settings, self.ticks, self.forced = {}, 0, 0
+
+    @property
+    def enabled(self):
+        return False                 # off between tasks: "Run now" still works
+
+    def tick(self, game):
+        self.ticks += 1
+
+    def run_now(self, game):
+        self.forced += 1
+
+
+def test_run_now_for_upgrades(setup):
+    s = setup()
+    s.fillers = [FakeFiller()]
+    s.next_run = {t.name: datetime.now() + timedelta(hours=1) for t in s.tasks}
+    s.publish()
+    row = next(r for r in s.control.status["tasks"] if r["name"] == "auto_upgrade")
+    assert row == {"name": "auto_upgrade", "state": "disabled", "next": None, "filler": True}
+    s.control.request_run("auto_upgrade")
+    s.step()
+    assert s.fillers[0].forced == 1 and s.game.homed >= 1
+    assert any("auto_upgrade done" in line for line in s.control.log)
+
+
+def test_upgrade_run_now_ignores_timers():
+    import time
+
+    from firebot_web.tasks.fillers import AutoUpgrade
+
+    up = AutoUpgrade({"enabled": False})
+    calls = []
+    up._cheapest_milestones = lambda game: calls.append("buy")
+    up._retry_boss = lambda game: calls.append(("boss", up._boss_at))
+    up._last = time.time()               # just ran: a normal tick would do nothing
+    up.tick(None)
+    assert calls == []
+    up._boss_at = time.time()
+    up.run_now(None)
+    assert calls == ["buy", ("boss", 0.0)]

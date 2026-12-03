@@ -231,6 +231,24 @@ class Scheduler:
         finally:
             self._busy(False)
 
+    def run_filler_now(self, filler) -> None:
+        """"Run now" for a filler (upgrades, skills): one round straight away, even when it is switched off
+        for the gaps between tasks, and without waiting for its interval."""
+        self.control.say(f"running {filler.name} (requested)")
+        self.current = filler.name
+        self.publish()
+        self._busy(True)
+        try:
+            self.game.home()
+            getattr(filler, "run_now", filler.tick)(self.game)
+            self.control.say(f"{filler.name} done")
+        except Exception as e:
+            self.control.say(f"{filler.name} FAILED: {e}")
+        finally:
+            self.current = None
+            self._busy(False)
+            self.publish()
+
     def stuck_for(self) -> float:
         """Seconds the run has been on the same stage (0 while that isn't known yet)."""
         import time
@@ -303,6 +321,7 @@ class Scheduler:
         self.apply_settings()
         requested = self.control.take_run_requests()
         forced = [t for t in self.tasks if t.name in requested]
+        forced_fillers = [f for f in self.fillers if f.name in requested]
         if self.control.refresh_requested:
             self.control.refresh_requested = False
             self.control.say("reloading the game to refresh the data")
@@ -317,12 +336,14 @@ class Scheduler:
             self.publish()
             self.game.sleep(1)
             return
-        if forced:
+        if forced or forced_fillers:
             # "Run now" is an explicit request: it runs even while the player is active.
             self._refresh_level()
             for task in forced:
                 if self.is_allowed(task):
                     self.run_task(task)
+            for filler in forced_fillers:
+                self.run_filler_now(filler)
             return
         idle = self.player_idle_for()
         if idle is not None and idle < PLAYER_IDLE:
@@ -410,6 +431,9 @@ class Scheduler:
                 state = "waiting"
             rows.append({"name": task.name, "state": state,
                          "next": None if t is None or t == datetime.min else t.isoformat(timespec="seconds")})
+        for filler in self.fillers:
+            state = "running" if filler.name == self.current else "between tasks" if filler.enabled else "disabled"
+            rows.append({"name": filler.name, "state": state, "next": None, "filler": True})
         with self.control.lock:
             socket = getattr(self.game, "socket", None)
             self.control.status = {"level": self.level, "tasks": rows,
