@@ -30,8 +30,14 @@
            padding: 6px 14px; cursor: pointer; white-space: nowrap; }
   button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
   button:disabled { opacity: .5; cursor: default; }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 20px;
+  main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; align-items: start;
          grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+  #messages { max-width: 1400px; }
+  #msg-table td { font-size: 12.5px; vertical-align: top; }
+  #msg-table td.data { font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--muted); word-break: break-all;
+                       max-width: 700px; cursor: pointer; }
+  #msg-table tr.open td.data { white-space: pre-wrap; color: var(--text); }
+  .dir-out { color: var(--accent); } .dir-in { color: var(--ok); }
   @media (max-width: 820px) { main { grid-template-columns: 1fr; padding: 16px; } }
   section.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
   h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 12px; }
@@ -98,7 +104,7 @@
 <body>
 <header>
   <h1 style="flex:none">Firestone Bot</h1>
-  <nav class="tabs"><button id="tab-bot" class="on">Bot</button><button id="tab-an">Analytics</button></nav>
+  <nav class="tabs"><button id="tab-bot" class="on">Bot</button><button id="tab-an">Analytics</button><button id="tab-msg">Messages</button></nav>
   <span id="state" class="pill">connecting…</span>
   <span id="level" class="pill">level –</span>
   <span id="stage" class="pill" title="Stage of the current run, from the game's data">stage –</span>
@@ -121,18 +127,32 @@
       <pre id="log"></pre>
     </section>
   </div>
-  <section class="card">
+  <div style="display:grid;gap:20px;align-content:start">
+    <section class="card">
+      <h2>Settings</h2>
+      <form id="settings"></form>
+      <div class="savebar"><span class="msg" id="msg">Changes apply within a few seconds of saving.</span>
+        <button class="primary" id="save" disabled>Save</button></div>
+    </section>
+  </div>
+  <section class="card" style="grid-column:1/-1">
     <h2>Runs</h2>
     <p class="help">One row per run, from one temple empowerment to the next (newest first). Hover a row for what the bot did in it.</p>
     <div class="scroll"><table class="t" id="runs"></table></div>
   </section>
-  <section class="card">
-    <h2>Settings</h2>
-    <form id="settings"></form>
-    <div class="savebar"><span class="msg" id="msg">Changes apply within a few seconds of saving.</span>
-      <button class="primary" id="save" disabled>Save</button></div>
-  </section>
 </main>
+<div class="an" id="messages" hidden>
+  <section class="card">
+    <div class="connrow" style="flex-wrap:wrap">
+      <div style="flex:1;min-width:220px"><h2 style="margin:0">Messages with the game server</h2>
+        <div class="help" style="margin:4px 0 0">Newest first, from the message log. → sent by the game, ← received. "bot" marks what the bot's own clicks sent. Click a row for the whole message.</div></div>
+      <input type="text" id="msg-q" placeholder="Filter, e.g. MapMission" style="width:220px">
+      <select id="msg-dir" style="width:auto"><option value="">Both ways</option><option value="out">Sent only</option><option value="in">Received only</option></select>
+      <label class="help" style="margin:0"><input type="checkbox" id="msg-live" checked> live</label>
+    </div>
+    <div class="scroll" style="margin-top:12px"><table class="t" id="msg-table"></table></div>
+  </section>
+</div>
 <div class="an" id="analytics" hidden>
   <section class="card">
     <div class="connrow"><div style="flex:1"><h2 style="margin:0">Your account</h2>
@@ -371,15 +391,44 @@ async function loadAnalytics() {
   $('#an-notes').replaceChildren(...r.notes.map(n => el('li', {}, n)));
 }
 
-function showTab(an) {
-  $('main').hidden = an; $('#analytics').hidden = !an;
-  $('#tab-bot').classList.toggle('on', !an); $('#tab-an').classList.toggle('on', an);
-  if (an) loadAnalytics();
+let tab = 'bot';
+function showTab(which) {
+  tab = which;
+  $('main').hidden = which !== 'bot'; $('#analytics').hidden = which !== 'an'; $('#messages').hidden = which !== 'msg';
+  for (const t of ['bot', 'an', 'msg']) $('#tab-' + t).classList.toggle('on', which === t);
+  if (which === 'an') loadAnalytics();
+  if (which === 'msg') loadMessages();
+}
+
+const opened = new Set();   // messages shown in full (by time + name), kept across refreshes
+async function loadMessages() {
+  const qs = new URLSearchParams({limit: 300, q: $('#msg-q').value.trim(), dir: $('#msg-dir').value});
+  let list;
+  try { list = await (await fetch('/api/messages?' + qs)).json(); } catch (e) { return; }
+  const time = t => new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+  $('#msg-table').replaceChildren(row(['Time', '', 'Message', 'Size', 'Text'], true), ...list.map(m => {
+    const key = m.t + m.name, full = m.data + (m.size > m.data.length ? ' …' : '');
+    const data = el('td', {class: 'data'}, opened.has(key) ? full : full.slice(0, 160));
+    const tr = el('tr', {}, el('td', {class: 'next'}, time(m.t)),
+      el('td', {class: 'dir-' + m.dir, title: m.dir === 'out' ? 'sent' : 'received'}, (m.dir === 'out' ? '→' : '←') + (m.bot ? ' bot' : '')),
+      el('td', {class: 'name'}, m.name), el('td', {class: 'next'}, fmt(m.size)), data);
+    if (opened.has(key)) tr.classList.add('open');
+    data.addEventListener('click', () => {
+      opened.has(key) ? opened.delete(key) : opened.add(key);
+      tr.classList.toggle('open'); data.textContent = opened.has(key) ? full : full.slice(0, 160);
+    });
+    return tr;
+  }));
 }
 
 async function init() {
-  $('#tab-bot').addEventListener('click', () => showTab(false));
-  $('#tab-an').addEventListener('click', () => showTab(true));
+  $('#tab-bot').addEventListener('click', () => showTab('bot'));
+  $('#tab-an').addEventListener('click', () => showTab('an'));
+  $('#tab-msg').addEventListener('click', () => showTab('msg'));
+  let typing;
+  $('#msg-q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(loadMessages, 300); });
+  $('#msg-dir').addEventListener('change', loadMessages);
+  setInterval(() => { if (tab === 'msg' && $('#msg-live').checked) loadMessages(); }, 3000);
   $('#refresh-data').addEventListener('click', async () => {
     await fetch('/api/refresh-data', {method: 'POST'});
     $('#an-updated').textContent = 'Reloading the game… the numbers update in about a minute.';

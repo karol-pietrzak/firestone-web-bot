@@ -9,6 +9,7 @@
   POST /api/run/<task>   run a task as soon as possible
   POST /api/open-game    open the bot's Chrome on the game page
   GET  /api/analytics    progress report and upgrade plan from the latest game data
+  GET  /api/messages     newest messages to and from the game server (?limit=&q=&dir=in|out)
   POST /api/refresh-data reload the game once to get fresh data
 """
 
@@ -77,6 +78,17 @@ def make_handler(settings: Settings, control: Control):
             elif self.path == "/api/runs":
                 from firebot_web.analytics import runs
                 self._json(list(reversed(runs.load()[-30:])))
+            elif self.path.split("?", 1)[0] == "/api/messages":
+                from urllib.parse import parse_qs, urlsplit
+
+                from firebot_web.net import messages
+                args = {k: v[0] for k, v in parse_qs(urlsplit(self.path).query).items()}
+                try:
+                    limit = max(1, min(1000, int(args.get("limit", 200))))
+                except ValueError:
+                    limit = 200
+                direction = args.get("dir", "") if args.get("dir") in ("in", "out") else ""
+                self._json(messages.recent(limit, args.get("q", ""), direction))
             elif self.path == "/api/analytics":
                 from firebot_web.analytics.model import build_report
                 from firebot_web.analytics.snapshot import SnapshotStore

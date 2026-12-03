@@ -23,9 +23,14 @@ behind your other windows (or with the screen off), and has a settings page in y
 | Firestone research | Claims finished research and starts new talents (top-to-bottom) |
 | Alchemist | Starts experiments with the resources you choose, only when you can afford them |
 | Oracle rituals | Claims and starts rituals |
-| Auto upgrade / Auto skill | Between tasks: upgrades heroes and presses skills (off by default) |
+| Temple: new run (prestige) | Empowers the temple when the game's own popup shows at least the gold gain you set and the run has lasted long enough (off by default) |
+| Auto upgrade | Between tasks: spends the gold on the hero cards you choose, cheapest first, 100 levels at a time and then milestone by milestone; for the first minutes after an empowerment it uses "Upgrade max". Retries a boss the run is stuck below every few minutes (off by default) |
+| Auto skill | Between tasks: presses the hero skills in the order you set (off by default) |
 
-Each task waits for its own in-game timer, so the bot is idle most of the time. The full behaviour is
+Each task waits for its own in-game timer, so the bot is idle most of the time. It moves around the game
+with the game's keyboard shortcuts (T town, M map, L library, G guardians, …) where it can, and clicks
+otherwise. If the run's stage hasn't moved for 30 minutes it says so, and reloads the game when that isn't
+just a boss that is too strong. The full behaviour is
 specified in [RULES.md](RULES.md). Not automated yet: the Oracle's gift, the Scarab shop token, choosing
 research talents by priority, and the start screen after the game reloads.
 
@@ -38,6 +43,20 @@ certificate yet). Then, in the app window:
 1. Press **Open game**. Chrome opens on the game; log in on Armor Games and start the game.
 2. The app connects by itself and shows **Playing**. Put the Chrome window anywhere (it can be behind other
    windows). Change tasks and options in the app; closing the app stops the bot (Chrome keeps running).
+
+What the app shows:
+
+- **Bot:** the connection, your level and the run's stage (orange when it hasn't moved for 30 min), each
+  task's state with a **Run now** button (also for Auto upgrade and Auto skill), the activity log, the
+  settings, and **Runs**: one row per run, from one empowerment to the next (length, best stage, stages per
+  hour, time to stage 1000, longest time on one stage, firestones gained, level, peak gold; hover a row for
+  what was done in it). A line with the same summary goes to the log after every empowerment.
+- **Analytics:** your heroes, gear and upgrade plan from the game's own data (**Refresh data** reloads the
+  game once to update it).
+- **Messages:** the newest messages between the game and its server, live, with a filter and sent/received
+  choice; click one to see all of it.
+
+**Pause** and the activity log survive a restart of the app.
 
 You need Google Chrome installed. Settings and logs are kept in `~/Library/Application Support/FirestoneBot`.
 
@@ -61,7 +80,7 @@ python3 -m venv .venv
    <http://127.0.0.1:8787/>. Settings are created in `config.yaml` on first start.
 
 The bot keeps the Mac awake while it runs (the display may still turn off). A closed laptop lid still sleeps
-the Mac. A packaged one-click app is planned: see [PACKAGING.md](PACKAGING.md).
+the Mac. How the app is packaged: see [PACKAGING.md](PACKAGING.md).
 
 ## How it works
 
@@ -69,23 +88,30 @@ the Mac. A packaged one-click app is planned: see [PACKAGING.md](PACKAGING.md).
   is covered). Screens are recognised by small reference images (`firebot_web/vision/templates`), timers are
   read with OCR, buttons are judged by colour (green = free action, grey = not ready).
 - **Acting:** synthetic mouse events sent into the page; your real mouse is never moved.
-- **Listening:** the game's WebSocket messages are read (never sent) to confirm actions and are logged to
-  `logs/` for development. Those logs contain your session token: never share them.
+- **Listening:** the game's WebSocket messages are read (never sent) to confirm actions, to know your level,
+  stage and empowerments, and for the run summaries. They are logged to `logs/ws-<day>.jsonl` (the Messages
+  tab) with the session and user ids and the login messages removed. They still hold your game data: don't
+  share them publicly.
 - **Scheduling:** one task at a time, earliest due first; after each task the bot closes windows until it is
   back on the main screen. When something unexpected is on screen it saves a screenshot to `logs/shots/`.
+- **Run summaries:** worked out from the message log after each empowerment and kept in `data/runs.jsonl`;
+  earlier runs found in the logs are summarised at startup.
 
 ## Development
 
 ```sh
-.venv/bin/python -m pytest -q tests                 # tests on real game screenshots (no browser needed)
+.venv/bin/python -m pytest -q tests/test_vision.py  # tests on real game screenshots (no browser needed);
+                                                    # one file at a time is quickest
 .venv/bin/python -m firebot_web map_missions        # run one task once, now
 .venv/bin/python tools/drive.py home click 1238 115 shot town   # drive the game by hand, save a screenshot
 .venv/bin/python tools/make_templates.py            # rebuild reference images from spike_out/drive/*.png
 ```
 
-Layout: `firebot_web/browser` (Chrome + canvas), `net` (WebSocket listener), `vision` (screen reading),
-`game.py` (navigation and recovery), `tasks/` (one class per feature), `scheduler.py`, `settings.py` +
-`ui/` (settings page).
+Layout: `firebot_web/browser` (Chrome + canvas), `net` (WebSocket listener and message log), `vision`
+(screen reading), `analytics/` (account report, run summaries), `game.py` (navigation and recovery),
+`tasks/` (one class per feature), `scheduler.py`, `settings.py` + `ui/` (settings page).
+
+Changes go through a pull request; releases are tagged `vX.Y.Z`.
 
 ## Credits
 
