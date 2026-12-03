@@ -39,12 +39,46 @@ class Control:
     status: dict = field(default_factory=dict)
     log: deque = field(default_factory=lambda: deque(maxlen=200))
     lock: threading.Lock = field(default_factory=threading.Lock)
+    log_file: object = None           # Path: the log is kept here too, so a restart doesn't empty the page
+    pause_file: object = None         # Path: exists while paused, so a restart stays paused
+
+    def __post_init__(self) -> None:
+        try:
+            if self.log_file is not None and self.log_file.exists():
+                lines = self.log_file.read_text(errors="replace").splitlines()
+                if len(lines) > 5000:   # keep the file small
+                    self.log_file.write_text("\n".join(lines[-1000:]) + "\n")
+                self.log.extend(lines[-self.log.maxlen:])
+            if self.pause_file is not None:
+                self.paused = self.pause_file.exists()
+        except OSError:
+            pass
 
     def say(self, line: str) -> None:
-        stamped = f"[{datetime.now():%H:%M:%S}] {line}"
+        stamped = f"[{datetime.now():%m-%d %H:%M:%S}] {line}"
         print(stamped, flush=True)
         with self.lock:
             self.log.append(stamped)
+            if self.log_file is not None:
+                try:
+                    self.log_file.parent.mkdir(parents=True, exist_ok=True)
+                    with self.log_file.open("a") as f:
+                        f.write(stamped + "\n")
+                except OSError:
+                    pass
+
+    def set_paused(self, paused: bool) -> None:
+        self.paused = paused
+        if self.pause_file is not None:
+            try:
+                if paused:
+                    self.pause_file.parent.mkdir(parents=True, exist_ok=True)
+                    self.pause_file.touch()
+                else:
+                    self.pause_file.unlink(missing_ok=True)
+            except OSError:
+                pass
+        self.say("paused from the settings page" if paused else "resumed from the settings page")
 
     def request_run(self, name: str) -> None:
         with self.lock:
@@ -260,7 +294,7 @@ class Scheduler:
             self.game.sleep(min(1.0, max(0.0, end - time.time())))
 
     def run_forever(self, should_stop=lambda: False) -> None:
-        self.control.say("running")
+        self.control.say("started (paused: press Resume to let it act)" if self.control.paused else "running")
         failures = 0
         while not should_stop():
             try:
@@ -288,6 +322,10 @@ class Scheduler:
     # --- status ---------------------------------------------------------------------------------------------
 
     def publish(self) -> None:
+        # The level from the game's data is shown even while paused (it costs nothing to read).
+        known = getattr(self.game, "known_level", lambda: None)()
+        if known is not None:
+            self.level = known
         now = datetime.now()
         rows = []
         for task in self.tasks:

@@ -107,12 +107,10 @@ def make_handler(settings: Settings, control: Control):
                     return
                 self._json(settings.update(changes))
             elif self.path == "/api/pause":
-                control.paused = True
-                control.say("paused from the settings page")
+                control.set_paused(True)
                 self._json({"paused": True})
             elif self.path == "/api/resume":
-                control.paused = False
-                control.say("resumed from the settings page")
+                control.set_paused(False)
                 self._json({"paused": False})
             elif self.path == "/api/refresh-data":
                 control.refresh_requested = True

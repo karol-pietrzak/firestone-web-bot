@@ -16,6 +16,7 @@ from firebot_web.config import load_browser_config
 from firebot_web.game import Game
 from firebot_web.net.socket import GameSocket
 from firebot_web.runtime import AlreadyRunning, keep_awake, single_instance
+from firebot_web.config import ROOT
 from firebot_web.scheduler import Control, Scheduler
 from firebot_web.settings import Settings
 from firebot_web.ui import server
@@ -43,7 +44,8 @@ def main() -> None:
     except AlreadyRunning:
         sys.exit("The bot is already running (another copy holds data/bot.lock). Stop it first.")
     keep_awake()
-    settings, control = Settings(), Control()
+    settings, control = Settings(), Control(log_file=ROOT / "logs" / "bot.log",
+                                          pause_file=ROOT / "data" / "paused")
 
     if args:
         run_once(args, settings, control)

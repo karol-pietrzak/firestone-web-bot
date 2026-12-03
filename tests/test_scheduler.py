@@ -149,3 +149,26 @@ def test_lower_screen_reading_is_ignored(setup):
     s._level_read_at = datetime.min    # force a new reading
     s._refresh_level()
     assert s.level == 239
+
+
+def test_log_and_pause_survive_a_restart(tmp_path):
+    log, flag = tmp_path / "bot.log", tmp_path / "paused"
+    c = Control(log_file=log, pause_file=flag)
+    c.say("claimed something")
+    c.set_paused(True)
+    again = Control(log_file=log, pause_file=flag)
+    assert again.paused
+    assert any("claimed something" in line for line in again.log)
+    again.set_paused(False)
+    assert not Control(log_file=log, pause_file=flag).paused
+
+
+def test_level_shown_while_paused(setup):
+    class LevelGame(FakeGame):
+        def known_level(self):
+            return 245
+
+    s = setup(game=LevelGame())
+    s.control.paused = True
+    s.step()
+    assert s.control.status["level"] == 245
