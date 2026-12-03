@@ -18,3 +18,8 @@ def test_recent_messages_newest_first_with_filters(tmp_path):
     assert [m["t"] for m in messages.recent(query="mapmission", log_dir=tmp_path, today=date(2026, 12, 3))] == [2.0, 1.0]
     assert [m["t"] for m in messages.recent(direction="out", log_dir=tmp_path, today=date(2026, 12, 3))] == [1.0]
     assert len(messages.recent(limit=1, log_dir=tmp_path, today=date(2026, 12, 3))) == 1
+
+
+def test_name_when_data_comes_first():
+    data = '{"Data":["{\\"Function\\":\\"Nested\\"}"],"Function":"GuildMechanismReplies","SubFunction":"UpdateGuildBankReply"}'
+    assert messages.name_of("in", data) == "GuildMechanismReplies / UpdateGuildBankReply"

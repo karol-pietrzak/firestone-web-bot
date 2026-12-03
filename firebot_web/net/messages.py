@@ -13,17 +13,19 @@ from firebot_web.config import ROOT
 LOG_DIR = ROOT / "logs"
 TAIL_BYTES = 4 * 1024 * 1024
 MAX_DATA = 4000
-_IN_NAME = re.compile(r'^\{"Function":"([^"]+)"(?:,"SubFunction":"([^"]+)")?')
+# Top-level keys only: nested ones inside "Data" are escaped (\"Function\"), and "Data" may come first.
+_FUNCTION = re.compile(r'(?<!\\)"Function":"([^"]+)"')
+_SUB = re.compile(r'(?<!\\)"SubFunction":"([^"]+)"')
 
 
 def name_of(direction: str, data: str) -> str:
     """'StartMapMission' for a command the game sends; 'MapMissionReplies / StartMapMissionReply' for a reply."""
     if direction == "out":
         return data.split("|", 1)[0]
-    m = _IN_NAME.match(data)
-    if not m:
-        return "?"
-    return f"{m.group(1)} / {m.group(2)}" if m.group(2) else m.group(1)
+    f, sub = _FUNCTION.search(data), _SUB.search(data)
+    if not f:
+        return data.strip("<>") if data.startswith("<") else "?"   # e.g. "<login message removed>"
+    return f"{f.group(1)} / {sub.group(1)}" if sub else f.group(1)
 
 
 def _tail_lines(path: Path, size: int) -> list[str]:
