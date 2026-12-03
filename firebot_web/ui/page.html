@@ -384,8 +384,9 @@ async function loadAnalytics() {
     ...r.heroes.filter(h => h.in_party).map(h => row([h.name + (h.leader ? ' (leader)' : ''), fmt(h.gold_level),
       `${fmt(h.milestone.target)} (+${h.milestone.levels})`, '×' + h.milestone.multiplier + ' all attributes',
       '1e' + h.milestone.log10_cost])));
-  $('#an-heroes').replaceChildren(row(['Hero', 'Level', 'Gear'], true),
-    ...r.heroes.map(h => row([h.name + (h.in_party ? ' ★' : ''), fmt(h.gold_level),
+  $('#an-heroes').replaceChildren(row(['Hero', 'Class', 'Role', 'Share of party damage', 'Level', 'Gear'], true),
+    ...r.heroes.map(h => row([h.name + (h.in_party ? ' ★' : ''), h.class || '–', h.role || '–',
+      h.damage_share_pct == null ? '' : h.damage_share_pct + '%', fmt(h.gold_level),
       el('span', {}, ...h.gear.map(g => el('span', {class: 'gearcell r' + ({Common:1,Uncommon:2,Rare:3,Epic:4,Legendary:5,Mythic:6,Titan:7}[g.rarity] || 0),
         title: `${g.slot}: ${g.rarity} ${g.level}/${g.cap}`}, String(g.level))))])));
   $('#an-notes').replaceChildren(...r.notes.map(n => el('li', {}, n)));

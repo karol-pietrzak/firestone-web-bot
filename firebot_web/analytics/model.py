@@ -18,8 +18,10 @@ Measured: every item is a separate multiplier. Enchanting a bench hero's Relic (
 each multiplies the stats by its own (1 + effect).
 
 Simplification, stated so it can be judged:
-- Party damage is split equally between the five party heroes (the game does not send per-hero damage), which
-  only matters for items that boost one hero.
+- The game does not send per-hero damage, which only matters for items that boost one hero. A party hero's
+  share is taken as its base damage (HERO_INFO, from the community sheet's hero data) x its own weapon's
+  multiplier; items that boost all heroes cancel out of the share. Hero levels are left out (party heroes
+  are levelled about evenly by the upgrade filler).
 """
 
 from __future__ import annotations
@@ -58,6 +60,32 @@ def rarity_mult(rarity: int, slot: int) -> float | None:
 LEVEL_MULT = [1, 2, 4, 8, 15, 30, 60, 120, 250, 500, 1000, 2000, 4000, 8000, 16000, 32000, 64000, 128000, 256000]
 VOID_CRYSTALS = "1"   # currency id (1,720 in the Hall of heroes = currency "1" in the snapshot)
 PARTY_SIZE = 5
+# Class, role and base damage by hero (community sheet "Firestone 7.7.0 by VisWiz", HeroData). Base damage only
+# sets each party hero's share of the party's damage.
+HERO_INFO = {
+    "Talia": ("Warrior", "Damage", 90), "Burt": ("Rogue", "Damage", 82), "Solaine": ("Mage", "Damage", 95),
+    "Boris": ("Warrior", "Tank", 47), "Benedictus": ("Priest", "Healer", 38), "Leo": ("Paladin", "Tank", 50),
+    "Muriel": ("Rogue", "Damage", 83), "Blaze": ("Mage", "Damage", 95), "Luana": ("Druid", "Healer", 35),
+    "Valerius": ("Paladin", "Tank", 45), "Astrid": ("Rogue", "Damage", 84), "Ina": ("Rogue", "Damage", 83),
+    "Fini": ("Engineer", "Damage", 90), "Asmondai": ("Warrior", "Tank", 44), "Danysa": ("Warrior", "Tank", 46),
+    "Iseris": ("Warlock", "Damage", 92), "Belien": ("Druid", "Healer", 37), "Sely": ("Warrior", "Damage", 93),
+    "Randal": ("Warrior", "Tank", 43), "Molly": ("Engineer", "Damage", 91), "Layla": ("Priest", "Healer", 34),
+    "Joe": ("Rogue", "Damage", 83), "Panko": ("Warrior", "Tank", 48), "Yavo": ("Priest", "Healer", 36),
+    "Cirilo": ("Engineer", "Damage", 93), "Vilon": ("Warlock", "Damage", 97), "Anzo": ("Warrior", "Tank", 44),
+    "Zelea": ("Rogue", "Damage", 83),
+}
+AVERAGE_BASE_DAMAGE = 68
+
+
+def damage_weight(name: str, gears: list[dict]) -> float:
+    """How much of the party's damage this hero deals, relative to the others: base damage x weapon."""
+    base = HERO_INFO.get(name, (None, None, AVERAGE_BASE_DAMAGE))[2]
+    weapon = next((g for g in gears if g["s"] == 0), None)
+    if not weapon or not weapon.get("r"):
+        return float(base)
+    mult = rarity_mult(weapon["r"], 0) or 1
+    level = min(weapon.get("e", 0), len(LEVEL_MULT) - 1)
+    return base * mult * LEVEL_MULT[level]
 
 
 def enchant_cost(level: int, tier: int) -> tuple[int, bool]:
@@ -107,6 +135,11 @@ def build_report(store) -> dict:
     big = {b["id"]: (b["num"]["MA"], b["num"]["EX"]) for b in (_decode_list(character, "bigCurSaved") or [])}
     crystals = next((c["q"] for c in currencies if c["c"] == VOID_CRYSTALS), 0)
 
+    weights = {h["code"]: damage_weight(HERO_NAMES.get(h["code"], ""), h.get("gearsRaw", []))
+               for h in heroes if h["code"] in party}
+    total = sum(weights.values()) or 1.0
+    shares = {code: w / total for code, w in weights.items()}
+
     hero_rows, options, seals = [], [], []
     for h in heroes:
         code = h["code"]
@@ -135,7 +168,7 @@ def build_report(store) -> dict:
                 if scope == "all":
                     dmg = math.log(ratio)                      # every hero's damage x ratio
                 elif in_party:
-                    dmg = math.log(1 + (ratio - 1) / PARTY_SIZE)   # one of five heroes' damage x ratio
+                    dmg = math.log(1 + (ratio - 1) * shares.get(code, 1 / PARTY_SIZE))   # its share x ratio
                 else:
                     dmg = 0.0
             else:
@@ -150,6 +183,8 @@ def build_report(store) -> dict:
             })
         hero_rows.append({
             "code": code, "name": name, "in_party": in_party, "leader": code == leader,
+            "class": HERO_INFO.get(name, (None,))[0], "role": HERO_INFO.get(name, (None, None))[1],
+            "damage_share_pct": round(shares[code] * 100, 1) if code in shares else None,
             "gold_level": gold_levels.get(code, 1),
             "milestone": milestone_info(gold_levels.get(code, 1)) if in_party else None,
             "gear": gear, "seals_legendary": h.get("gearSealsRaw", {}).get("ls", []),
@@ -179,7 +214,8 @@ def build_report(store) -> dict:
             "per void crystal.",
             "Wrist and Relic boost all heroes from any hero, party or bench, and each item multiplies on its own "
             "(measured: one 480-crystal relic enchant on a bench hero doubled every hero's damage).",
-            "Party damage is assumed to be split evenly between the five party heroes.",
+            "A party hero's share of the damage is its base damage (community sheet) x its own weapon; "
+            "hero levels are left out.",
             "Costs above enchant level 8 come from the fan wiki and are estimates.",
         ],
     }
