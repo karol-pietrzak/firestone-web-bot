@@ -60,3 +60,22 @@ def test_report_ranks_all_hero_items_first_and_respects_caps():
 
 def test_no_data_yet():
     assert build_report(FakeStore({}))["ready"] is False
+
+
+def test_damage_share_follows_base_damage_and_weapon():
+    from firebot_web.analytics.model import damage_weight
+
+    # Same weapon: a mage (95) out-damages a healer (38) 2.5 to 1.
+    assert round(damage_weight("Solaine", gear((4, 2))) / damage_weight("Benedictus", gear((4, 2))), 2) == 2.5
+    # One weapon level more doubles it (Epic lvl 2 -> 3: 88x4 -> 88x8).
+    assert damage_weight("Solaine", gear((4, 3))) == 2 * damage_weight("Solaine", gear((4, 2)))
+
+
+def test_report_shows_class_role_and_share():
+    store = snapshot()
+    store.messages["CharacterLoad"][1]["heroInSlot"] = [3, 8]
+    r = build_report(store)
+    burt = next(h for h in r["heroes"] if h["name"] == "Burt")
+    assert (burt["class"], burt["role"]) == ("Rogue", "Damage")
+    shares = [h["damage_share_pct"] for h in r["heroes"] if h["in_party"]]
+    assert round(sum(shares)) == 100
