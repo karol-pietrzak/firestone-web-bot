@@ -25,7 +25,9 @@ TEMPLATES = [
     ("screen_mission_preview", "mission_preview.png", (540, 377, 740, 402)),  # "Mission Rewards"
     ("screen_library", "library.png", (1150, 268, 1266, 490)),    # Meteorite / Firestone side panel
     ("screen_meteorite", "meteorite.png", (1150, 268, 1266, 490)),  # same panel, Meteorite tab selected
-    ("screen_magic_quarter", "magic.png", (25, 222, 125, 310)),   # Biography icon
+    # "Strengthen guardian attributes": the panel sits elsewhere when the guardian shown is the active one,
+    # so this is searched for anywhere (the Biography icon it replaced moves into the panel then).
+    ("screen_magic_quarter", "magic.png", (757, 428, 1073, 452)),
     ("screen_alchemist", "alchemist.png", (772, 122, 968, 158)),  # "Experiments"
     ("screen_oracle", "oracle.png", (78, 18, 232, 46)),           # "Oracle level"
     ("screen_engineer_menu", "engineer.png", (582, 143, 700, 176)),  # "Engineer" popup title

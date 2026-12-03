@@ -355,3 +355,19 @@ def test_upgrades_go_by_100_first_then_milestones(monkeypatch):
     assert up._cheapest_milestones(FakeGame()) == 5
     assert log == ["x100"] * 3 + ["milestone"] * 2
     assert not up._more
+
+
+def test_guardian_screen_in_both_layouts():
+    """The panel moves when the guardian shown is the active one (no "Set active" button)."""
+    from datetime import timedelta
+
+    from firebot_web.tasks.simple import GuardianTraining
+
+    g = GuardianTraining()
+    for name, left in (("magic", timedelta(hours=1, minutes=51, seconds=11)),
+                       ("magic_active", timedelta(hours=2, minutes=30, seconds=29))):
+        shot = img(name)
+        assert v.recognise(shot) == "magic_quarter"
+        button, timer = g.rects(shot)
+        assert not v.is_free_button(shot, button)          # greyed out: training is running
+        assert v.read_duration(shot, timer) == left
