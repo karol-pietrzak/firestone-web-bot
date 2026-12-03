@@ -41,6 +41,13 @@ DETOURS: dict[tuple[str, str], tuple[int, int]] = {
     ("library", "meteorite"): (1207, 420),   # "Firestone" tab on the right
 }
 
+# The game's own hotkeys (Settings > Hotkeys) open these screens from the main screen in one key press:
+# faster and steadier than clicking through the town. The clicked ROUTES stay as the fallback.
+HOTKEYS: dict[str, str] = {
+    "town": "t", "map": "m", "library": "l", "alchemist": "a", "temple": "e",
+    "magic_quarter": "g", "oracle": "o",
+}
+
 LEVEL_RECT = (52, 76, 102, 98)         # character level under the avatar, main screen
 POPUP_AREA = (200, 100, 1080, 700)     # where centred popups put their buttons
 
@@ -149,24 +156,46 @@ class Game:
     def go(self, target: str) -> np.ndarray:
         """Navigate from anywhere to `target`; returns its screenshot."""
         self.home()
-        for expected, point in ROUTES[target]:
+        route = ROUTES[target]
+        if target in HOTKEYS and self._hotkey(target):
+            route = []
+        else:
+            # Jump by hotkey to the furthest screen on the way that has one (the town, the map), then click.
+            for i in range(len(route) - 1, 0, -1):
+                if route[i][0] in HOTKEYS and self._hotkey(route[i][0]):
+                    route = route[i:]
+                    break
+        for expected, point in route:
             if not self.wait_for(expected, timeout=4):
                 raise NavigationError(f"Expected screen '{expected}' on the way to '{target}', "
                                       f"saw '{self.screen()}' ({self.save_shot('route')}).")
             self.click(point)
-        end = time.time() + 8
+        if not self._arrive(target, timeout=8):
+            raise NavigationError(f"Screen '{target}' did not open ({self.save_shot('route')}).")
+        self.sleep(0.5)  # let opening animations settle before reading the screen
+        return self.shot()
+
+    def _hotkey(self, screen: str) -> bool:
+        """Open `screen` with its hotkey from the main screen; on failure, back to the main screen."""
+        self.session.page.keyboard.press(HOTKEYS[screen])
+        if self._arrive(screen, timeout=5):
+            return True
+        self.home()
+        return False
+
+    def _arrive(self, target: str, timeout: float) -> bool:
+        """Wait for `target`, turning a known detour (the library's other tab) into it on the way."""
+        end = time.time() + timeout
         while True:
             seen = self.screen()
             if seen == target:
-                break
+                return True
             if time.time() >= end:
-                raise NavigationError(f"Screen '{target}' did not open ({self.save_shot('route')}).")
+                return False
             if (target, seen) in DETOURS:
                 self.click(DETOURS[(target, seen)], wait=1.5)
             else:
                 self.sleep(0.4)
-        self.sleep(0.5)  # let opening animations settle before reading the screen
-        return self.shot()
 
     def reload_game(self, timeout: float = 120) -> bool:
         """Reload the game page (the server then sends a fresh full snapshot), press Armor Games' Play
