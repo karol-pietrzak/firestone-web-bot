@@ -29,7 +29,8 @@ from __future__ import annotations
 import math
 
 HERO_NAMES = {0: "Boris", 1: "Solaine", 2: "Talia", 3: "Burt", 4: "Benedictus", 5: "Muriel", 6: "Blaze",
-              7: "Luana", 8: "Valerius", 9: "Astrid", 10: "Ina", 11: "Fini", 21: "Leo", 24: "Cirilo"}
+              7: "Luana", 8: "Valerius", 9: "Astrid", 10: "Ina", 11: "Fini", 21: "Leo", 24: "Cirilo",
+              28: "Rickie", 39: "Yamanoth"}   # 28, 39: matched by their gear in the Hall of heroes, 2026-12-03
 RARITY = {0: "None", 1: "Common", 2: "Uncommon", 3: "Rare", 4: "Epic", 5: "Legendary", 6: "Mythic", 7: "Titan",
           8: "Angel", 9: "Celestial"}
 
