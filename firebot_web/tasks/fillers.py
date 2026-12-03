@@ -17,7 +17,7 @@ SKILL_BUTTONS = [(205, 678), (255, 678), (305, 678)]
 SKILL_READY_BRIGHTNESS = 150
 
 
-MODE_BUTTON = (1185, 660)            # cycles: Next milestone -> max -> x1 -> x10 -> x100
+MODE_BUTTON = (1185, 660)            # cycles: Next milestone -> max -> x1 -> x10 -> x100 (templates: milestone, max, x100)
 MODE_AREA = (1100, 600, 1280, 720)
 
 
@@ -51,8 +51,8 @@ def card_cost(img, card: v.Rect) -> float | None:
     return v.read_magnitude(img, (x1 + 28, 684, x2 - 4, 708))
 
 
-BURST_SECONDS = 20         # one tick buys for at most this long, so tasks are never held up
-BURST_CLICKS = 60
+BURST_SECONDS = 30         # one tick buys for at most this long, so tasks are never held up
+BURST_CLICKS = 80
 # After a lost boss fight the run farms the stage below; a forward arrow then shows right of the stage bar,
 # and pressing it goes back to the boss. (The skull itself does nothing.)
 STAGE_FORWARD_AREA = (760, 0, 860, 60)
@@ -144,7 +144,7 @@ class AutoUpgrade:
             game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=0.4)
 
     def _ensure_mode(self, game: Game, mode: str) -> bool:
-        """Press the mode button until it shows `mode` ("milestone" or "max"); it cycles through five modes."""
+        """Press the mode button until it shows `mode` ("milestone", "max" or "x100"); it cycles through five modes."""
         for _ in range(6):
             img = game.shot()
             if v.recognise(img) != "main":
@@ -172,18 +172,32 @@ class AutoUpgrade:
         return bought
 
     def _cheapest_milestones(self, game: Game) -> int:
-        """Buy the cheapest affordable milestone, again and again, until nothing is affordable or the burst's
-        time is up. Only the card just bought changes price, so only it is read again. Returns how many."""
+        """Spend the gold: first 100 levels at a time, then milestone by milestone, always on the cheapest
+        affordable card, until nothing is affordable or the burst's time is up. One milestone per click falls
+        far behind when the gold allows hundreds of levels (21 milestones in 20 s with every card still
+        affordable), so the x100 mode does the bulk and the milestone mode the rest. Returns how many clicks."""
         self._more = False
-        if not self._ensure_mode(game, "milestone"):
-            return 0
+        end = time.time() + BURST_SECONDS
+        bought = 0
+        for mode in ("x100", "milestone"):
+            if not self._ensure_mode(game, mode):
+                return bought
+            n, left = self._buy_cheapest(game, end)
+            bought += n
+            if left:                       # time is up with upgrades still affordable: carry on next tick
+                self._more = True
+                break
+        return bought
+
+    def _buy_cheapest(self, game: Game, end: float) -> tuple[int, bool]:
+        """Click the cheapest affordable card in the current mode, again and again. Only the card just bought
+        changes price, so only it is read again. Returns (clicks, whether something affordable is left)."""
         costs: dict[int, float | None] = {}
         bought = 0
-        end = time.time() + BURST_SECONDS
         while bought < BURST_CLICKS:
             img = game.shot()
             if v.recognise(img) != "main":     # a popup appeared: stop clicking the bottom bar
-                break
+                return bought, False
             options = []
             for slot in self.slots:
                 card = UPGRADE_CARDS[slot]
@@ -191,19 +205,18 @@ class AutoUpgrade:
                     continue
                 if costs.get(slot) is None:
                     costs[slot] = card_cost(img, card)
-                if costs[slot] is not None:
-                    options.append((costs[slot], slot))
+                # An unreadable price must not hide an affordable card: it goes last instead.
+                options.append((costs[slot] if costs[slot] is not None else float("inf"), slot))
             if not options:
-                break
+                return bought, False
             if time.time() >= end:
-                self._more = True              # still affordable: carry on at the next tick
-                break
+                return bought, True
             _, slot = min(options)
             x1, y1, x2, y2 = UPGRADE_CARDS[slot]
             game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=0.35)
             costs.pop(slot, None)
             bought += 1
-        return bought
+        return bought, True
 
 
 class AutoSkill:
