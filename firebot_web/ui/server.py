@@ -74,6 +74,9 @@ def make_handler(settings: Settings, control: Control):
                 self._json(settings.snapshot())
             elif self.path == "/api/status":
                 self._json(control.view())
+            elif self.path == "/api/runs":
+                from firebot_web.analytics import runs
+                self._json(list(reversed(runs.load()[-30:])))
             elif self.path == "/api/analytics":
                 from firebot_web.analytics.model import build_report
                 from firebot_web.analytics.snapshot import SnapshotStore

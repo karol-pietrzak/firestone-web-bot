@@ -1,9 +1,11 @@
 """Temple of Eternals: start a new run ("Empower now") once it pays off enough. Off by default.
 
 Empowering ends the current run and adds this run's firestones to the Temple, which raises gold earnings for
-every later run. The gold gain is about firestones found / Temple firestones (the Temple's bonus scales with
-its firestones), so the bot empowers when that ratio reaches the configured percentage and the run has lasted
-at least the configured time. It never empowers on an unreadable screen.
+every later run. The bot decides on the game's own numbers: the run's length from the game's data (when the
+temple was last empowered) and the gold gain the game prints in the empower popup ("Gold earnings +384.3%").
+It empowers only when that gain reaches the configured percentage and the run has lasted the configured time,
+and never on an unreadable screen. (It used to estimate the gain from two magnitudes and read the run timer
+"30:34" as 30 hours: on 2 Dec it empowered every half hour for a +0% gain.)
 """
 
 from __future__ import annotations
@@ -15,18 +17,12 @@ from firebot_web.tasks.base import Task
 from firebot_web.tasks.more import click_green
 from firebot_web.vision import vision as v
 
-FOUND = (970, 198, 1090, 228)
-TEMPLE = (620, 510, 735, 540)
 RUN_TIME = (970, 158, 1060, 186)
-EMPOWER = (780, 300, 1050, 372)
-CONFIRM_AREA = (240, 120, 1040, 640)
+EMPOWER = (780, 300, 1050, 372)        # "Empower now" on the temple screen: opens the popup
+POPUP_GAIN = (752, 374, 868, 404)      # popup: "Gold earnings +384.3%" for the plain empowerment
+POPUP_EMPOWER = (520, 420, 760, 468)   # popup: green "Empower now" (never the 2x one below, it costs an item)
+CONFIRM = (640, 450, 840, 510)         # "Are you sure?": green Confirm
 CHECK_EVERY = timedelta(minutes=30)
-
-
-def gain_percent(found_log10: float, temple_log10: float) -> float:
-    """Approximate gold gain of empowering now, in percent."""
-    exponent = found_log10 - temple_log10 + 2   # x100 for percent
-    return 0.0 if exponent < -300 else 10 ** min(exponent, 300)
 
 
 class Temple(Task):
@@ -42,20 +38,49 @@ class Temple(Task):
 
     def run(self, game: Game) -> datetime:
         img = game.go("temple")
-        found, temple = v.read_magnitude(img, FOUND), v.read_magnitude(img, TEMPLE)
-        run_time = v.read_duration(img, RUN_TIME, short_is_hm=True)
-        if found is None or temple is None or run_time is None:
+        run_time = self._run_time(game, img)
+        if run_time is None:
             game.save_shot("temple-unreadable", img)
             return datetime.now() + CHECK_EVERY
-        gain = gain_percent(found, temple)
-        print(f"[temple] found 1e{found:.1f}, temple 1e{temple:.1f}, gain ~{gain:.3g}%, run {run_time}")
-        if gain < self.min_gain or run_time < self.min_run:
-            return datetime.now() + CHECK_EVERY
+        if run_time < self.min_run:
+            return datetime.now() + min(CHECK_EVERY, self.min_run - run_time + timedelta(minutes=1))
         if not click_green(game, EMPOWER, limit=1):
             return datetime.now() + CHECK_EVERY
-        # The game may ask to confirm: take its green button, keep screenshots of what happened.
-        game.save_shot("temple-after-empower")
-        if click_green(game, CONFIRM_AREA, limit=1, wait=5.0):
-            game.save_shot("temple-after-confirm")
-        game.sleep(5)
+        popup = game.shot()
+        gain = popup_gain(popup)
+        print(f"[temple] run {run_time}, the game offers +{gain}% gold")
+        if gain is None or gain < self.min_gain or not v.is_green(popup, POPUP_EMPOWER):
+            if gain is None:
+                game.save_shot("temple-gain-unreadable", popup)
+            game.back_to("temple")
+            return datetime.now() + CHECK_EVERY
+        x1, y1, x2, y2 = POPUP_EMPOWER
+        game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=1.5)
+        confirm = v.find_green_buttons(game.shot(), CONFIRM)
+        if not confirm:
+            game.save_shot("temple-no-confirm")
+            game.back_to("temple")
+            return datetime.now() + CHECK_EVERY
+        game.click(confirm[0], wait=5.0)
+        game.save_shot("temple-empowered")
         return datetime.now() + CHECK_EVERY
+
+    @staticmethod
+    def _run_time(game: Game, img) -> timedelta | None:
+        """How long this run has lasted: from the game's data if known, else the temple's timer (m:s or h:m:s)."""
+        import time
+
+        last = getattr(game.socket, "last_empowerment", None)
+        if last:
+            return timedelta(seconds=max(0.0, time.time() - last))
+        return v.read_duration(img, RUN_TIME)
+
+
+def popup_gain(img) -> float | None:
+    """The gold gain the game offers for empowering now, in percent ("+384.3%" -> 384.3)."""
+    text = v.read_text(img, POPUP_GAIN, whitelist="0123456789.,e+%")
+    text = text.replace(",", "").replace("%", "").lstrip("+")
+    try:
+        return float(text)
+    except ValueError:
+        return None

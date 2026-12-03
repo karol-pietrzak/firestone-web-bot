@@ -85,6 +85,19 @@ def run_stage(text: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+_EMPOWERED = re.compile(r'lastEmpowermentTimestamp\\*"\s*:\s*([\d.]+)')
+
+
+def last_empowerment(text: str) -> float | None:
+    """When the temple was last empowered (the current run's start), from our own save or login data."""
+    if "lastEmpowermentTimestamp" not in text:
+        return None
+    if not (text.startswith("UpdateCharacter") or text.startswith('{"Function":"CharacterReplies","SubFunction":"CharacterLoad"')):
+        return None
+    m = _EMPOWERED.search(text)
+    return float(m.group(1)) if m else None
+
+
 def stage_in_data(data) -> int | None:
     """Stage in a saved CharacterLoad (the snapshot), until the game sends a newer one."""
     m = _CUR_STAGE.search(json.dumps(data or []))
@@ -101,6 +114,7 @@ class GameSocket:
         self.character_level: int | None = None   # from the game's own data, see visual_level
         self.stage: int | None = None             # current run's stage, see run_stage
         self.stage_since = time.time()            # when the stage last changed (or the bot started)
+        self.last_empowerment: float | None = None   # start of the current run, see last_empowerment
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -121,12 +135,17 @@ class GameSocket:
         level = visual_level(text)
         if level:
             self.character_level = level
+        empowered = last_empowerment(text)
+        if empowered:
+            self.last_empowerment = empowered
         stage = run_stage(text)
         if stage is not None and stage != self.stage:
             self.stage, self.stage_since = stage, now
         with (LOG_DIR / f"ws-{date.today().isoformat()}.jsonl").open("a") as log:
-            log.write(json.dumps({"t": round(now, 3), "dir": "in" if incoming else "out",
-                                  "data": redact(incoming, text)}) + "\n")
+            row = {"t": round(now, 3), "dir": "in" if incoming else "out", "data": redact(incoming, text)}
+            if not incoming and self.bot_busy:
+                row["bot"] = True   # sent while the bot was acting: run summaries tell bot and player apart
+            log.write(json.dumps(row) + "\n")
         msg = parse_incoming(now, text) if incoming else parse_outgoing(now, text)
         if msg is None:
             return

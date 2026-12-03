@@ -122,6 +122,11 @@
     </section>
   </div>
   <section class="card">
+    <h2>Runs</h2>
+    <p class="help">One row per run, from one temple empowerment to the next (newest first). Hover a row for what the bot did in it.</p>
+    <div class="scroll"><table class="t" id="runs"></table></div>
+  </section>
+  <section class="card">
     <h2>Settings</h2>
     <form id="settings"></form>
     <div class="savebar"><span class="msg" id="msg">Changes apply within a few seconds of saving.</span>
@@ -320,6 +325,22 @@ async function poll() {
 const fmt = n => n == null ? '–' : Number(n).toLocaleString();
 function row(cells, head = false) { return el('tr', {}, ...cells.map(c => el(head ? 'th' : 'td', {}, c))); }
 
+async function loadRuns() {
+  const list = await (await fetch('/api/runs')).json();
+  const when = iso => new Date(iso).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+  $('#runs').replaceChildren(
+    row(['Ended', 'Length', 'Best stage', 'Stages / h', 'Reached 1000 after', 'Longest on one stage', 'Firestones gained', 'Level', 'Peak gold'], true),
+    ...list.map(r => {
+      const lo = r.longest_on_one_stage, fs = r.firestones || {};
+      const tr = row([when(r.end), r.duration, String(r.best_stage ?? '–'), String(r.stages_per_hour ?? '–'),
+        (r.reached || {})['1000'] || '–', lo ? `${lo.stage} for ${lo.for}` : '–',
+        fs.gained && fs.gained !== '–' ? '+' + fs.gained : '–', String(r.level ?? '–'), r.gold_peak || '–']);
+      tr.title = Object.entries({...(r.actions || {}), ...(r.bot_events || {})}).map(([k, v]) => `${k}: ${v}`).join('\n')
+        || 'no actions recorded';
+      return tr;
+    }));
+}
+
 async function loadAnalytics() {
   const r = await (await fetch('/api/analytics')).json();
   if (!r.ready) { $('#an-updated').textContent = r.reason; return; }
@@ -377,6 +398,7 @@ async function init() {
     await fetch(paused ? '/api/resume' : '/api/pause', {method: 'POST'}); poll();
   });
   poll(); setInterval(poll, 2000);
+  loadRuns(); setInterval(loadRuns, 60000);
 }
 init();
 </script>

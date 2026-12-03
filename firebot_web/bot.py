@@ -55,7 +55,19 @@ class BotRunner:
         else:
             self.control.say("Chrome is already open")
 
+    def _backfill_runs(self) -> None:
+        """Summarise the runs already in the message logs (a quiet background job at startup)."""
+        from firebot_web.analytics import runs
+
+        try:
+            new = runs.backfill(bot_log=self.control.log_file)
+            if new:
+                self.control.say(f"summarised {len(new)} earlier run(s) from the logs (see Runs)")
+        except Exception as e:
+            self.control.say(f"run summaries from the logs failed: {e}")
+
     def run(self) -> None:
+        threading.Thread(target=self._backfill_runs, name="runs", daemon=True).start()
         last_state = None
         while not self.stop.is_set():
             cfg = load_browser_config()

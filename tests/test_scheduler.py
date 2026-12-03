@@ -227,3 +227,25 @@ def test_moving_run_is_left_alone(setup):
     assert g.reloads == 0
     s.publish()
     assert s.control.status["stage"] == 1037 and s.control.status["stuck_min"] == 5
+
+
+def test_empowerment_triggers_a_run_summary(setup, monkeypatch):
+    from types import SimpleNamespace
+
+    from firebot_web.analytics import runs
+
+    made = []
+    monkeypatch.setattr(runs, "summarise", lambda start, end, **kw: {"start": start, "end": end, "duration": "1h00m",
+                                                                     "best_stage": 900})
+    monkeypatch.setattr(runs, "record", lambda s: made.append(s) or True)
+    g = FakeGame()
+    g.socket = SimpleNamespace(last_empowerment=1000.0)
+    s = setup(game=g)
+    s._watch_empowerment()                 # first sight: the current run's start, nothing to summarise
+    assert made == []
+    g.socket.last_empowerment = 4600.0     # empowered
+    s._watch_empowerment()
+    assert made == [{"start": 1000.0, "end": 4600.0, "duration": "1h00m", "best_stage": 900}]
+    assert any("run ended after 1h00m" in line for line in s.control.log)
+    s._watch_empowerment()                 # once only
+    assert len(made) == 1

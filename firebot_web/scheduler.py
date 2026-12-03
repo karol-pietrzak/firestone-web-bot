@@ -115,6 +115,7 @@ class Scheduler:
         self.current: str | None = None
         self._stall_noted = False
         self._stall_reload_at = 0.0
+        self._run_start: float | None = None
         self._load()
 
     # --- persistence: a restart doesn't redo every task -------------------------------------------------
@@ -272,6 +273,24 @@ class Scheduler:
         self._stall_noted = False
         self.control.say("game reloaded" if ok else "reload did not finish; will retry later")
 
+    def _watch_empowerment(self) -> None:
+        """When the temple has been empowered (by the bot or by you), summarise the run that just ended."""
+        last = getattr(getattr(self.game, "socket", None), "last_empowerment", None)
+        if not last:
+            return
+        if self._run_start is None or last <= self._run_start + 1:
+            self._run_start = self._run_start or last
+            return
+        start, self._run_start = self._run_start, last
+        from firebot_web.analytics import runs
+
+        try:
+            summary = runs.summarise(start, last, bot_log=self.control.log_file)
+            runs.record(summary)
+            self.control.say(runs.headline(summary))
+        except Exception as e:   # a summary must never stop the bot
+            self.control.say(f"run summary failed: {e}")
+
     def _busy(self, busy: bool) -> None:
         socket = getattr(self.game, "socket", None)
         if socket is not None:
@@ -319,6 +338,7 @@ class Scheduler:
             return
         self.run_fillers()
         self._watch_progress()
+        self._watch_empowerment()
         self.publish()
         wait = float(self.settings.section("bot")["scan_interval"])
         for filler in self.fillers:

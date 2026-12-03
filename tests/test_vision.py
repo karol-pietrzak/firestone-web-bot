@@ -197,14 +197,17 @@ def test_upgrade_milestone_reading():
 
 
 def test_temple_reading():
-    from firebot_web.tasks.temple import EMPOWER, FOUND, TEMPLE, gain_percent
+    from firebot_web.tasks.temple import CONFIRM, EMPOWER, POPUP_EMPOWER, RUN_TIME, popup_gain
     t = img("temple")
     assert v.recognise(t) == "temple"
-    found, temple = v.read_magnitude(t, FOUND), v.read_magnitude(t, TEMPLE)
-    assert round(found, 2) == 181.39 and round(temple, 2) == 229.36
-    assert gain_percent(found, temple) < 1e-40                       # the game shows +0%
-    assert gain_percent(230, 229.36) > 100                           # found > temple: big gain
     assert v.find_green_buttons(t, EMPOWER) == [(914, 336)]
+    # The game's own offer decides: +0% on the popups the bot wrongly accepted on 2 Dec, +384.3% on 3 Dec.
+    assert popup_gain(img("temple_popup_zero")) == 0
+    assert popup_gain(img("temple_popup_gain")) == 384.3
+    assert v.is_green(img("temple_popup_gain"), POPUP_EMPOWER)
+    assert v.find_green_buttons(img("temple_confirm"), CONFIRM) == [(739, 479)]
+    # "30:34" on the temple timer is 30 minutes (it was read as 30 hours).
+    assert v.read_duration(img("temple_popup_zero"), RUN_TIME) == __import__("datetime").timedelta(minutes=30, seconds=34)
 
 
 def test_offline_progress_popup_has_only_a_free_claim():
