@@ -71,6 +71,18 @@ def visual_level(text: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+_CUR_STAGE = re.compile(r'curStage\\*"\s*:\s*(\d+)')
+
+
+def run_stage(text: str) -> int | None:
+    """Stage the current run is on, from the game's own periodic save (outgoing UpdateCharacter, every few
+    minutes). Other players' data (inspections, leaderboards) carries the same key, so only that is read."""
+    if not text.startswith("UpdateCharacter") or "curStage" not in text:
+        return None
+    m = _CUR_STAGE.search(text)
+    return int(m.group(1)) if m else None
+
+
 class GameSocket:
     def __init__(self, session):
         self._handlers: list[Callable[[Message], None]] = []
@@ -79,6 +91,8 @@ class GameSocket:
         self.bot_busy = False            # set by the scheduler while a task or filler is acting
         self.last_player_action = 0.0    # time of the last action command sent while the bot was idle
         self.character_level: int | None = None   # from the game's own data, see visual_level
+        self.stage: int | None = None             # current run's stage, see run_stage
+        self.stage_since = time.time()            # when the stage last changed (or the bot started)
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -99,6 +113,9 @@ class GameSocket:
         level = visual_level(text)
         if level:
             self.character_level = level
+        stage = None if incoming else run_stage(text)
+        if stage is not None and stage != self.stage:
+            self.stage, self.stage_since = stage, now
         with (LOG_DIR / f"ws-{date.today().isoformat()}.jsonl").open("a") as log:
             log.write(json.dumps({"t": round(now, 3), "dir": "in" if incoming else "out",
                                   "data": redact(incoming, text)}) + "\n")

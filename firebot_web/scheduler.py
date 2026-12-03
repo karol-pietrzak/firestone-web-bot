@@ -23,6 +23,8 @@ RETRY_AFTER_ERROR = timedelta(minutes=5)
 LEVEL_REFRESH = timedelta(hours=1)
 FILLER_QUIET = timedelta(seconds=30)
 PLAYER_IDLE = 600   # seconds without player actions before the bot acts again
+STALL = 30 * 60     # seconds on one stage before the run counts as stuck
+STALL_RELOAD_GAP = 2 * 3600   # at most one reload for a stuck run in this time
 
 
 @dataclass
@@ -111,6 +113,8 @@ class Scheduler:
         self.level: int | None = None
         self._level_read_at = datetime.min
         self.current: str | None = None
+        self._stall_noted = False
+        self._stall_reload_at = 0.0
         self._load()
 
     # --- persistence: a restart doesn't redo every task -------------------------------------------------
@@ -226,6 +230,48 @@ class Scheduler:
         finally:
             self._busy(False)
 
+    def stuck_for(self) -> float:
+        """Seconds the run has been on the same stage (0 while that isn't known yet)."""
+        import time
+
+        socket = getattr(self.game, "socket", None)
+        if getattr(socket, "stage", None) is None:
+            return 0.0
+        return time.time() - socket.stage_since
+
+    def _watch_progress(self) -> None:
+        """A run normally moves a stage every few minutes. On one stage for half an hour, either a boss is too
+        strong (the bot keeps pressing the forward arrow; nothing more to do) or the game is stuck or frozen:
+        then reload it, at most once every two hours."""
+        import time
+
+        from firebot_web.tasks.fillers import stage_forward
+        from firebot_web.vision import vision as v
+
+        stuck = self.stuck_for()
+        if stuck < STALL:
+            self._stall_noted = False
+            return
+        stage = self.game.socket.stage
+        img = self.game.shot()
+        boss = v.recognise(img) == "main" and stage_forward(img) is not None
+        if not self._stall_noted:
+            self._stall_noted = True
+            self.control.say(f"the run has been on stage {stage} for {int(stuck // 60)} min"
+                             + (": its boss is too strong for now, the bot keeps retrying" if boss else ""))
+        if boss or time.time() - self._stall_reload_at < STALL_RELOAD_GAP:
+            return
+        self._stall_reload_at = time.time()
+        self.control.say("reloading the game to get the run moving again")
+        self._busy(True)
+        try:
+            ok = self.game.reload_game()
+        finally:
+            self._busy(False)
+        self.game.socket.stage_since = time.time()
+        self._stall_noted = False
+        self.control.say("game reloaded" if ok else "reload did not finish; will retry later")
+
     def _busy(self, busy: bool) -> None:
         socket = getattr(self.game, "socket", None)
         if socket is not None:
@@ -272,6 +318,7 @@ class Scheduler:
             self.run_task(task)
             return
         self.run_fillers()
+        self._watch_progress()
         self.publish()
         wait = float(self.settings.section("bot")["scan_interval"])
         for filler in self.fillers:
@@ -343,5 +390,8 @@ class Scheduler:
             rows.append({"name": task.name, "state": state,
                          "next": None if t is None or t == datetime.min else t.isoformat(timespec="seconds")})
         with self.control.lock:
+            socket = getattr(self.game, "socket", None)
             self.control.status = {"level": self.level, "tasks": rows,
+                                   "stage": getattr(socket, "stage", None),
+                                   "stuck_min": int(self.stuck_for() // 60),
                                    "fillers": {f.name: f.enabled for f in self.fillers}}

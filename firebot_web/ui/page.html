@@ -101,6 +101,7 @@
   <nav class="tabs"><button id="tab-bot" class="on">Bot</button><button id="tab-an">Analytics</button></nav>
   <span id="state" class="pill">connecting…</span>
   <span id="level" class="pill">level –</span>
+  <span id="stage" class="pill" title="Stage of the current run, from the game's data">stage –</span>
   <button id="toggle">Pause</button>
 </header>
 <main>
@@ -289,6 +290,9 @@ function renderStatus(view) {
   st.className = 'pill ' + (paused || view.player_active ? 'paused' : 'running');
   $('#toggle').textContent = paused ? 'Resume' : 'Pause';
   $('#level').textContent = 'level ' + ((view.status || {}).level ?? '–');
+  const stg = view.status || {}, stuck = stg.stuck_min || 0;
+  $('#stage').textContent = 'stage ' + (stg.stage ?? '–') + (stuck >= 30 ? ` · no progress for ${stuck} min` : '');
+  $('#stage').classList.toggle('paused', stuck >= 30);
   const rows = ((view.status || {}).tasks || []).map(t => {
     const cls = t.state.startsWith('locked') ? 'locked' : t.state;
     const run = el('button', {onclick: () => fetch('/api/run/' + t.name, {method: 'POST'})}, 'Run now');

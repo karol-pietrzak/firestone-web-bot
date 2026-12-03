@@ -17,3 +17,11 @@ def test_visual_level_from_raw_messages():
     assert visual_level(incoming) == 233
     assert visual_level(outgoing) == 244
     assert visual_level('{"Function":"Other","Data":[1]}') is None
+
+
+def test_run_stage_only_from_own_save():
+    from firebot_web.net.socket import run_stage
+
+    own = 'UpdateCharacter|==|-|==|-|==|False|==|["Run!--!{\\"curStage\\":1037,\\"curWave\\":4}"]'
+    assert run_stage(own) == 1037
+    assert run_stage('{"Function":"InspectUserReply","Data":["{\\"curStage\\":25}"]}') is None

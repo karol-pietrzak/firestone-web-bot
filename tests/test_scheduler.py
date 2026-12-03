@@ -172,3 +172,58 @@ def test_level_shown_while_paused(setup):
     s.control.paused = True
     s.step()
     assert s.control.status["level"] == 245
+
+
+def _stuck_game(minutes, arrow):
+    import time
+    from types import SimpleNamespace
+
+    g = FakeGame()
+    g.socket = SimpleNamespace(stage=1037, stage_since=time.time() - minutes * 60, bot_busy=False,
+                               last_player_action=0.0)
+    g.reloads = 0
+    g.shot = lambda: "img"
+    g.screen = lambda: "main"
+
+    def reload_game():
+        g.reloads += 1
+        return True
+    g.reload_game = reload_game
+    return g, (lambda img: (808, 25)) if arrow else (lambda img: None)
+
+
+def test_stuck_run_reloads_once(setup, monkeypatch):
+    import firebot_web.tasks.fillers as fl
+    import firebot_web.vision.vision as v
+
+    g, arrow = _stuck_game(45, arrow=False)
+    monkeypatch.setattr(fl, "stage_forward", arrow)
+    monkeypatch.setattr(v, "recognise", lambda img: "main")
+    s = setup(game=g)
+    s._watch_progress()
+    assert g.reloads == 1
+    g.socket.stage_since -= 45 * 60      # still stuck: no second reload within two hours
+    s._watch_progress()
+    assert g.reloads == 1
+
+
+def test_boss_too_strong_is_not_reloaded(setup, monkeypatch):
+    import firebot_web.tasks.fillers as fl
+    import firebot_web.vision.vision as v
+
+    g, arrow = _stuck_game(45, arrow=True)
+    monkeypatch.setattr(fl, "stage_forward", arrow)
+    monkeypatch.setattr(v, "recognise", lambda img: "main")
+    s = setup(game=g)
+    s._watch_progress()
+    assert g.reloads == 0
+    assert any("too strong" in line for line in s.control.log)
+
+
+def test_moving_run_is_left_alone(setup):
+    g, _ = _stuck_game(5, arrow=False)
+    s = setup(game=g)
+    s._watch_progress()
+    assert g.reloads == 0
+    s.publish()
+    assert s.control.status["stage"] == 1037 and s.control.status["stuck_min"] == 5
