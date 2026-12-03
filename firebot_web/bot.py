@@ -16,7 +16,7 @@ from firebot_web.browser.chrome import port_open, start_chrome
 from firebot_web.browser.session import open_game
 from firebot_web.config import load_browser_config
 from firebot_web.game import Game
-from firebot_web.net.socket import GameSocket, visual_level
+from firebot_web.net.socket import GameSocket, stage_in_data, visual_level
 from firebot_web.scheduler import Control, Scheduler
 from firebot_web.settings import Settings
 from firebot_web.tasks.fillers import AutoSkill, AutoUpgrade
@@ -86,6 +86,7 @@ class BotRunner:
             socket.subscribe(self.snapshot.on_message)
             # Until the game sends its own data again, the last saved snapshot knows the level.
             socket.character_level = visual_level(json.dumps(self.snapshot.get("CharacterLoad") or []))
+            socket.stage = stage_in_data(self.snapshot.get("CharacterLoad"))
             game = Game(session, socket)
             scheduler = Scheduler(game, self.tasks, self.settings, self.control, self.fillers)
             scheduler.run_forever(should_stop=self.stop.is_set)

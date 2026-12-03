@@ -75,11 +75,19 @@ _CUR_STAGE = re.compile(r'curStage\\*"\s*:\s*(\d+)')
 
 
 def run_stage(text: str) -> int | None:
-    """Stage the current run is on, from the game's own periodic save (outgoing UpdateCharacter, every few
-    minutes). Other players' data (inspections, leaderboards) carries the same key, so only that is read."""
-    if not text.startswith("UpdateCharacter") or "curStage" not in text:
+    """Stage the current run is on: in the login data (CharacterLoad) and in the game's own periodic save
+    (outgoing UpdateCharacter), which includes it only when it changed. Other players' data (inspections,
+    leaderboards) carries the same key, so only those two are read."""
+    own = text.startswith("UpdateCharacter") or text.startswith('{"Function":"CharacterReplies","SubFunction":"CharacterLoad"')
+    if not own or "curStage" not in text:
         return None
     m = _CUR_STAGE.search(text)
+    return int(m.group(1)) if m else None
+
+
+def stage_in_data(data) -> int | None:
+    """Stage in a saved CharacterLoad (the snapshot), until the game sends a newer one."""
+    m = _CUR_STAGE.search(json.dumps(data or []))
     return int(m.group(1)) if m else None
 
 
@@ -113,7 +121,7 @@ class GameSocket:
         level = visual_level(text)
         if level:
             self.character_level = level
-        stage = None if incoming else run_stage(text)
+        stage = run_stage(text)
         if stage is not None and stage != self.stage:
             self.stage, self.stage_since = stage, now
         with (LOG_DIR / f"ws-{date.today().isoformat()}.jsonl").open("a") as log:

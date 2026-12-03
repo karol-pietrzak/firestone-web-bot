@@ -25,3 +25,12 @@ def test_run_stage_only_from_own_save():
     own = 'UpdateCharacter|==|-|==|-|==|False|==|["Run!--!{\\"curStage\\":1037,\\"curWave\\":4}"]'
     assert run_stage(own) == 1037
     assert run_stage('{"Function":"InspectUserReply","Data":["{\\"curStage\\":25}"]}') is None
+    login = '{"Function":"CharacterReplies","SubFunction":"CharacterLoad","Data":["{\\"curStage\\":826}"]}'
+    assert run_stage(login) == 826
+
+
+def test_stage_from_saved_snapshot():
+    from firebot_web.net.socket import stage_in_data
+
+    assert stage_in_data(["{\"maxStage\":1141,\"curStage\":1038}"]) == 1038
+    assert stage_in_data(None) is None
