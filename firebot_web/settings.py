@@ -95,6 +95,9 @@ SECTIONS: list[Section] = [
               help="Milestones multiply a hero's attributes, so reaching them cheapest-first gives the most "
                    "damage per gold."),
         Field("interval_seconds", "Every (s)", "float", 10, min=2, max=600),
+        Field("max_minutes_after_empower", "Upgrade max after empowering (min)", "float", 15, min=0, max=240,
+              help="Early in a run a hero can take thousands of levels at once: for this long after an "
+                   "empowerment every card is bought with \"Upgrade max\". 0 = never."),
     ]),
     Section("tasks.auto_skill", "Auto skill (between tasks)", [
         _enabled(False),

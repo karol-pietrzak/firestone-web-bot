@@ -286,8 +286,39 @@ def test_upgrade_burst_buys_until_nothing_is_affordable(monkeypatch):
     monkeypatch.setattr(fl, "card_affordable", lambda img, c: gold["left"] > 0 and fl.UPGRADE_CARDS.index(c) in prices)
     monkeypatch.setattr(fl, "card_cost", lambda img, c: prices[fl.UPGRADE_CARDS.index(c)])
     up = fl.AutoUpgrade({"enabled": True, "slots": [0, 1, 2]})
-    monkeypatch.setattr(up, "_ensure_milestone_mode", lambda game: True)
+    monkeypatch.setattr(up, "_ensure_mode", lambda game, mode: True)
     game = FakeGame()
     assert up._cheapest_milestones(game) == 4
     assert game.clicks == [1, 2, 1, 0]        # always the cheapest at that moment
     assert not up._more
+
+
+def test_upgrade_mode_max_is_told_apart():
+    from firebot_web.tasks.fillers import MODE_AREA
+
+    img = cv2.imread(str(F / "upgrade_max.png"))
+    assert v.has(img, "upgrade_mode_max", MODE_AREA)
+    assert not v.has(img, "upgrade_mode_milestone", MODE_AREA)
+
+
+def test_upgrades_use_max_early_in_a_run():
+    import time
+    from types import SimpleNamespace
+
+    from firebot_web.tasks.fillers import AutoUpgrade
+
+    up = AutoUpgrade({"max_minutes_after_empower": 15})
+    calls = []
+    up._max_all = lambda game: calls.append("max")
+    up._cheapest_milestones = lambda game: calls.append("milestone")
+    up._retry_boss = lambda game: None
+    game = SimpleNamespace(socket=SimpleNamespace(last_empowerment=time.time() - 5 * 60))
+    up.tick(game)
+    game.socket.last_empowerment = time.time() - 20 * 60
+    up._last = 0
+    up.tick(game)
+    up.settings["max_minutes_after_empower"] = 0
+    game.socket.last_empowerment = time.time()
+    up._last = 0
+    up.tick(game)
+    assert calls == ["max", "milestone", "milestone"]
