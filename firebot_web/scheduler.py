@@ -301,7 +301,8 @@ class Scheduler:
     def step(self) -> None:
         """One pass of the loop: settings, requests, then a task or the fillers, then a short wait."""
         self.apply_settings()
-        forced = [t for t in self.tasks if t.name in self.control.take_run_requests()]
+        requested = self.control.take_run_requests()
+        forced = [t for t in self.tasks if t.name in requested]
         if self.control.refresh_requested:
             self.control.refresh_requested = False
             self.control.say("reloading the game to refresh the data")

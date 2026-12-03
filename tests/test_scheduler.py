@@ -249,3 +249,11 @@ def test_empowerment_triggers_a_run_summary(setup, monkeypatch):
     assert any("run ended after 1h00m" in line for line in s.control.log)
     s._watch_empowerment()                 # once only
     assert len(made) == 1
+
+
+def test_run_now_works_for_any_task(setup):
+    s = setup()
+    s.next_run = {"a": datetime.now() + timedelta(hours=1), "b": datetime.now() + timedelta(hours=1)}
+    s.control.request_run("b")      # not the first task in the list
+    s.step()
+    assert s.tasks[1].runs == 1
