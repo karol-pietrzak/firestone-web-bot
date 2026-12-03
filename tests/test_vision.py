@@ -322,3 +322,36 @@ def test_upgrades_use_max_early_in_a_run():
     up._last = 0
     up.tick(game)
     assert calls == ["max", "milestone", "milestone"]
+
+
+def test_upgrade_mode_x100_is_told_apart():
+    from firebot_web.tasks.fillers import MODE_AREA
+
+    assert v.has(cv2.imread(str(F / "upgrade_x100.png")), "upgrade_mode_x100", MODE_AREA)
+    for other in ("upgrade_x10_mode.png", "upgrade_max.png", "upgrade_x10.png"):
+        assert not v.has(cv2.imread(str(F / other)), "upgrade_mode_x100", MODE_AREA)
+
+
+def test_upgrades_go_by_100_first_then_milestones(monkeypatch):
+    """x100 does the bulk; milestones finish what's left; an unreadable price doesn't hide a card."""
+    import firebot_web.tasks.fillers as fl
+
+    state = {"mode": None, "x100": 3, "milestone": 2}   # clicks each mode can still pay for
+    log = []
+
+    class FakeGame:
+        def shot(self):
+            return None
+
+        def click(self, point, wait=None):
+            log.append(state["mode"])
+            state[state["mode"]] -= 1
+
+    up = fl.AutoUpgrade({"enabled": True, "slots": [0]})
+    monkeypatch.setattr(fl.v, "recognise", lambda img: "main")
+    monkeypatch.setattr(fl, "card_affordable", lambda img, c: state[state["mode"]] > 0)
+    monkeypatch.setattr(fl, "card_cost", lambda img, c: None)
+    monkeypatch.setattr(up, "_ensure_mode", lambda game, mode: state.update(mode=mode) or True)
+    assert up._cheapest_milestones(FakeGame()) == 5
+    assert log == ["x100"] * 3 + ["milestone"] * 2
+    assert not up._more
