@@ -139,7 +139,8 @@ def is_green(img: np.ndarray, rect: Rect, min_fraction: float = 0.3) -> bool:
     return float(_green_mask(hsv).mean()) >= min_fraction
 
 
-def find_green_buttons(img: np.ndarray, rect: Rect, min_area: int = 1500) -> list[tuple[int, int]]:
+def find_green_buttons(img: np.ndarray, rect: Rect, min_area: int = 1500,
+                       min_height: int = 30) -> list[tuple[int, int]]:
     """Centres of green button-sized areas inside `rect`, top to bottom. The game draws free actions
     (Claim, Start, Check in) green; paid ones are orange or show gems, so they never qualify."""
     x1, y1, x2, y2 = rect
@@ -152,7 +153,7 @@ def find_green_buttons(img: np.ndarray, rect: Rect, min_area: int = 1500) -> lis
         x, y, w, h, area = stats[i]
         # Buttons are wide, solid shapes at least ~35 px tall; green icons and text are small or thin, and
         # green progress bars (~25 px) are too low.
-        if area >= min_area and w >= 60 and 30 <= h <= 90 and area / (w * h) > 0.5:
+        if area >= min_area and w >= 60 and min_height <= h <= 90 and area / (w * h) > 0.5:
             out.append((x1 + int(centroids[i][0]), y1 + int(centroids[i][1])))
     return sorted(out, key=lambda p: (p[1], p[0]))
 

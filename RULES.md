@@ -126,8 +126,9 @@ timer, otherwise the "next ritual" timer.
   burst follows at once; otherwise after `interval_seconds`. The scheduler wakes up for it whatever the
   check interval is.
 - Stop at once if the main screen is covered (a popup).
-- After a burst that bought something: if the run is farming below its boss (a forward arrow shows right of
-  the stage bar after a lost boss fight), press the arrow to fight the boss again, at most every 3 minutes.
+- After every upgrade round, whether or not it bought anything: if the run is farming below its boss (a
+  forward arrow shows right of the stage bar after a lost boss fight), press the arrow to fight the boss
+  again, at most every 3 minutes.
 
 ### AutoSkill
 - Config `combo_sequence`: up to 10 steps, each 1, 2 or 3 (the hero skill buttons). Default "1".

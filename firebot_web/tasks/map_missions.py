@@ -18,6 +18,7 @@ PREVIEW_START = (640, 572, 815, 628)               # green "Start mission" (neve
 NEW_MISSIONS = (40, 684, 275, 710)                 # "New missions in" timer, bottom left
 REWARDS_POPUP = (255, 135, 1025, 485)              # "Mission Rewards" popup with a green Okay
 PANEL_AREA = (10, 140, 195, 700)                   # running/finished missions list (green = Claim)
+CLAIM_MIN_HEIGHT = 35   # a Claim is ~39 px tall; a running mission's green bar joined to its icon is ~31
 
 # The map keeps the player's zoom and position, so missions can be off-screen or under the panel. Before
 # looking for pins the bot zooms all the way out (the whole world then fits) and drags the map to one known
@@ -89,6 +90,7 @@ def zoom_knob_x(img: np.ndarray) -> int | None:
 
 def frame_map(game: Game, attempts: int = 5) -> bool:
     """Zoom out fully and drag the map to its known position. Returns whether it got there."""
+    game.back_to("map")   # a mission preview left open would hide the map
     for _ in range(2):
         knob = zoom_knob_x(game.shot())
         if knob is None:
@@ -135,7 +137,7 @@ class MapMissions(Task):
     # preview with a red Cancel and an orange gem Speed up, and neither may ever be clicked.
     def _collect_finished(self, game: Game) -> None:
         for _ in range(PANEL_MAX):
-            claims = v.find_green_buttons(game.shot(), PANEL_AREA)
+            claims = v.find_green_buttons(game.shot(), PANEL_AREA, min_height=CLAIM_MIN_HEIGHT)
             if not claims:
                 return
             game.click(claims[0], wait=2.0)

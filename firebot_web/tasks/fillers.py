@@ -105,14 +105,14 @@ class AutoUpgrade:
         self._last = time.time()
         if self.settings.get("strategy", "milestone") == "all":
             self._click_all(game)
-            bought = 1
         else:
-            bought = self._cheapest_milestones(game)
-        if bought:
-            self._retry_boss(game)
+            self._cheapest_milestones(game)
+        # Not only after buying: the heroes also grow stronger from research, guardians and the like, and a
+        # run left farming with nothing to buy would otherwise stay there all night.
+        self._retry_boss(game)
 
     def _retry_boss(self, game: Game) -> None:
-        """After a lost boss fight the run farms waves until someone moves on: with stronger heroes, try again."""
+        """After a lost boss fight the run farms waves until someone moves on: try the boss again every few minutes."""
         if time.time() - self._boss_at < BOSS_RETRY:
             return
         img = game.shot()

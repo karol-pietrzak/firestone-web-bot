@@ -20,6 +20,15 @@ def free_window(settings: dict) -> timedelta:
     return timedelta(seconds=max(0, min(180, float(settings.get("free_speedup_seconds", 170)))))
 
 
+def after_timer(remaining: timedelta, settings: dict) -> datetime:
+    """When to come back for a timer: at the start of its free speed-up window, or, once inside that window
+    (the free speed-up wasn't there to click), when it ends; never poll the last minutes."""
+    window = free_window(settings)
+    if remaining > window + timedelta(seconds=30):
+        return datetime.now() + remaining - window
+    return datetime.now() + remaining + timedelta(seconds=5)
+
+
 def click_green(game: Game, rect: v.Rect, limit: int = 6, wait: float = 1.5, screen: str | None = None) -> int:
     """Click green buttons in `rect` one at a time. Returns how many.
 
@@ -162,7 +171,7 @@ class Alchemist(Task):
         soonest = earliest(*timers)
         if soonest is None:
             return datetime.now() + timedelta(hours=1)
-        return datetime.now() + max(timedelta(seconds=30), soonest - free_window(self.settings))
+        return after_timer(soonest, self.settings)
 
 
 class FirestoneResearch(Task):
@@ -189,7 +198,7 @@ class FirestoneResearch(Task):
         soonest = earliest(*timers)
         if soonest is None:
             return datetime.now() + timedelta(hours=1)
-        return datetime.now() + max(timedelta(seconds=30), soonest - free_window(self.settings))
+        return after_timer(soonest, self.settings)
 
     def _fill_slots(self, game: Game) -> None:
         tried: set[tuple[int, int]] = set()

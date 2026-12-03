@@ -166,8 +166,10 @@ def test_dimmed_screen_is_not_recognised():
 
 def test_map_claim_button_not_progress_bar():
     shot = img("map_claim_and_running")
-    from firebot_web.tasks.map_missions import PANEL_AREA
-    assert v.find_green_buttons(shot, PANEL_AREA) == [(116, 214)]                 # Riverside "Claim"
+    from firebot_web.tasks.map_missions import CLAIM_MIN_HEIGHT, PANEL_AREA
+    assert v.find_green_buttons(shot, PANEL_AREA, min_height=CLAIM_MIN_HEIGHT) == [(116, 214)]  # "Claim"
+    # A running mission's green bar joined to its round icon is not a Claim (overnight: it opened previews).
+    assert v.find_green_buttons(img("map_running_bars"), PANEL_AREA, min_height=CLAIM_MIN_HEIGHT) == []
     # The running mission's preview offers only red Cancel and orange gem Speed up: nothing to press.
     assert v.find_green_buttons(shot, (255, 135, 1025, 570)) == []
     assert not v.is_free_button(shot, (636, 496, 818, 560))                        # red Cancel
@@ -226,6 +228,37 @@ def test_farming_arrow():
     assert stage_forward(img("main_farming")) is not None
     for shot in ("main_boss_next", "main_fresh_run", "back3"):
         assert stage_forward(img(shot)) is None, shot
+
+
+def test_boss_retried_even_when_nothing_was_bought(monkeypatch):
+    import firebot_web.tasks.fillers as fl
+
+    clicks = []
+
+    class FakeGame:
+        def shot(self):
+            return "img"
+
+        def click(self, point, wait=None):
+            clicks.append(point)
+
+    monkeypatch.setattr(fl.v, "recognise", lambda img: "main")
+    monkeypatch.setattr(fl, "stage_forward", lambda img: (808, 25))
+    up = fl.AutoUpgrade({"enabled": True, "slots": [0]})
+    monkeypatch.setattr(up, "_cheapest_milestones", lambda game: 0)
+    up.tick(FakeGame())
+    assert clicks == [(808, 25)]
+
+
+def test_timer_wait_skips_polling_inside_free_window():
+    from datetime import datetime, timedelta
+    from firebot_web.tasks.more import after_timer
+
+    s = {"free_speedup_seconds": 170}
+    soon = after_timer(timedelta(minutes=10), s) - datetime.now()
+    assert timedelta(seconds=425) < soon < timedelta(seconds=435)       # back when the free window opens
+    late = after_timer(timedelta(seconds=150), s) - datetime.now()
+    assert timedelta(seconds=150) < late < timedelta(seconds=160)      # inside it: back when it ends
 
 
 def test_upgrade_burst_buys_until_nothing_is_affordable(monkeypatch):
