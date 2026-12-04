@@ -71,10 +71,18 @@ Terms:
 1. Open the map.
 2. For each **active** mission: if it is completed, open and collect it. Otherwise open it and, if the free
    speedup is offered, use it and close the rewards popup. Close the preview.
-3. For each **idle** mission, ordered by duration (`mission_time_order`: `desc` = longest first, default;
-   `asc` = shortest first): open it. If it shows "not enough squads", close it and move on; otherwise
-   start it.
-4. `next_run` = the earliest end time among active missions minus the free window. If none are active, use
+3. Frame the map: zoom fully out and drag it to its known position. A drag always starts on open sea
+   (pressing a pin opens its preview); a preview left open is closed first, and nothing is looked for
+   while one is open.
+4. Start **idle** missions, ordered by duration (`mission_time_order`: `desc` = longest first, default;
+   `asc` = shortest first), while the "squads are idling" banner shows:
+   - The server's mission list (from the game's messages) says which missions wait and how long each
+     takes. A mission whose pin was seen before (data/map_pins.json: mission id → place on the framed
+     map, learned from each start the server confirms) is opened straight away.
+   - Missions not known yet are found by looking: each pin candidate is opened, and only a real mission
+     preview with the free Start counts. Pins of missions known to be running are skipped.
+   - If Start gets no reply (not enough squads), close it and move on.
+5. `next_run` = the earliest end time among active missions minus the free window. If none are active, use
    the map's own refresh timer.
 
 ### Warfront campaign loot (map)
@@ -91,7 +99,7 @@ turns itself off.
    button, e.g. Strange dust 40, Exotic coin 1250 — "more than 0" is not enough). If none remain:
    `next_run = now + 1h`, stop.
 3. Start an experiment for each remaining resource whose slot is not already running.
-4. `next_run` = the earliest end time among the configured slots minus the free window. If no timer can be
+5. `next_run` = the earliest end time among the configured slots minus the free window. If no timer can be
    read, `now + 1h`.
 
 ### Firestone research (library)

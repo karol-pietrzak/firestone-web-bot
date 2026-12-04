@@ -371,3 +371,26 @@ def test_guardian_screen_in_both_layouts():
         button, timer = g.rects(shot)
         assert not v.is_free_button(shot, button)          # greyed out: training is running
         assert v.read_duration(shot, timer) == left
+
+
+def test_map_label_covered_by_long_list_still_framed():
+    from firebot_web.tasks.map_missions import LABEL_HOME, LABEL_MIN_SCORE_HOME
+
+    score, (x, y) = v.match(img("map_label_covered"), "map_label")
+    assert score >= LABEL_MIN_SCORE_HOME and abs(x - LABEL_HOME[0]) <= 8 and abs(y - LABEL_HOME[1]) <= 8
+
+
+def test_preview_left_open_is_not_the_map():
+    # The old "random clicks": with a preview open, its buttons and rewards looked like pins.
+    assert v.recognise(img("map_preview_open")) == "mission_preview"
+
+
+@pytest.mark.parametrize("shot", ["map", "map_framed", "map_label_covered", "map_zoomed_in", "map_pushed_up"])
+def test_drag_starts_on_open_sea(shot):
+    from firebot_web.tasks.map_missions import _ocean, drag_point
+
+    image = img(shot)
+    for move in [(0, 0), (0, 300), (-200, -150)]:
+        x, y = drag_point(image, move)
+        assert _ocean(image)[y - 25:y + 25, x - 25:x + 25].mean() > 0.95
+        assert all(abs(p.x - x) > 40 or abs(p.y - y) > 40 for p in v.find_pin_candidates(image))

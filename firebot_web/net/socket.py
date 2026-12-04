@@ -104,6 +104,26 @@ def stage_in_data(data) -> int | None:
     return int(m.group(1)) if m else None
 
 
+class MapState:
+    """The missions waiting on the map, as the server last listed them: {mission id: duration in seconds}.
+    None until a list arrives (the game asks for one when it starts and when the missions refresh)."""
+
+    def __init__(self):
+        self.idle: dict[int, int] | None = None
+
+    def on_message(self, msg: Message) -> None:
+        if not msg.incoming:
+            return
+        if msg.name == "LoadMapMissionsReply" and msg.data and isinstance(msg.data[0], dict):
+            self.idle = {int(m["T"]): int(m.get("D", 0)) for m in msg.data[0].get("currentMissions", [])
+                         if isinstance(m, dict) and "T" in m}
+        elif msg.name == "StartMapMissionReply" and self.idle is not None and msg.data:
+            try:
+                self.idle.pop(int(msg.data[0]), None)
+            except (TypeError, ValueError):
+                pass
+
+
 class GameSocket:
     def __init__(self, session):
         self._handlers: list[Callable[[Message], None]] = []
@@ -115,6 +135,7 @@ class GameSocket:
         self.stage: int | None = None             # current run's stage, see run_stage
         self.stage_since = time.time()            # when the stage last changed (or the bot started)
         self.last_empowerment: float | None = None   # start of the current run, see last_empowerment
+        self.map = MapState()
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -153,6 +174,7 @@ class GameSocket:
             # An action the bot didn't make: someone is playing.
             self.last_player_action = now
         self.recent.append(msg)
+        self.map.on_message(msg)
         for handler in self._handlers:
             try:
                 handler(msg)

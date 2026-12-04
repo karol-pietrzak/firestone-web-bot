@@ -2,11 +2,14 @@
 
 from __future__ import annotations
 
+import json
 import time
 from datetime import datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 
+from firebot_web.config import ROOT
 from firebot_web.game import Game
 from firebot_web.tasks.base import Task, now_plus
 from firebot_web.tasks.more import click_green
@@ -28,6 +31,59 @@ ZOOM_MIN_X = 862                                   # knob dragged here = fully z
 LABEL_HOME = (239, 551)                            # where the label sits when the map is framed
 LAND_CENTRE = (668, 385)                           # centre of the land when framed (fallback anchor)
 DRAG_FROM = (640, 380)
+LABEL_MIN_SCORE = 0.8
+LABEL_MIN_SCORE_HOME = 0.65   # at its home spot a long running list can cover part of the label
+PINS_FILE = ROOT / "data" / "map_pins.json"   # mission id -> where its pin is on the framed map
+PIN_NEAR = 20
+MAP_AREA_DRAG = (200, 60, 1170, 660)     # where a drag may start (clear of the panel and buttons)
+
+
+def load_pins(path: Path | None = None) -> dict[int, tuple[int, int]]:
+    path = path or PINS_FILE
+    try:
+        return {int(k): (int(x), int(y)) for k, (x, y) in json.loads(path.read_text()).items()}
+    except (OSError, ValueError, TypeError):
+        return {}
+
+
+def save_pins(pins: dict[int, tuple[int, int]], path: Path | None = None) -> None:
+    path = path or PINS_FILE
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({str(k): list(v) for k, v in sorted(pins.items())}))
+
+
+def _ocean(img: np.ndarray) -> np.ndarray:
+    import cv2
+
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    h, s, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    return (h >= 98) & (h <= 118) & (s > 120) & (val < 200)
+
+
+def drag_point(img: np.ndarray, move: tuple[int, int] = (0, 0), half: int = 30) -> tuple[int, int]:
+    """A spot of open sea to drag the map from by `move`. Pressing on a mission pin opens its preview, so a
+    drag is never started on land. Spots where the whole move stays on screen come first; falls back to the
+    screen centre when no sea shows."""
+    ocean = _ocean(img)
+    x1, y1, x2, y2 = MAP_AREA_DRAG
+    best = None
+    for y in range(y1 + half, y2 - half, 20):
+        for x in range(x1 + half, x2 - half, 20):
+            if any(ux1 - half <= x <= ux2 + half and uy1 - half <= y <= uy2 + half
+                   for ux1, uy1, ux2, uy2 in v.MAP_UI):
+                continue
+            if ocean[y - half:y + half, x - half:x + half].mean() < 0.97:
+                continue
+            ex, ey = x + move[0], y + move[1]
+            off = 0 if 10 <= ex <= 1270 and 10 <= ey <= 710 else 1
+            d = (off, (x - 640) ** 2 + (y - 380) ** 2)
+            if best is None or d < best[0]:
+                best = (d, (x, y))
+    return DRAG_FROM if best is None else best[1]
+
+
+def _clamp(p: tuple[int, int]) -> tuple[int, int]:
+    return min(max(p[0], 5), 1275), min(max(p[1], 5), 715)
 
 
 def _panel_entries(img: np.ndarray) -> list[tuple[int, timedelta | None]]:
@@ -63,9 +119,7 @@ def land_centre(img: np.ndarray) -> tuple[int, int] | None:
     """Centre of the land on screen (everything that isn't ocean, minus the screen's buttons)."""
     import cv2
 
-    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
-    h, s, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
-    land = (~((h >= 98) & (h <= 118) & (s > 120) & (val < 200))).astype(np.uint8)
+    land = (~_ocean(img)).astype(np.uint8)
     for x1, y1, x2, y2 in v.MAP_UI:
         land[y1:y2, x1:x2] = 0
     land = cv2.morphologyEx(land, cv2.MORPH_OPEN, np.ones((15, 15), np.uint8))
@@ -100,20 +154,24 @@ def frame_map(game: Game, attempts: int = 5) -> bool:
     for _ in range(attempts):
         img = game.shot()
         if v.recognise(img) != "map":
-            return False
+            # A preview opened (a press landed on a pin): close it and carry on.
+            if not game.back_to("map"):
+                return False
+            img = game.shot()
         score, (x, y) = v.match(img, "map_label")
-        if score >= 0.8:
-            dx, dy = LABEL_HOME[0] - x, LABEL_HOME[1] - y
-            if abs(dx) <= 8 and abs(dy) <= 8:
-                return True
-        else:
+        dx, dy = LABEL_HOME[0] - x, LABEL_HOME[1] - y
+        at_home = abs(dx) <= 8 and abs(dy) <= 8
+        if at_home and score >= LABEL_MIN_SCORE_HOME:
+            return True
+        if score < LABEL_MIN_SCORE:
             # The label is off-screen: bring the land to the middle first, then the label shows.
             centre = land_centre(img)
             if centre is None:
                 dx, dy = 0, 300        # no land on screen: try bringing it down from above
             else:
                 dx, dy = LAND_CENTRE[0] - centre[0], LAND_CENTRE[1] - centre[1]
-        game.drag(DRAG_FROM, (DRAG_FROM[0] + dx, DRAG_FROM[1] + dy))
+        start = drag_point(img, (dx, dy))
+        game.drag(start, _clamp((start[0] + dx, start[1] + dy)))
     return False
 
 
@@ -127,9 +185,10 @@ class MapMissions(Task):
     def run(self, game: Game) -> datetime:
         game.go("map")
         self._collect_finished(game)
-        if not frame_map(game):
+        framed = frame_map(game)
+        if not framed:
             game.save_shot("map-not-framed")
-        self._start_idle(game)
+        self._start_idle(game, framed)
         return self._next_run(game)
 
     # A finished mission shows a green Claim button in the left list instead of its timer. Claiming opens
@@ -146,38 +205,87 @@ class MapMissions(Task):
             if not game.back_to("map"):
                 return
 
-    def _start_idle(self, game: Game) -> None:
-        img = game.shot()
-        if not v.has(img, "map_idle_banner"):
+    def _start_idle(self, game: Game, framed: bool = True) -> None:
+        """Start idle missions. The server's list (game.socket.map) says which missions wait and how long
+        each takes; a mission whose pin was seen before is clicked straight away. Other pins are found by
+        looking: each candidate is opened, and only a real mission preview counts."""
+        if not self._idle_map(game):
             return
-        startable: list[tuple[timedelta, v.Pin]] = []
-        for pin in v.find_pin_candidates(img):
-            game.click((pin.x, pin.y), wait=1.2)
+        idle = getattr(getattr(game.socket, "map", None), "idle", None)
+        pins = load_pins() if framed else {}
+        tried: list[tuple[int, int]] = []
+
+        if idle is not None and framed:
+            known = sorted(((d, t) for t, d in idle.items() if t in pins), reverse=self.longest_first)
+            for _, mission in known:
+                if not self._idle_map(game):
+                    return
+                tried.append(pins[mission])
+                self._try_start(game, pins[mission], pins)
+            idle = game.socket.map.idle
+            if idle is not None and not any(t not in pins for t in idle):
+                return   # every waiting mission was known: nothing left to look for
+
+        if not self._idle_map(game):
+            return
+        # Pins of missions known to be running (or just tried) are not opened again.
+        skip = tried + [p for t, p in pins.items() if idle is not None and t not in idle]
+        startable: list[tuple[timedelta, tuple[int, int]]] = []
+        for pin in v.find_pin_candidates(game.shot()):
+            point = (pin.x, pin.y)
+            if any(abs(point[0] - x) <= PIN_NEAR and abs(point[1] - y) <= PIN_NEAR for x, y in skip):
+                continue
+            if not self._idle_map(game, banner=False):
+                return
+            game.click(point, wait=1.2)
             preview = game.shot()
             if v.recognise(preview) == "mission_preview" and v.is_green(preview, PREVIEW_START):
                 duration = v.read_duration(preview, PREVIEW_TIME)
                 if duration is not None:
-                    startable.append((duration, pin))
+                    startable.append((duration, point))
             if not game.back_to("map"):
                 game.go("map")
         startable.sort(key=lambda d: d[0], reverse=self.longest_first)
-
-        for duration, pin in startable:
-            if not v.has(game.shot(), "map_idle_banner"):
+        for _, point in startable:
+            if not self._idle_map(game):
                 break
-            game.click((pin.x, pin.y), wait=1.2)
-            preview = game.shot()
-            if v.recognise(preview) != "mission_preview" or not v.is_green(preview, PREVIEW_START):
-                game.back_to("map")
-                continue
-            sent = time.time()
-            game.click(((PREVIEW_START[0] + PREVIEW_START[2]) // 2, (PREVIEW_START[1] + PREVIEW_START[3]) // 2))
-            if game.wait_for_message("StartMapMissionReply", since=sent) is None:
-                # Not started: most likely not enough free squads for this one. Try the next.
-                game.back_to("map")
-                continue
-            print(f"[map_missions] started a {duration} mission")
+            self._try_start(game, point, pins if framed else None)
+
+    @staticmethod
+    def _idle_map(game: Game, banner: bool = True) -> bool:
+        """The map shows (no preview left open) and, with `banner`, squads are idle."""
+        img = game.shot()
+        if v.recognise(img) != "map":
+            if not game.back_to("map"):
+                return False
+            img = game.shot()
+        return not banner or v.has(img, "map_idle_banner")
+
+    def _try_start(self, game: Game, point: tuple[int, int], pins: dict | None) -> int | None:
+        """Open the pin at `point` and press the free Start. Returns the mission id the server confirmed,
+        and remembers the pin's place for it (on the framed map only: `pins` is None otherwise)."""
+        game.click(point, wait=1.2)
+        preview = game.shot()
+        if v.recognise(preview) != "mission_preview" or not v.is_green(preview, PREVIEW_START):
             game.back_to("map")
+            return None
+        duration = v.read_duration(preview, PREVIEW_TIME)
+        sent = time.time()
+        game.click(((PREVIEW_START[0] + PREVIEW_START[2]) // 2, (PREVIEW_START[1] + PREVIEW_START[3]) // 2))
+        reply = game.wait_for_message("StartMapMissionReply", since=sent)
+        game.back_to("map")
+        if reply is None:
+            return None   # most likely not enough free squads for this one
+        mission = None
+        try:
+            mission = int(reply.data[0])
+        except (IndexError, TypeError, ValueError):
+            pass
+        print(f"[map_missions] started mission {mission} ({duration})")
+        if mission is not None and pins is not None and pins.get(mission) != point:
+            pins[mission] = point
+            save_pins(pins)
+        return mission
 
     def _next_run(self, game: Game) -> datetime:
         remaining = [r for _, r in read_panel(game) if r is not None]

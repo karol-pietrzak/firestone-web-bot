@@ -1,0 +1,100 @@
+"""MapMissions._start_idle with a fake game: which pins get opened, in what order, and what is learned."""
+
+from types import SimpleNamespace
+
+import numpy as np
+
+from firebot_web.net.protocol import Message
+from firebot_web.tasks import map_missions as mm
+from firebot_web.tasks.map_missions import MapMissions
+
+
+class FakeGame:
+    """A map with mission pins at known points; clicking one opens its preview, Start sends its id."""
+
+    def __init__(self, missions, idle=None, squads=9):
+        self.missions = missions          # point -> (mission id, duration minutes)
+        self.socket = SimpleNamespace(map=SimpleNamespace(idle=idle))
+        self.screen_now = "map"
+        self.open = None
+        self.squads = squads
+        self.clicks = []
+        self.started = []
+
+    def shot(self):
+        return np.zeros((720, 1280, 3), np.uint8)
+
+    def click(self, point, wait=None):
+        self.clicks.append(point)
+        if self.screen_now == "map":
+            if point in self.missions:
+                self.screen_now, self.open = "mission_preview", point
+        elif point == (727, 600) and self.squads:
+            mission = self.missions[self.open][0]
+            self.started.append(mission)
+            self.squads -= 1
+            if self.socket.map.idle is not None:
+                self.socket.map.idle.pop(mission, None)
+            self.reply = Message(0, True, "StartMapMissionReply", data=[mission])
+
+    def wait_for_message(self, name, since):
+        reply, self.reply = getattr(self, "reply", None), None
+        return reply
+
+    def back_to(self, screen):
+        self.screen_now = "map"
+        return True
+
+    def go(self, screen):
+        self.screen_now = "map"
+
+
+def patch_vision(monkeypatch, game, candidates):
+    from datetime import timedelta
+
+    monkeypatch.setattr(mm.v, "recognise", lambda img: game.screen_now)
+    monkeypatch.setattr(mm.v, "has", lambda img, name: game.squads > 0)
+    monkeypatch.setattr(mm.v, "is_green", lambda img, rect: True)
+    monkeypatch.setattr(mm.v, "read_duration", lambda img, rect: timedelta(minutes=game.missions[game.open][1]))
+    monkeypatch.setattr(mm.v, "find_pin_candidates", lambda img: [mm.v.Pin(x, y) for x, y in candidates])
+
+
+def make_task(monkeypatch, tmp_path):
+    monkeypatch.setattr(mm, "PINS_FILE", tmp_path / "pins.json")
+    return MapMissions({"mission_time_order": "desc"})
+
+
+def test_known_pins_clicked_directly_longest_first(monkeypatch, tmp_path):
+    t = make_task(monkeypatch, tmp_path)
+    mm.save_pins({5: (400, 300), 7: (600, 500), 9: (800, 200)})
+    game = FakeGame({(400, 300): (5, 30), (600, 500): (7, 90), (800, 200): (9, 60)}, idle={5: 1800, 7: 5400})
+    patch_vision(monkeypatch, game, candidates=[(400, 300), (600, 500), (800, 200), (300, 300)])
+    t._start_idle(game, framed=True)
+    assert game.started == [7, 5]                       # 9 is running: not opened at all
+    assert (800, 200) not in game.clicks and (300, 300) not in game.clicks   # nothing left to look for
+
+
+def test_unknown_pins_found_by_looking_and_learned(monkeypatch, tmp_path):
+    t = make_task(monkeypatch, tmp_path)
+    game = FakeGame({(400, 300): (5, 30), (600, 500): (7, 90)}, idle={5: 1800, 7: 5400})
+    patch_vision(monkeypatch, game, candidates=[(400, 300), (600, 500), (250, 250)])
+    t._start_idle(game, framed=True)
+    assert game.started == [7, 5]
+    assert mm.load_pins() == {5: (400, 300), 7: (600, 500)}
+
+
+def test_stops_when_squads_run_out(monkeypatch, tmp_path):
+    t = make_task(monkeypatch, tmp_path)
+    game = FakeGame({(400, 300): (5, 30), (600, 500): (7, 90)}, idle=None, squads=1)
+    patch_vision(monkeypatch, game, candidates=[(400, 300), (600, 500)])
+    t._start_idle(game, framed=True)
+    assert game.started == [7]
+
+
+def test_preview_left_open_is_closed_before_looking(monkeypatch, tmp_path):
+    t = make_task(monkeypatch, tmp_path)
+    game = FakeGame({(600, 500): (7, 90)}, squads=1)
+    game.screen_now = "mission_preview"
+    patch_vision(monkeypatch, game, candidates=[(600, 500)])
+    t._start_idle(game, framed=False)
+    assert game.started == [7]

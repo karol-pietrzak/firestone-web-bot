@@ -1,4 +1,5 @@
 from firebot_web.net.socket import redact
+from firebot_web.net.protocol import parse_incoming, parse_outgoing
 
 
 def test_redact_outgoing_ids_and_logins():
@@ -34,3 +35,18 @@ def test_stage_from_saved_snapshot():
 
     assert stage_in_data(["{\"maxStage\":1141,\"curStage\":1038}"]) == 1038
     assert stage_in_data(None) is None
+
+
+def test_map_state_tracks_waiting_missions():
+    from firebot_web.net.socket import MapState
+
+    state = MapState()
+    assert state.idle is None
+    listing = ('{"Function":"MapMissionsReplies","SubFunction":"LoadMapMissionsReply","Data":["{\\"currentMissions\\":'
+               '[{\\"T\\":20,\\"Q\\":0,\\"D\\":1890},{\\"T\\":44,\\"Q\\":0,\\"D\\":5832}],\\"runningMissions\\":[]}",1]}')
+    state.on_message(parse_incoming(1.0, listing))
+    assert state.idle == {20: 1890, 44: 5832}
+    state.on_message(parse_incoming(2.0, '{"Function":"MapMissionsReplies","SubFunction":"StartMapMissionReply","Data":[44]}'))
+    assert state.idle == {20: 1890}
+    state.on_message(parse_outgoing(3.0, "StartMapMission|==|-|==|-|==|20|-+-|S|-+-|915"))   # only replies count
+    assert state.idle == {20: 1890}
