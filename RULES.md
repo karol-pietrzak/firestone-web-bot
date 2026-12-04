@@ -86,8 +86,27 @@ Terms:
      currencies, so pins are looked for in three views: framed, the map raised 200 px, and lowered
      200 px. Only pins clear of every bar are opened. Pins are kept in framed-map coordinates.
    - If Start gets no reply (not enough squads), close it and move on.
-5. `next_run` = the earliest end time among active missions minus the free window. If none are active, use
+5. `next_run` = the earliest end time among active missions (the server's start time plus duration when
+   its mission list has arrived; otherwise read off the running list) minus the free window. If none are active, use
    the map's own refresh timer.
+
+### Quests (character window)
+Every hour: open the character window (portrait), Quests tab; on Daily, then Weekly, press each green
+Claim (finished quests are listed first), each confirmed by the server. Grey Claims (unfinished) and the
+orange arrows (shortcuts to a quest's screen) are never pressed.
+
+### Battle pass
+Every 3 hours: open the battle pass, Rewards tab, scroll to the first milestone, then step right to the
+last. A milestone is reached when its hexagon on the track is green; each reached reward (golden pass
+above the track, free below) without a green tick is pressed, confirmed by the server. Challenges count
+by themselves.
+
+### Event prizes
+Every 2 hours:
+1. Mailbox (leaderboard event prizes and other rewards arrive as mail): opened only when the server's
+   mail list has unclaimed rewards (or no list has arrived yet); press the green claim of each mail.
+2. Events window: each active event with a red bell is opened; if it has a Challenges tab, press the
+   green claim of each finished challenge.
 
 ### Warfront campaign loot (map)
 Claim the loot. `next_run` = the loot timer.

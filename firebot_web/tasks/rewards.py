@@ -1,0 +1,231 @@
+"""Rewards that wait to be collected (RULES.md §2): quests, the battle pass and event prizes.
+
+Only green buttons are pressed, and every claim is confirmed by the server's reply. Nothing here spends gems:
+the game draws paid buttons orange or with a gem.
+"""
+
+from __future__ import annotations
+
+import time
+from datetime import datetime, timedelta
+
+import numpy as np
+
+from firebot_web.game import Game
+from firebot_web.tasks.base import Task
+from firebot_web.vision import vision as v
+
+
+def _centre(rect: v.Rect) -> tuple[int, int]:
+    return (rect[0] + rect[2]) // 2, (rect[1] + rect[3]) // 2
+
+
+def claim_greens(game: Game, area: v.Rect, reply: str, screen: str, limit: int = 12) -> int:
+    """Press the green button in `area` until none is left, each confirmed by the server's `reply`.
+    Returns how many were claimed. Stops when a click gets no reply or the screen can't be got back."""
+    claimed = 0
+    for _ in range(limit):
+        img = game.shot()
+        if v.recognise(img) != screen and not game.back_to(screen):
+            break
+        buttons = v.find_green_buttons(game.shot(), area)
+        if not buttons:
+            break
+        sent = time.time()
+        game.click(buttons[0], wait=1.0)
+        if game.wait_for_message(reply, since=sent) is None:
+            game.save_shot(f"{screen}-claim-no-reply")
+            break
+        claimed += 1
+    return claimed
+
+
+class Quests(Task):
+    """Daily and weekly quests (character window, Quests tab). A finished quest shows a green Claim; the
+    orange arrow beside an unfinished one is a shortcut to its screen and is never pressed."""
+
+    name = "quests"
+    PORTRAIT = (55, 55)
+    QUESTS_TAB = (997, 24)
+    TABS = [(500, 86), (780, 86)]                # Daily, Weekly
+    CLAIM_COLUMN = (870, 130, 1090, 690)
+    EVERY = timedelta(hours=1)
+
+    def run(self, game: Game) -> datetime:
+        game.home()
+        game.click(self.PORTRAIT, wait=1.5)
+        if v.recognise(game.shot()) != "profile":
+            game.save_shot("quests-no-profile")
+            game.home()
+            return datetime.now() + self.EVERY
+        game.click(self.QUESTS_TAB, wait=1.5)
+        total = 0
+        for tab in self.TABS:
+            game.click(tab, wait=1.5)
+            total += claim_greens(game, self.CLAIM_COLUMN, "QuestClaimReply", "profile")
+        if total:
+            print(f"[quests] claimed {total}")
+        game.home()
+        return datetime.now() + self.EVERY
+
+
+def battle_pass_claimables(img: np.ndarray) -> list[tuple[int, int]]:
+    """Click points of battle pass rewards that are reached but not claimed yet.
+
+    Milestones are green hexagons on the track (grey until reached); each one's rewards stand above it
+    (golden pass) and below it (free). A claimed reward carries a green tick at its top right; an empty
+    slot is plain background. Columns under the "Golden pass / Free" labels on the left are left out.
+    """
+    import cv2
+
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    h, s, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    green = ((h >= 35) & (h <= 85) & (s > 120) & (val > 120)).astype(np.uint8)
+    # The track is a thin line; the hexagons are tall: a vertical opening keeps the hexagons only.
+    band = cv2.morphologyEx(green[420:495].copy(), cv2.MORPH_OPEN, np.ones((30, 1), np.uint8))
+    n, _, stats, centres = cv2.connectedComponentsWithStats(band)
+    xs = sorted(int(centres[i][0]) for i in range(1, n) if stats[i][4] > 300)
+    columns: list[list[int]] = []
+    for x in xs:                                  # a hexagon's digit splits it in two halves
+        if columns and x - columns[-1][-1] < 50:
+            columns[-1].append(x)
+        else:
+            columns.append([x])
+    gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
+    out = []
+    for col in columns:
+        x = sum(col) // len(col)
+        if x < 260 or x > 1200:
+            continue
+        for tick_rows, card_y in (((185, 300), 275), ((505, 580), 578)):
+            tick = float(green[tick_rows[0]:tick_rows[1], x + 15:x + 85].mean())
+            card = float(gray[card_y - 35:card_y + 35, x - 35:x + 35].std())
+            if card > 10 and tick < 0.03:
+                out.append((x, card_y))
+    return out
+
+
+class BattlePass(Task):
+    """Battle pass rewards (Rewards tab): scrolled from the first milestone to the last, every reached reward
+    without a tick is claimed. Challenges count by themselves."""
+
+    name = "battle_pass"
+    ICON = (1238, 560)
+    REWARDS_TAB = (728, 33)
+    SCROLL_Y = 660                 # under the free rewards: a drag here never presses one
+    MAX_SCROLLS = 12
+    EVERY = timedelta(hours=3)
+
+    def run(self, game: Game) -> datetime:
+        from firebot_web.tasks.more import same_view
+
+        game.home()
+        game.click(self.ICON, wait=2.0)
+        game.click(self.REWARDS_TAB, wait=1.5)
+        if v.recognise(game.shot()) != "battle_pass":
+            game.save_shot("battle-pass-not-open")
+            game.home()
+            return datetime.now() + self.EVERY
+        area = (230, 140, 1250, 690)
+        y = self.SCROLL_Y
+        for _ in range(self.MAX_SCROLLS):          # to the first milestone
+            before = game.shot()
+            game.drag((300, y), (1100, y), wait=1.0)
+            if same_view(before, game.shot(), area):
+                break
+        claimed = 0
+        for _ in range(self.MAX_SCROLLS):
+            for point in battle_pass_claimables(game.shot()):
+                sent = time.time()
+                game.click(point, wait=1.5)
+                if game.wait_for_message("ClaimPathOfGloryRewardReply", since=sent) is not None:
+                    claimed += 1
+                if not game.back_to("battle_pass"):
+                    game.home()
+                    return datetime.now() + self.EVERY
+            before = game.shot()
+            game.drag((1000, y), (440, y), wait=1.0)
+            if same_view(before, game.shot(), area):
+                break
+        if claimed:
+            print(f"[battle_pass] claimed {claimed}")
+        game.home()
+        return datetime.now() + self.EVERY
+
+
+def bells(img: np.ndarray, points: list[tuple[int, int]], half: int = 14) -> list[bool]:
+    """Whether a red notification bell shows around each point."""
+    import cv2
+
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    out = []
+    for x, y in points:
+        patch = hsv[max(0, y - half):y + half, max(0, x - half):x + half]
+        red = ((patch[..., 0] <= 8) | (patch[..., 0] >= 172)) & (patch[..., 1] > 150) & (patch[..., 2] > 150)
+        out.append(bool(patch.size) and float(red.mean()) > 0.25)
+    return out
+
+
+class EventPrizes(Task):
+    """Event prizes: the mailbox (leaderboard prizes and other rewards arrive as mail) and the daily
+    challenges of events that have them (Events window, an event with a bell, its Challenges tab)."""
+
+    name = "event_prizes"
+    MAIL_ICON = (40, 410)
+    MAIL_FIRST = (205, 130)
+    MAIL_BODY = (385, 80, 1245, 690)
+    EVENTS_ICON = (1238, 465)
+    BANNERS = [(640, 240), (640, 363), (640, 486)]   # active events, top to bottom
+    BANNER_BELL = (978, -42)                         # bell offset from a banner's centre: top right
+    CHALLENGES_TAB = (762, 30)
+    CHALLENGE_REWARDS = (900, 160, 1150, 660)
+    EVERY = timedelta(hours=2)
+
+    def run(self, game: Game) -> datetime:
+        mail = getattr(game.socket, "mail", None)
+        if mail is None or mail.unclaimed is None or mail.unclaimed:
+            self._mail(game)
+        self._events(game)
+        game.home()
+        return datetime.now() + self.EVERY
+
+    def _mail(self, game: Game) -> None:
+        game.home()
+        game.click(self.MAIL_ICON, wait=2.0)
+        if v.recognise(game.shot()) != "mailbox":
+            game.save_shot("mailbox-not-open")
+            return
+        for _ in range(10):
+            game.click(self.MAIL_FIRST, wait=1.2)      # the first mail; its rewards show on the right
+            if not claim_greens(game, self.MAIL_BODY, "ClaimSystemMailReply", "mailbox", limit=1):
+                break
+        game.home()
+
+    def _events(self, game: Game) -> None:
+        game.home()
+        game.click(self.EVENTS_ICON, wait=1.5)
+        img = game.shot()
+        if v.recognise(img) != "events":
+            game.save_shot("events-not-open")
+            return
+        marks = bells(img, [(x + self.BANNER_BELL[0] - 640, y + self.BANNER_BELL[1]) for x, y in self.BANNERS])
+        for banner, marked in zip(self.BANNERS, marks):
+            if not marked:
+                continue
+            game.click(banner, wait=2.0)
+            if v.has(game.shot(), "event_challenges_tab", threshold=0.8):
+                game.click(self.CHALLENGES_TAB, wait=1.5)
+                img = game.shot()
+                for _ in range(4):
+                    buttons = v.find_green_buttons(img, self.CHALLENGE_REWARDS)
+                    if not buttons:
+                        break
+                    sent = time.time()
+                    game.click(buttons[0], wait=1.5)
+                    if game.wait_for_message("ClaimMiniEventChallengeRewardsReply", since=sent) is None:
+                        break
+                    img = game.shot()
+            game.home()
+            game.click(self.EVENTS_ICON, wait=1.5)
+            if v.recognise(game.shot()) != "events":
+                return
