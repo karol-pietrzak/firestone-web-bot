@@ -392,6 +392,10 @@ class MapMissions(Task):
         return mission
 
     def _next_run(self, game: Game) -> datetime:
+        ends = getattr(getattr(game.socket, "map", None), "ends", None)
+        if ends:
+            # The server's own end times: no timer to misread.
+            return datetime.fromtimestamp(min(ends.values()))
         remaining = [r for _, r in read_panel(game) if r is not None]
         img = game.shot()
         if remaining:

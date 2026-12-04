@@ -50,3 +50,24 @@ def test_map_state_tracks_waiting_missions():
     assert state.idle == {20: 1890}
     state.on_message(parse_outgoing(3.0, "StartMapMission|==|-|==|-|==|20|-+-|S|-+-|915"))   # only replies count
     assert state.idle == {20: 1890}
+
+
+def test_redact_email():
+    msg = '{"Data":["{\\"ss\\":1,\\"email\\":\\"someone.x90@example.com\\"}"],"Function":"SettingsReplies"}'
+    assert "example.com" not in redact(True, msg) and "<email removed>" in redact(True, msg)
+
+
+def test_map_state_end_times():
+    from firebot_web.net.socket import MapState
+
+    state = MapState()
+    listing = ('{"Function":"MapMissionsReplies","SubFunction":"LoadMapMissionsReply","Data":["{\\"currentMissions\\":'
+               '[{\\"T\\":20,\\"D\\":1800}],\\"runningMissions\\":[{\\"T\\":32,\\"D\\":600,\\"TS\\":1000}]}",1]}')
+    state.on_message(parse_incoming(5.0, listing))
+    assert state.ends == {32: 1600.0}
+    state.on_message(parse_incoming(2000.0, '{"Function":"MapMissionsReplies","SubFunction":"StartMapMissionReply","Data":[20]}'))
+    assert state.ends == {32: 1600.0, 20: 3800.0} and state.idle == {}
+    state.on_message(parse_incoming(2001.0, '{"Function":"MapMissionsReplies","SubFunction":"CompleteMapMissionReply","Data":[32,"{}"]}'))
+    assert state.ends == {20: 3800.0}
+    state.on_message(parse_incoming(2002.0, '{"Function":"MapMissionsReplies","SubFunction":"StartMapMissionReply","Data":[99]}'))
+    assert state.ends is None            # unknown duration: back to the screen

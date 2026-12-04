@@ -80,6 +80,12 @@ SECTIONS: list[Section] = [
               options=[(0, "Dragon blood"), (1, "Strange dust"), (2, "Exotic coin")]),
     ], help="Needs level 120. Only starts an experiment you can afford."),
     Section("tasks.oracle_rituals", "Oracle rituals", [_enabled(True)], help="Needs level 200."),
+    Section("tasks.quests", "Quests", [_enabled(True)],
+            help="Claims finished daily and weekly quests, every hour."),
+    Section("tasks.battle_pass", "Battle pass", [_enabled(True)],
+            help="Claims every reached battle pass reward (golden and free), every 3 hours."),
+    Section("tasks.event_prizes", "Event prizes", [_enabled(True)],
+            help="Claims rewards waiting in the mailbox (leaderboard prizes) and finished event challenges."),
     Section("tasks.temple", "Temple: new run (prestige)", [
         _enabled(False),
         Field("min_gain_percent", "Only when gold gain is at least (%)", "float", 100, min=1, max=1e9,

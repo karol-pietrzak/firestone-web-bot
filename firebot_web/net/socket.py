@@ -36,9 +36,13 @@ SECRET_COMMANDS = {"AuthenticateUser"}
 SECRET_REPLIES = ("SetUserAuthenticated", "SetAuthQueueNumber")
 
 
+EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}")
+
+
 def redact(incoming: bool, text: str) -> str:
-    """What may be written to the log: outgoing commands without the session and user ids, and no login
-    messages at all (they carry tokens)."""
+    """What may be written to the log: outgoing commands without the session and user ids, no login
+    messages at all (they carry tokens), and no email addresses (the newsletter state carries one)."""
+    text = EMAIL.sub("<email removed>", text)
     if incoming:
         return "<login message removed>" if any(name in text[:200] for name in SECRET_REPLIES) else text
     body, sep, tail = text.partition(ARG_SEP_TAIL)
@@ -105,21 +109,69 @@ def stage_in_data(data) -> int | None:
 
 
 class MapState:
-    """The missions waiting on the map, as the server last listed them: {mission id: duration in seconds}.
-    None until a list arrives (the game asks for one when it starts and when the missions refresh)."""
+    """Map missions as the server last listed them. `idle`: missions waiting, {mission id: duration s};
+    `ends`: running missions, {mission id: end time (unix)}. Both None until a list arrives (the game asks
+    for one when it starts and when the missions refresh)."""
 
     def __init__(self):
         self.idle: dict[int, int] | None = None
+        self.ends: dict[int, float] | None = None
 
     def on_message(self, msg: Message) -> None:
         if not msg.incoming:
             return
-        if msg.name == "LoadMapMissionsReply" and msg.data and isinstance(msg.data[0], dict):
-            self.idle = {int(m["T"]): int(m.get("D", 0)) for m in msg.data[0].get("currentMissions", [])
+        if msg.name in ("LoadMapMissionsReply", "DoMapMissionsRefreshReply") and msg.data \
+                and isinstance(msg.data[0], dict):
+            data = msg.data[0]
+            self.idle = {int(m["T"]): int(m.get("D", 0)) for m in data.get("currentMissions", [])
                          if isinstance(m, dict) and "T" in m}
-        elif msg.name == "StartMapMissionReply" and self.idle is not None and msg.data:
+            if "runningMissions" in data or self.ends is None:
+                self.ends = {int(m["T"]): float(m.get("TS", 0)) + float(m.get("D", 0))
+                             for m in data.get("runningMissions", []) if isinstance(m, dict) and "T" in m}
+            return
+        mission = _first_int(msg.data)
+        if mission is None:
+            return
+        if msg.name == "StartMapMissionReply":
+            duration = self.idle.pop(mission, None) if self.idle is not None else None
+            if self.ends is not None:
+                if duration is None:
+                    self.ends = None      # an end we can't know: fall back to reading the screen
+                else:
+                    self.ends[mission] = msg.t + duration
+        elif msg.name in ("CompleteMapMissionReply", "DoMapMissionSpeedUpReply") and self.ends is not None:
+            self.ends.pop(mission, None)
+
+
+def _first_int(data) -> int | None:
+    try:
+        return int(data[0])
+    except (IndexError, TypeError, ValueError):
+        return None
+
+
+class MailState:
+    """Ids of system mails whose rewards are not claimed yet, as the server last listed them. None until a
+    list arrives."""
+
+    def __init__(self):
+        self.unclaimed: set[int] | None = None
+
+    def on_message(self, msg: Message, raw: dict | None = None) -> None:
+        if not msg.incoming:
+            return
+        if msg.name == "GetSystemMailsReply" and raw is not None:
+            mails = []
+            for item in raw.get("ListedData") or []:
+                try:
+                    mails.append(json.loads(item) if isinstance(item, str) else item)
+                except ValueError:
+                    continue
+            self.unclaimed = {int(m["id"]) for m in mails
+                              if isinstance(m, dict) and not m.get("claimed") and m.get("rewards")}
+        elif msg.name == "ClaimSystemMailReply" and self.unclaimed is not None and msg.data:
             try:
-                self.idle.pop(int(msg.data[0]), None)
+                self.unclaimed.discard(int(msg.data[0]))
             except (TypeError, ValueError):
                 pass
 
@@ -136,6 +188,7 @@ class GameSocket:
         self.stage_since = time.time()            # when the stage last changed (or the bot started)
         self.last_empowerment: float | None = None   # start of the current run, see last_empowerment
         self.map = MapState()
+        self.mail = MailState()
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -175,6 +228,13 @@ class GameSocket:
             self.last_player_action = now
         self.recent.append(msg)
         self.map.on_message(msg)
+        if msg.name == "GetSystemMailsReply":
+            try:
+                self.mail.on_message(msg, json.loads(text))
+            except ValueError:
+                pass
+        else:
+            self.mail.on_message(msg)
         for handler in self._handlers:
             try:
                 handler(msg)

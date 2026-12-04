@@ -20,6 +20,9 @@ behind your other windows (or with the screen off), and has a settings page in y
 | Guardian training | Trains the chosen guardian with the free Train button |
 | Guild expeditions | Claims and starts expeditions |
 | Free pickaxes | Claims them once at least N have built up |
+| Quests | Claims finished daily and weekly quests |
+| Battle pass | Claims every reached battle pass reward, golden and free |
+| Event prizes | Claims rewards waiting in the mailbox (leaderboard prizes) and finished event challenges |
 | Firestone research | Claims finished research and keeps both slots busy: scrolls each tree, moves on to the next tree when one has nothing left |
 | Alchemist | Starts experiments with the resources you choose, only when you can afford them |
 | Oracle rituals | Claims and starts rituals |

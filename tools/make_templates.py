@@ -37,6 +37,11 @@ TEMPLATES = [
     ("screen_store", "market.png", (525, 110, 755, 156)),         # "Daily deals"
     ("screen_temple", "temple.png", (765, 98, 1065, 134)),       # "Temple of eternals" title
     ("screen_guild_market", "supplies.png", (30, 302, 125, 340)), # "Market" tab label (guild shop only)
+    ("screen_profile", "profile.png", (740, 8, 900, 45)),         # "Statistics" tab (character window)
+    ("screen_battle_pass", "battle_pass_rewards.png", (35, 185, 180, 215)),  # "Golden pass" (Rewards tab)
+    ("screen_mailbox", "mailbox_empty.png", (560, 15, 720, 55)),  # "Mailbox" title
+    ("screen_events", "events.png", (575, 58, 705, 102)),         # "Events" title (list of events)
+    ("event_challenges_tab", "event_packs.png", (660, 12, 865, 48)),   # an event's "Challenges" tab
     # Library: a research slot is free ("Select a firestone research").
     ("research_select", "research_claimed.png", (82, 640, 388, 672)),
     # Main screen: the hero upgrade button is in "Next milestone" mode.

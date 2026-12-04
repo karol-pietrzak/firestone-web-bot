@@ -1,0 +1,59 @@
+"""Quests, battle pass and event prizes: what is seen as claimable on real screens."""
+
+import json
+from pathlib import Path
+
+import cv2
+import pytest
+
+from firebot_web.net.protocol import parse_incoming
+from firebot_web.net.socket import MailState
+from firebot_web.tasks.rewards import EventPrizes, Quests, battle_pass_claimables, bells
+from firebot_web.vision import vision as v
+
+F = Path(__file__).parent / "fixtures"
+
+
+def img(name):
+    return cv2.imread(str(F / f"{name}.png"))
+
+
+@pytest.mark.parametrize("shot,screen", [
+    ("profile", "profile"), ("quests_daily", "profile"), ("quests_weekly", "profile"),
+    ("battle_pass_rewards", "battle_pass"), ("battle_pass_challenges", None), ("mailbox_empty", "mailbox"),
+    ("events", "events"), ("main_bells", "main"),
+])
+def test_reward_screens(shot, screen):
+    assert v.recognise(img(shot)) == screen
+
+
+def test_quest_claims_only_green():
+    assert v.find_green_buttons(img("quests_daily"), Quests.CLAIM_COLUMN) == [(980, 194)]
+    assert v.find_green_buttons(img("quests_daily_claimed"), Quests.CLAIM_COLUMN) == []   # grey, arrow, Claimed
+    assert v.find_green_buttons(img("quests_weekly"), Quests.CLAIM_COLUMN) == []
+
+
+def test_battle_pass_claimables():
+    assert battle_pass_claimables(img("battle_pass_rewards")) == []          # all ticked, empty slots
+    assert battle_pass_claimables(img("battle_pass_unclaimed")) == [(1132, 275)]
+
+
+def test_event_bells_and_challenges():
+    banners = [(x + EventPrizes.BANNER_BELL[0] - 640, y + EventPrizes.BANNER_BELL[1]) for x, y in EventPrizes.BANNERS]
+    assert bells(img("events"), banners) == [True, False, False]
+    assert v.has(img("event_packs"), "event_challenges_tab", threshold=0.8)
+    assert not v.has(img("event_leaderboard"), "event_challenges_tab", threshold=0.8)
+    assert v.find_green_buttons(img("event_challenges"), EventPrizes.CHALLENGE_REWARDS) == []   # all claimed
+
+
+def test_mail_state():
+    state = MailState()
+    mail = {"id": 7, "claimed": 0, "rewards": [{"itemType": "CUR019", "quantity": 3}]}
+    old = {"id": 6, "claimed": 1, "rewards": [{"itemType": "CUR019", "quantity": 3}]}
+    raw = {"ListedData": [json.dumps(mail), json.dumps(old)], "Function": "SystemMailReplies",
+           "SubFunction": "GetSystemMailsReply"}
+    state.on_message(parse_incoming(1.0, json.dumps(raw)), raw)
+    assert state.unclaimed == {7}
+    state.on_message(parse_incoming(2.0, '{"Function":"SystemMailReplies","SubFunction":"ClaimSystemMailReply",'
+                                         '"Data":["7"]}'))
+    assert state.unclaimed == set()
