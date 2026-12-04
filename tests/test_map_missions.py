@@ -20,6 +20,10 @@ class FakeGame:
         self.squads = squads
         self.clicks = []
         self.started = []
+        self.shift = 0                    # how far the map is dragged down from its framed place
+
+    def drag(self, start, end, wait=None):
+        self.shift += end[1] - start[1]
 
     def shot(self):
         return np.zeros((720, 1280, 3), np.uint8)
@@ -27,8 +31,9 @@ class FakeGame:
     def click(self, point, wait=None):
         self.clicks.append(point)
         if self.screen_now == "map":
-            if point in self.missions:
-                self.screen_now, self.open = "mission_preview", point
+            at = (point[0], point[1] - self.shift)
+            if at in self.missions:
+                self.screen_now, self.open = "mission_preview", at
         elif point == (727, 600) and self.squads:
             mission = self.missions[self.open][0]
             self.started.append(mission)
@@ -56,7 +61,10 @@ def patch_vision(monkeypatch, game, candidates):
     monkeypatch.setattr(mm.v, "has", lambda img, name: game.squads > 0)
     monkeypatch.setattr(mm.v, "is_green", lambda img, rect: True)
     monkeypatch.setattr(mm.v, "read_duration", lambda img, rect: timedelta(minutes=game.missions[game.open][1]))
-    monkeypatch.setattr(mm.v, "find_pin_candidates", lambda img: [mm.v.Pin(x, y) for x, y in candidates])
+    # Candidates are framed-map points; on screen they move with the view.
+    monkeypatch.setattr(mm.v, "find_pin_candidates",
+                        lambda img: [mm.v.Pin(x, y + game.shift) for x, y in candidates])
+    monkeypatch.setattr(mm, "view_shift", lambda home, img: game.shift)
 
 
 def make_task(monkeypatch, tmp_path):
@@ -98,3 +106,18 @@ def test_preview_left_open_is_closed_before_looking(monkeypatch, tmp_path):
     patch_vision(monkeypatch, game, candidates=[(600, 500)])
     t._start_idle(game, framed=False)
     assert game.started == [7]
+
+
+def test_pins_under_the_bottom_banner_found_in_the_raised_view(monkeypatch, tmp_path):
+    t = make_task(monkeypatch, tmp_path)
+    game = FakeGame({(400, 300): (5, 30), (770, 680): (8, 120)}, idle={5: 1800, 8: 7200})
+    patch_vision(monkeypatch, game, candidates=[(400, 300), (770, 680)])
+    t._start_idle(game, framed=True)
+    assert game.started == [5, 8]                       # 8 only shows once the map is raised
+    assert (770, 680) not in game.clicks and (770, 480) in game.clicks
+    assert mm.load_pins() == {5: (400, 300), 8: (770, 680)}   # kept in framed-map coordinates
+
+    game2 = FakeGame({(400, 300): (5, 30), (770, 680): (8, 120)}, idle={8: 7200})
+    patch_vision(monkeypatch, game2, candidates=[])
+    t._start_idle(game2, framed=True)                   # known now: raised and clicked straight away
+    assert game2.started == [8] and game2.clicks[0] == (770, 480)

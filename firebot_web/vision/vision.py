@@ -65,12 +65,19 @@ def match(img: np.ndarray, name: str, region: Rect | None = None) -> tuple[float
         img, ox, oy = img[y1:y2, x1:x2], x1, y1
     if img.shape[0] < t.shape[0] or img.shape[1] < t.shape[1]:
         return 0.0, (0, 0)
-    _, score, _, loc = cv2.minMaxLoc(cv2.matchTemplate(img, t, cv2.TM_CCOEFF_NORMED))
+    result = cv2.matchTemplate(img, t, cv2.TM_CCOEFF_NORMED)
     # The normalised score ignores overall brightness, so a screen dimmed behind a popup would still
-    # "match". Reject matches much darker (or brighter) than the reference image.
-    patch = img[loc[1]:loc[1] + t.shape[0], loc[0]:loc[0] + t.shape[1]]
-    ratio = (float(patch.mean()) + 1) / (float(t.mean()) + 1)
-    if not 0.75 <= ratio <= 1.33:
+    # "match". Reject matches much darker (or brighter) than the reference image, and look at the next
+    # best place instead: a popup's own X sits in front of the dimmed X of the screen behind it.
+    for _ in range(4):
+        _, score, _, loc = cv2.minMaxLoc(result)
+        patch = img[loc[1]:loc[1] + t.shape[0], loc[0]:loc[0] + t.shape[1]]
+        ratio = (float(patch.mean()) + 1) / (float(t.mean()) + 1)
+        if 0.75 <= ratio <= 1.33:
+            break
+        x, y = loc
+        result[max(0, y - t.shape[0] // 2):y + t.shape[0] // 2 + 1,
+               max(0, x - t.shape[1] // 2):x + t.shape[1] // 2 + 1] = -1.0
         score = 0.0
     return float(score), (ox + loc[0] + t.shape[1] // 2, oy + loc[1] + t.shape[0] // 2)
 
@@ -240,6 +247,7 @@ MAP_UI: list[Rect] = [
     (1200, 565, 1270, 630),  # chat
     (0, 665, 290, 720),      # "New missions in"
     (845, 660, 1280, 720),   # zoom slider, Rank List
+    (285, 662, 845, 720),    # "Your squads are idling!" banner
 ]
 
 

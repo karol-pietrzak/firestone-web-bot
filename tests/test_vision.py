@@ -394,3 +394,40 @@ def test_drag_starts_on_open_sea(shot):
         x, y = drag_point(image, move)
         assert _ocean(image)[y - 25:y + 25, x - 25:x + 25].mean() > 0.95
         assert all(abs(p.x - x) > 40 or abs(p.y - y) > 40 for p in v.find_pin_candidates(image))
+
+
+def test_research_trees():
+    from firebot_web.tasks.more import FirestoneResearch as R, available_talents, has_arrow, same_view
+
+    busy, tree1 = img("research_tree2_busy"), img("research_tree1_max")
+    assert has_arrow(busy, R.ARROWS["left"]) and has_arrow(busy, R.ARROWS["right"])
+    assert not has_arrow(tree1, R.ARROWS["left"]) and has_arrow(tree1, R.ARROWS["right"])
+    assert available_talents(tree1, R.TREE_AREA) == []                         # all maxed
+    assert len(available_talents(busy, R.TREE_AREA)) == 4                      # running (gold) ones left out
+    assert available_talents(img("research_tree2_scrolled"), R.TREE_AREA) == []   # all locked
+    assert same_view(busy, busy, R.TREE_AREA) and not same_view(busy, img("research_tree2_scrolled"), R.TREE_AREA)
+
+
+def test_popup_close_found_in_front_of_dimmed_screen():
+    # "You need to complete tree II first": the dimmed big X behind it must not hide the popup's X.
+    assert v.find_close_button(img("research_tree_locked")) == (934, 232)
+
+
+def test_map_offset_from_reference():
+    from firebot_web.tasks.map_missions import map_offset, view_shift
+
+    def near(got, want):
+        return got is not None and abs(got[0] - want[0]) <= 3 and abs(got[1] - want[1]) <= 3
+
+    assert near(map_offset(img("map")), (0, 0))
+    assert near(map_offset(img("map_pushed_up")), (413, -454))     # label far off its place
+    lowered = map_offset(img("map_lowered_far"))                   # label off-screen, below
+    assert lowered is not None and lowered[1] > 400
+    assert view_shift(img("map_framed"), img("map_raised")) in range(-202, -197)
+    assert view_shift(img("map_framed"), img("map_zoomed_in")) is None
+
+
+def test_pins_under_bars_are_not_clear():
+    from firebot_web.tasks.map_missions import is_clear
+
+    assert is_clear((770, 480)) and not is_clear((770, 680)) and not is_clear((600, 40)) and not is_clear((180, 400))
