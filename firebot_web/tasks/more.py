@@ -8,6 +8,7 @@ show gems), and save a screenshot under logs/shots/ when something unexpected is
 
 from __future__ import annotations
 
+import time
 from datetime import datetime, timedelta
 
 from firebot_web.game import Game
@@ -175,12 +176,15 @@ class Alchemist(Task):
 
 
 class FirestoneResearch(Task):
-    """Claims finished research, then fills free slots with talents from the visible tree.
+    """Claims finished research, then fills both slots with talents.
 
-    Talents are taken top to bottom, left to right (the order RULES.md numbers them in); maxed, running and
-    locked talents are drawn in other colours, so none of them is picked. The library may open on the
-    Meteorite tab; `Game.go` switches it to Firestone. A talent starts only through
-    the preview's green "Research" button, never the gem "Complete instantly" one.
+    A tree is wider than the screen: it is scrolled from its left end to its right end, and the first
+    talent that can be researched is taken (left to right, top to bottom). Maxed, running and locked
+    talents (a talent stays locked until the one before it reaches a level) are drawn in other colours,
+    so none of them is picked. When the tree shown has nothing to research, the other trees are tried
+    from Tree I up; a tree not unlocked yet answers with a popup, which ends the search. The library may
+    open on the Meteorite tab; `Game.go` switches it to Firestone. A talent starts only through the
+    preview's green "Research" button, never the gem "Complete instantly" one.
     """
 
     name = "firestone_research"
@@ -188,6 +192,11 @@ class FirestoneResearch(Task):
     SLOT_TIMERS = [(160, 662, 300, 688), (622, 662, 762, 688)]
     TREE_AREA = (100, 120, 1140, 590)
     PREVIEW_RESEARCH = (420, 492, 632, 562)
+    ARROWS = {"left": (505, 25, 560, 80), "right": (720, 25, 775, 80)}   # Tree I / II / III switch
+    SCROLL_Y = 585            # below the talents, above the slots: a drag here never presses a talent
+    SCROLL_STEP = 600
+    MAX_SCROLLS = 6
+    MAX_TREES = 6
 
     def run(self, game: Game) -> datetime:
         game.go("library")
@@ -201,22 +210,85 @@ class FirestoneResearch(Task):
         return after_timer(soonest, self.settings)
 
     def _fill_slots(self, game: Game) -> None:
+        for _ in range(len(self.SLOT_TIMERS)):
+            if not v.has(game.shot(), "research_select"):
+                return
+            if not self._start_any(game):
+                game.save_shot("research-nothing-to-pick")
+                return
+
+    def _start_any(self, game: Game) -> bool:
+        if self._start_in_tree(game):
+            return True
+        for _ in range(self.MAX_TREES):                   # back to Tree I
+            if not has_arrow(game.shot(), self.ARROWS["left"]):
+                break
+            game.click(arrow_point(self.ARROWS["left"]), wait=1.2)
+        for _ in range(self.MAX_TREES):
+            if self._start_in_tree(game):
+                return True
+            if not has_arrow(game.shot(), self.ARROWS["right"]):
+                return False
+            game.click(arrow_point(self.ARROWS["right"]), wait=1.2)
+            if v.recognise(game.shot()) != "library":     # "You need to complete tree ... first"
+                game.back_to("library")
+                return False
+        return False
+
+    def _start_in_tree(self, game: Game) -> bool:
+        y = self.SCROLL_Y
+        for _ in range(self.MAX_SCROLLS):                 # to the tree's left end
+            before = game.shot()
+            game.drag((300, y), (300 + self.SCROLL_STEP, y), wait=1.0)
+            if same_view(before, game.shot(), self.TREE_AREA):
+                break
         tried: set[tuple[int, int]] = set()
-        for _ in range(4):
+        for _ in range(self.MAX_SCROLLS + 1):
             img = game.shot()
-            if not v.has(img, "research_select"):
-                return
-            candidates = [n for n in available_talents(img, self.TREE_AREA) if n not in tried]
-            if not candidates:
-                game.save_shot("research-nothing-to-pick", img)
-                return
-            node = candidates[0]
-            tried.add(node)
-            game.click(node, wait=1.5)
-            if v.is_green(game.shot(), self.PREVIEW_RESEARCH):
-                x1, y1, x2, y2 = self.PREVIEW_RESEARCH
-                game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=1.5)
-            game.back_to("library")
+            for node in available_talents(img, self.TREE_AREA):
+                if node in tried:
+                    continue
+                tried.add(node)
+                if self._research(game, node):
+                    return True
+            game.drag((300 + self.SCROLL_STEP, y), (300, y), wait=1.0)
+            if same_view(img, game.shot(), self.TREE_AREA):
+                return False                              # right end reached
+            tried.clear()
+        return False
+
+    def _research(self, game: Game, node: tuple[int, int]) -> bool:
+        game.click(node, wait=1.5)
+        started = False
+        if v.is_green(game.shot(), self.PREVIEW_RESEARCH):
+            x1, y1, x2, y2 = self.PREVIEW_RESEARCH
+            sent = time.time()
+            game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=1.0)
+            started = game.wait_for_message("StartFirestoneResearchReply", since=sent) is not None
+        game.back_to("library")
+        return started
+
+
+def has_arrow(img, rect: v.Rect) -> bool:
+    import cv2
+
+    x1, y1, x2, y2 = rect
+    hsv = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)
+    yellow = (hsv[..., 0] >= 15) & (hsv[..., 0] <= 35) & (hsv[..., 1] > 120) & (hsv[..., 2] > 180)
+    return float(yellow.mean()) > 0.05
+
+
+def arrow_point(rect: v.Rect) -> tuple[int, int]:
+    return (rect[0] + rect[2]) // 2, (rect[1] + rect[3]) // 2
+
+
+def same_view(a, b, rect: v.Rect) -> bool:
+    """Whether a drag left the tree where it was (its end reached). Twinkling stars change a few pixels."""
+    import numpy as np
+
+    x1, y1, x2, y2 = rect
+    diff = np.abs(a[y1:y2, x1:x2].astype(np.int16) - b[y1:y2, x1:x2].astype(np.int16)).max(axis=2)
+    return float((diff > 40).mean()) < 0.01
 
 
 def available_talents(img, area: v.Rect) -> list[tuple[int, int]]:

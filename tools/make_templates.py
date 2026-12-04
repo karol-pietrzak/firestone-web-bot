@@ -49,6 +49,7 @@ TEMPLATES = [
     ("map_idle_banner", "map.png", (318, 674, 808, 704)),
     # Map, fully zoomed out: the "World of Alandria" label, to drag the map to one known position.
     ("map_label", "map_framed.png", (170, 512, 308, 590)),
+    ("map_reference", "map_framed.png", (200, 60, 1170, 660)),   # the framed map, to locate a moved one
     # Close buttons, large (full screens) and small (popups).
     ("close_large", "town.png", (1203, 15, 1250, 62)),
     ("close_small", "engineer.png", (995, 137, 1042, 183)),

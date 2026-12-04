@@ -72,7 +72,8 @@ SECTIONS: list[Section] = [
               help="30 waits for the maximum."),
     ], help="Needs level 50."),
     Section("tasks.firestone_research", "Firestone research", [_enabled(True)],
-            help="Claims finished research. Choosing new talents is not automated yet."),
+            help="Claims finished research and keeps both slots busy: scrolls each tree and tries the other "
+                 "trees when the current one has nothing to research."),
     Section("tasks.alchemist", "Alchemist", [
         _enabled(False),
         Field("resources", "Use", "multi", [],

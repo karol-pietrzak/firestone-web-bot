@@ -13,14 +13,14 @@ behind your other windows (or with the screen off), and has a settings page in y
 
 | Task | What happens |
 |---|---|
-| Map missions | Collects finished missions; starts new ones longest-first (or shortest-first) while squads are idle |
+| Map missions | Collects finished missions; starts new ones longest-first (or shortest-first) while squads are idle, remembering where each mission's pin is and looking under the bars too |
 | Daily rewards | Free mystery box and daily check-in |
 | Engineer tools | Claims the tools when ready |
 | Warfront loot | Claims the campaign loot when ready |
 | Guardian training | Trains the chosen guardian with the free Train button |
 | Guild expeditions | Claims and starts expeditions |
 | Free pickaxes | Claims them once at least N have built up |
-| Firestone research | Claims finished research and starts new talents (top-to-bottom) |
+| Firestone research | Claims finished research and keeps both slots busy: scrolls each tree, moves on to the next tree when one has nothing left |
 | Alchemist | Starts experiments with the resources you choose, only when you can afford them |
 | Oracle rituals | Claims and starts rituals |
 | Temple: new run (prestige) | Empowers the temple when the game's own popup shows at least the gold gain you set and the run has lasted long enough (off by default) |

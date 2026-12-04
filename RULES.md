@@ -71,9 +71,10 @@ Terms:
 1. Open the map.
 2. For each **active** mission: if it is completed, open and collect it. Otherwise open it and, if the free
    speedup is offered, use it and close the rewards popup. Close the preview.
-3. Frame the map: zoom fully out and drag it to its known position. A drag always starts on open sea
-   (pressing a pin opens its preview); a preview left open is closed first, and nothing is looked for
-   while one is open.
+3. Frame the map: zoom fully out and drag it to its known position (the "World of Alandria" label; when
+   it is off-screen, the map is lined up with a reference picture of the framed map). A drag always
+   starts on open sea (pressing a pin opens its preview); a preview left open is closed first, and
+   nothing is looked for while one is open.
 4. Start **idle** missions, ordered by duration (`mission_time_order`: `desc` = longest first, default;
    `asc` = shortest first), while the "squads are idling" banner shows:
    - The server's mission list (from the game's messages) says which missions wait and how long each
@@ -81,6 +82,9 @@ Terms:
      map, learned from each start the server confirms) is opened straight away.
    - Missions not known yet are found by looking: each pin candidate is opened, and only a real mission
      preview with the free Start counts. Pins of missions known to be running are skipped.
+   - Fully zoomed out, the bottom coast hides under the banners and the northern islands under the
+     currencies, so pins are looked for in three views: framed, the map raised 200 px, and lowered
+     200 px. Only pins clear of every bar are opened. Pins are kept in framed-map coordinates.
    - If Start gets no reply (not enough squads), close it and move on.
 5. `next_run` = the earliest end time among active missions minus the free window. If none are active, use
    the map's own refresh timer.
@@ -103,14 +107,16 @@ turns itself off.
    read, `now + 1h`.
 
 ### Firestone research (library)
-Config `research_priority`: ordered list of talent IDs 1–16. IDs count talents on the visible tree screen
-top to bottom, then left to right.
+The library has several trees (Tree I, II, III … switched by the arrows at the top); each is wider than
+the screen and scrolls sideways. A talent is locked (grey) until the one before it in the tree reaches a
+level; maxed talents are light blue, running ones gold, researchable ones deep blue with a level bar.
 1. Claim finished research in every slot; use the free speedup on any slot that offers it.
-2. While a research slot is empty:
-   1. Try each priority ID in order. A talent can be picked only if it is unlocked, not completed and not
-      already running. Open it; start it only if the preview shows it unlocked and not maxed.
-   2. If no priority talent could be started (or the list is empty), pick the first talent that can be.
-   3. If nothing could be started, stop.
+2. While a research slot is empty (both slots are kept busy):
+   1. Scroll the tree shown to its left end, then step right to its end; take the first researchable
+      talent (left to right, top to bottom) whose preview offers the free green Research.
+   2. If the tree has none, go back to Tree I and try each tree in turn. A tree not unlocked yet answers
+      "You need to complete tree … first": close it and stop.
+   3. If nothing could be started (everything locked, maxed or running), stop.
 3. `next_run` = the earliest slot end time minus the free window.
 
 ### Guardian training (magic quarters)
