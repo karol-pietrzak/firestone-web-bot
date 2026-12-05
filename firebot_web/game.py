@@ -61,6 +61,7 @@ class Game:
         self.session = session
         self.socket = socket
         self.delay = interaction_delay
+        self._reloading = False
 
     # --- primitives ------------------------------------------------------------------------------
 
@@ -120,12 +121,16 @@ class Game:
 
     # --- navigation ------------------------------------------------------------------------------
 
-    def home(self, attempts: int = 10) -> None:
+    def home(self, attempts: int = 10, quiet: bool = False) -> None:
         """Close windows until the main battle screen shows. Raises if it can't get there."""
         for _ in range(attempts):
             img = self.shot()
             if v.recognise(img) == "main":
                 return
+            if not self._reloading and v.has(img, "restart_needed"):
+                print("[game] the game asks for a restart: reloading the page")
+                self.reload_game()
+                continue
             x = v.find_close_button(img)
             if x:
                 self.click(x)
@@ -138,7 +143,7 @@ class Game:
                 continue
             self.session.page.keyboard.press("Escape")
             self.sleep(self.delay)
-        path = self.save_shot("lost")
+        path = "not kept" if quiet else self.save_shot("lost")
         raise NavigationError(f"Could not get back to the main screen (screenshot {path}).")
 
     def back_to(self, screen: str, attempts: int = 5) -> bool:
@@ -200,6 +205,13 @@ class Game:
     def reload_game(self, timeout: float = 120) -> bool:
         """Reload the game page (the server then sends a fresh full snapshot), press Armor Games' Play
         button, wait for the game, and clear the popups shown on entry (offline progress...)."""
+        self._reloading = True
+        try:
+            return self._reload_game(timeout)
+        finally:
+            self._reloading = False
+
+    def _reload_game(self, timeout: float) -> bool:
         self.session.page.reload(wait_until="domcontentloaded")
         self.session._canvas = None
         end = time.time() + timeout
@@ -215,7 +227,7 @@ class Game:
         while time.time() < end:
             self.sleep(3)
             try:
-                self.home(attempts=3)
+                self.home(attempts=3, quiet=True)   # the loading screen is expected here
                 return True
             except NavigationError:
                 continue
@@ -235,3 +247,20 @@ class Game:
         self.home()
         text = v.read_text(self.shot(), LEVEL_RECT, whitelist="0123456789")
         return int(text) if text.isdigit() else None
+
+
+def prune_logs(now: float | None = None, shots_days: float = 3, messages_days: float = 14) -> int:
+    """Delete old screenshots (~200 MB a day) and old message logs (~15 MB a day). Returns files removed."""
+    now = time.time() if now is None else now
+    removed = 0
+    for folder, pattern, days in ((SHOTS, "*.png", shots_days), (SHOTS.parent, "ws-*.jsonl", messages_days)):
+        if not folder.exists():
+            continue
+        for path in folder.glob(pattern):
+            try:
+                if now - path.stat().st_mtime > days * 86400:
+                    path.unlink()
+                    removed += 1
+            except OSError:
+                pass
+    return removed

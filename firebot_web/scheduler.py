@@ -14,12 +14,14 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from firebot_web.config import ROOT
-from firebot_web.game import Game, NavigationError
+from firebot_web.game import Game, NavigationError, prune_logs
 from firebot_web.settings import Settings
 from firebot_web.tasks.base import Task
 
 STATE_FILE = ROOT / "data" / "schedule.json"
 RETRY_AFTER_ERROR = timedelta(minutes=5)
+MAX_RETRY_AFTER_ERROR = timedelta(hours=1)    # a task that keeps failing is retried less and less often
+PRUNE_EVERY = 3600.0                          # seconds between clean-ups of old screenshots and logs
 LEVEL_REFRESH = timedelta(hours=1)
 FILLER_QUIET = timedelta(seconds=30)
 PLAYER_IDLE = 600   # seconds without player actions before the bot acts again
@@ -116,6 +118,9 @@ class Scheduler:
         self._stall_noted = False
         self._stall_reload_at = 0.0
         self._run_start: float | None = None
+        self.failures: dict[str, int] = {}   # task -> failures in a row
+        import time
+        self._pruned_at = time.time()        # the first clean-up an hour after start
         self._load()
 
     # --- persistence: a restart doesn't redo every task -------------------------------------------------
@@ -200,10 +205,14 @@ class Scheduler:
         try:
             next_time = task.run(self.game)
         except Exception as e:
-            next_time = datetime.now() + RETRY_AFTER_ERROR
+            fails = self.failures.get(task.name, 0) + 1
+            self.failures[task.name] = fails
+            next_time = datetime.now() + min(MAX_RETRY_AFTER_ERROR, RETRY_AFTER_ERROR * 2 ** (fails - 1))
             shot = self.game.save_shot(f"{task.name}-error")
             self.control.say(f"{task.name} FAILED: {e} (screenshot {shot})")
             traceback.print_exc()
+        else:
+            self.failures.pop(task.name, None)
         self.next_run[task.name] = next_time
         self._save()
         try:
@@ -309,6 +318,16 @@ class Scheduler:
         except Exception as e:   # a summary must never stop the bot
             self.control.say(f"run summary failed: {e}")
 
+    def _prune(self) -> None:
+        import time
+
+        if time.time() - self._pruned_at < PRUNE_EVERY:
+            return
+        self._pruned_at = time.time()
+        removed = prune_logs()
+        if removed:
+            print(f"[bot] removed {removed} old screenshots and message logs")
+
     def _busy(self, busy: bool) -> None:
         socket = getattr(self.game, "socket", None)
         if socket is not None:
@@ -361,6 +380,7 @@ class Scheduler:
         self.run_fillers()
         self._watch_progress()
         self._watch_empowerment()
+        self._prune()
         self.publish()
         wait = float(self.settings.section("bot")["scan_interval"])
         for filler in self.fillers:

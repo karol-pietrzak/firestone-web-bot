@@ -21,7 +21,7 @@ def img(name):
     ("back3", "main"), ("main_desert", "main"), ("after_close", "town"), ("map", "map"),
     ("mission_preview", "mission_preview"), ("library", "library"), ("magic", "magic_quarter"),
     ("alchemist", "alchemist"), ("rituals", "oracle"), ("engineer", "engineer_menu"), ("engineer2", "engineer"),
-    ("guild", "guild"), ("expeditions2", "expeditions"), ("market", "store"), ("warfront", "warfront"),
+    ("guild", "guild"), ("expeditions2", "expeditions"), ("market", "store"), ("store_weekly", "store"), ("store_checkin", "store"), ("warfront", "warfront"),
     ("town", None),  # Chaos Rift boss screen: unknown, recovery closes it
 ])
 def test_recognise(shot, screen):

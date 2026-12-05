@@ -34,7 +34,7 @@ TEMPLATES = [
     ("screen_engineer", "engineer2.png", (58, 18, 200, 46)),      # "Engineer level"
     ("screen_guild", "guild.png", (585, 4, 695, 36)),             # "Guild" banner
     ("screen_expeditions", "expeditions2.png", (530, 32, 750, 60)),  # "Guild expeditions"
-    ("screen_store", "market.png", (525, 110, 755, 156)),         # "Daily deals"
+    ("screen_store", "market.png", (560, 40, 740, 95)),           # chest and backpack tabs: same on every store tab
     ("screen_temple", "temple.png", (765, 98, 1065, 134)),       # "Temple of eternals" title
     ("screen_guild_market", "supplies.png", (30, 302, 125, 340)), # "Market" tab label (guild shop only)
     ("screen_profile", "profile.png", (740, 8, 900, 45)),         # "Statistics" tab (character window)
@@ -55,6 +55,9 @@ TEMPLATES = [
     # Map, fully zoomed out: the "World of Alandria" label, to drag the map to one known position.
     ("map_label", "map_framed.png", (170, 512, 308, 590)),
     ("map_reference", "map_framed.png", (200, 60, 1170, 660)),   # the framed map, to locate a moved one
+    # "Restart needed" popup (after empowering, sometimes): its Refresh Now button does nothing in the
+    # browser, so the bot reloads the page itself.
+    ("restart_needed", "restart_needed.png", (670, 192, 915, 230)),
     # Close buttons, large (full screens) and small (popups).
     ("close_large", "town.png", (1203, 15, 1250, 62)),
     ("close_small", "engineer.png", (995, 137, 1042, 183)),
