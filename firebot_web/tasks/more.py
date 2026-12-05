@@ -65,6 +65,7 @@ class DailyRewards(Task):
     """
 
     name = "daily_rewards"
+    MYSTERY_TAB = (302, 65)       # the store reopens on the tab used last
     MYSTERY_PANEL = (20, 170, 240, 650)
     CHECKIN_TAB = (993, 68)
     CHECKIN_BUTTON = (852, 604, 976, 640)
@@ -72,6 +73,7 @@ class DailyRewards(Task):
 
     def run(self, game: Game) -> datetime:
         game.go("store")
+        game.click(self.MYSTERY_TAB, wait=1.5)
         if click_green(game, self.MYSTERY_PANEL, limit=1, screen="store"):
             game.save_shot("mystery-box-claimed")
         game.click(self.CHECKIN_TAB, wait=1.5)

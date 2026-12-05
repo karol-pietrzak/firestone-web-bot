@@ -90,6 +90,35 @@ def test_failure_retries_later_and_persists(setup):
     assert "a" in again.next_run   # loaded from the state file
 
 
+def test_repeated_failures_back_off_up_to_an_hour(setup):
+    task = FakeTask("a", fail=True)
+    s = setup(task_list=[task])
+    gaps = []
+    for _ in range(6):
+        s.run_task(task)
+        gaps.append((s.next_run["a"] - datetime.now()).total_seconds() / 60)
+    assert [round(g) for g in gaps] == [5, 10, 20, 40, 60, 60]
+    task.fail = False
+    s.run_task(task)
+    assert "a" not in s.failures          # a success starts the count again
+
+
+def test_prune_logs_removes_only_old_files(tmp_path, monkeypatch):
+    import os
+    import firebot_web.game as game_mod
+    shots = tmp_path / "logs" / "shots"
+    shots.mkdir(parents=True)
+    monkeypatch.setattr(game_mod, "SHOTS", shots)
+    now = 1_000_000_000.0
+    files = {shots / "old.png": 4, shots / "new.png": 1, tmp_path / "logs" / "ws-old.jsonl": 15,
+             tmp_path / "logs" / "ws-new.jsonl": 10, tmp_path / "logs" / "bot.log": 30}
+    for path, days in files.items():
+        path.write_text("x")
+        os.utime(path, (now - days * 86400, now - days * 86400))
+    assert game_mod.prune_logs(now=now) == 2
+    assert sorted(p.name for p in tmp_path.rglob("*.*")) == ["bot.log", "new.png", "ws-new.jsonl"]
+
+
 def test_step_runs_due_task_then_waits(setup):
     s = setup()
     s.step()                      # everything due: earliest wins, one task per step
