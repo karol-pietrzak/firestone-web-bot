@@ -72,18 +72,28 @@ class DailyRewards(Task):
     CHECKIN_TIMER = (720, 608, 840, 636)
 
     def run(self, game: Game) -> datetime:
+        from firebot_web.net.socket import last_daily_reset
+
+        now = time.time()
+        claimed_at = getattr(game.socket, "mystery_box_claimed_at", None)
+        box_free = claimed_at is not None and claimed_at < last_daily_reset(now)
         game.go("store")
         game.click(self.MYSTERY_TAB, wait=1.5)
         if click_green(game, self.MYSTERY_PANEL, limit=1, screen="store"):
             game.save_shot("mystery-box-claimed")
+        elif box_free:
+            # The server says today's box is still free, but no green button was found: keep the screen.
+            game.save_shot("mystery-box-not-found")
         game.click(self.CHECKIN_TAB, wait=1.5)
         img = game.shot()
         if v.is_free_button(img, self.CHECKIN_BUTTON):
             x1, y1, x2, y2 = self.CHECKIN_BUTTON
             game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=2.0)
             img = game.shot()
-        # The mystery box renews daily too, so check at least every 6 hours.
-        return now_plus(earliest(v.read_duration(img, self.CHECKIN_TIMER), timedelta(hours=6)), timedelta(hours=6))
+        # Both renew at the daily reset: come back just after it, and at least every 6 hours.
+        after_reset = datetime.fromtimestamp(last_daily_reset(now)) + timedelta(days=1, minutes=5) - datetime.now()
+        return now_plus(earliest(v.read_duration(img, self.CHECKIN_TIMER), after_reset, timedelta(hours=6)),
+                        timedelta(hours=6))
 
 
 # --- Guild ---------------------------------------------------------------------------------------------
