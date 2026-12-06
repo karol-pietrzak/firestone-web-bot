@@ -14,7 +14,7 @@ behind your other windows (or with the screen off), and has a settings page in y
 | Task | What happens |
 |---|---|
 | Map missions | Collects finished missions; starts new ones longest-first (or shortest-first) while squads are idle, remembering where each mission's pin is and looking under the bars too |
-| Daily rewards | Free mystery box and daily check-in |
+| Daily rewards | Free mystery box, daily check-in and the Oracle's gift |
 | Engineer tools | Claims the tools when ready |
 | Warfront loot | Claims the campaign loot when ready |
 | War machines: daily missions | After the daily reset (10:00 in Poland) plays the campaign's daily liberation missions and takes their rewards; skipped when the server lists them all done; a lost one is tried again 3 hours later |
@@ -35,7 +35,7 @@ Each task waits for its own in-game timer, so the bot is idle most of the time. 
 with the game's keyboard shortcuts (T town, M map, L library, G guardians, …) where it can, and clicks
 otherwise. If the run's stage hasn't moved for 30 minutes it says so, and reloads the game when that isn't
 just a boss that is too strong. The full behaviour is
-specified in [RULES.md](RULES.md). Not automated yet: the Oracle's gift, the Scarab shop token, choosing
+specified in [RULES.md](RULES.md). Not automated yet: the Scarab shop token, choosing
 research talents by priority, and the start screen after the game reloads.
 
 ## The app (macOS)

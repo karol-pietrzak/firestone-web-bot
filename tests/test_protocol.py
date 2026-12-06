@@ -100,3 +100,28 @@ def test_warfront_daily_missions_done_today():
     w.on_message(parse_outgoing(after + 10, "StartNonCampaignBattle|==|s|==|u|==|LM4|-+-|S|-+-|915"))
     w.on_message(parse_incoming(after + 11, '{"Function":"WarfrontReplies","SubFunction":"StartCampaignBattleReply","Data":[]}'))
     assert w.done_today(after + 20) == {"LM4"}
+
+
+def test_daily_claims_from_server_replies():
+    import json
+    import time
+
+    from firebot_web.net.protocol import parse_incoming
+    from firebot_web.net.socket import DailyClaims, last_daily_reset
+
+    now = time.time()
+    reset = last_daily_reset(now)
+    daily = DailyClaims()
+    assert not daily.waiting("oracle_gift", now)          # unknown: nothing to claim yet
+
+    def reply(sub, data):
+        return parse_incoming(now, json.dumps({"Function": "X", "SubFunction": sub, "Data": data}))
+
+    # The Oracle's data, as the game loads it: the gift's claim time is the fourth item.
+    daily.on_message(reply("LoadOracleReply", ['{"currentMissions":[]}', reset + 50, '{"blessings":[1]}',
+                                               reset - 3600, 125]))
+    assert daily.oracle_gift == reset - 3600 and daily.waiting("oracle_gift", now)
+    daily.on_message(reply("OraclesGiftDailyClaimReply", [reset + 60]))
+    assert not daily.waiting("oracle_gift", now)
+    daily.on_message(reply("MysteryBoxDailyClaimReply", [reset - 10]))
+    assert daily.waiting("mystery_box", now)

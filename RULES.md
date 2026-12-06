@@ -54,8 +54,11 @@ Terms:
 2. Open the store, claim the daily **Check-in**, close.
 3. If level is unknown: `next_run = now + scan_interval`, stop.
 4. If level ≥ 60: open the Scarab game shop, claim the **free token**, close.
-5. If level ≥ 200: open the Oracle store, claim **Oracle's gift**, close.
-6. `next_run` = the timer of the last reward checked.
+5. If the server says the **Oracle's gift** was last claimed before the daily reset (the game loads the Oracle's
+   data by itself once the Oracle is unlocked, level 200): Oracle → Market → Daily deals, press the green (free)
+   card, confirmed by `OraclesGiftDailyClaimReply`. The paid deals have orange price buttons and are never pressed.
+   No green card while the gift is waiting: keep a screenshot (`oracle-gift-not-found`).
+6. `next_run` = the earliest of the check-in timer, 5 minutes after the next daily reset, and 6 hours.
 
 ### Expeditions (guild)
 1. Open expeditions. Claim a finished expedition, then start a new one.

@@ -60,7 +60,7 @@ SECTIONS: list[Section] = [
               options=[("desc", "Longest first"), ("asc", "Shortest first")]),
     ]),
     Section("tasks.daily_rewards", "Daily rewards", [_enabled(True)],
-            help="Free mystery box and daily check-in."),
+            help="Free mystery box, daily check-in and the Oracle's daily gift."),
     Section("tasks.engineer_tools", "Engineer tools", [_enabled(True)], help="Needs level 50."),
     Section("tasks.warfront_loot", "Warfront loot", [_enabled(True)], help="Needs level 50."),
     Section("tasks.war_machine_missions", "War machines: daily missions", [_enabled(True)],
