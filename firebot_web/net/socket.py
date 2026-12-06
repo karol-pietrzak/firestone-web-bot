@@ -237,6 +237,7 @@ class GameSocket:
         self.map = MapState()
         self.mail = MailState()
         self.warfront = WarfrontState()
+        self.mystery_box_claimed_at: float | None = None   # last free daily mystery box, from the store data
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -277,6 +278,11 @@ class GameSocket:
         self.recent.append(msg)
         self.map.on_message(msg)
         self.warfront.on_message(msg)
+        if msg.name in ("MysteryBoxDailyClaimLoadReply", "MysteryBoxDailyClaimReply") and msg.data:
+            try:
+                self.mystery_box_claimed_at = float(msg.data[0])
+            except (TypeError, ValueError):
+                pass
         if msg.name == "GetSystemMailsReply":
             try:
                 self.mail.on_message(msg, json.loads(text))
