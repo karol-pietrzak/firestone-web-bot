@@ -38,3 +38,16 @@ def test_restart_needed_reloads_the_page():
     game.home()
     assert game.reloads == 1
     assert game.clicks == []          # Refresh Now is not pressed
+
+
+def test_new_hero_banner_is_clicked_away():
+    game = make_game([cv2.imread(str(FIX / "new_hero.png"))])
+    screens = [cv2.imread(str(FIX / "new_hero.png"))]
+    game.shot = lambda: screens[0]
+
+    def click(point, wait=None):
+        game.clicks.append(point)
+        screens[0] = cv2.imread(str(FIX / "back3.png"))
+    game.click = click
+    game.home()
+    assert game.clicks == [(640, 100)]

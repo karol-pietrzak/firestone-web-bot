@@ -108,6 +108,7 @@
   <span id="state" class="pill">connecting…</span>
   <span id="level" class="pill">level –</span>
   <span id="stage" class="pill" title="Stage of the current run, from the game's data">stage –</span>
+  <button id="resume-now" hidden title="Act now, even while you play, until you stop playing for 10 minutes">Resume now</button>
   <button id="toggle">Pause</button>
 </header>
 <main>
@@ -314,6 +315,7 @@ function renderStatus(view) {
   st.textContent = paused ? 'paused' : view.player_active ? 'waiting: you are playing' : 'running';
   st.className = 'pill ' + (paused || view.player_active ? 'paused' : 'running');
   $('#toggle').textContent = paused ? 'Resume' : 'Pause';
+  $('#resume-now').hidden = paused || !view.player_active;
   $('#level').textContent = 'level ' + ((view.status || {}).level ?? '–');
   const stg = view.status || {}, stuck = stg.stuck_min || 0;
   $('#stage').textContent = 'stage ' + (stg.stage ?? '–') + (stuck >= 30 ? ` · no progress for ${stuck} min` : '');
@@ -444,6 +446,9 @@ async function init() {
     $('#open-game').disabled = true;
     await fetch('/api/open-game', {method: 'POST'});
     setTimeout(() => { $('#open-game').disabled = false; }, 5000);
+  });
+  $('#resume-now').addEventListener('click', async () => {
+    await fetch('/api/resume-now', {method: 'POST'}); poll();
   });
   $('#toggle').addEventListener('click', async () => {
     await fetch(paused ? '/api/resume' : '/api/pause', {method: 'POST'}); poll();

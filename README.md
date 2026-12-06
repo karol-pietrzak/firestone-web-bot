@@ -98,6 +98,9 @@ the Mac. How the app is packaged: see [PACKAGING.md](PACKAGING.md).
 - **Scheduling:** one task at a time, earliest due first; after each task the bot closes windows until it is
   back on the main screen. When something unexpected is on screen it saves a screenshot to `logs/shots/`.
   A task that fails is retried after 5 minutes, then 10, 20, 40 and at most every hour until it works again.
+  While you play, the bot waits until you've left the game alone for 10 minutes ("waiting: you are
+  playing"). "Resume now" at the top lets it act anyway until you next stop playing; "Wait while I'm
+  playing" in General turns the waiting off. A "NEW HERO!" banner is clicked away.
   When the game asks for a restart ("Restart needed" after empowering), the bot reloads the page itself.
   Screenshots older than 3 days and message logs older than 14 days are deleted.
 - **Run summaries:** worked out from the message log after each empowerment and kept in `data/runs.jsonl`;

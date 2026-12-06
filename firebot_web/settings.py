@@ -46,6 +46,9 @@ SECTIONS: list[Section] = [
     Section("bot", "General", [
         Field("scan_interval", "Check for due tasks every (s)", "float", 5, min=5, max=3600),
         Field("interaction_delay", "Wait after each click (s)", "float", 1.0, min=0.5, max=5),
+        Field("wait_while_playing", "Wait while I'm playing", "bool", True,
+              help="The bot stays out of the way until you've left the game alone for 10 minutes. "
+                   "Off: it acts while you play. \"Resume now\" at the top skips one wait."),
         Field("free_speedup_seconds", "Free speed-up window (s)", "float", 170, min=0, max=180,
               help="Timers under this many seconds can be finished for free; the bot comes back that early."),
         Field("ui_port", "Settings page port", "int", 8787, min=1024, max=65535,

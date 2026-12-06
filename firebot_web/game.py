@@ -49,7 +49,8 @@ HOTKEYS: dict[str, str] = {
 }
 
 LEVEL_RECT = (52, 76, 102, 98)         # character level under the avatar, main screen
-POPUP_AREA = (200, 100, 1080, 700)     # where centred popups put their buttons
+POPUP_AREA = (200, 100, 1080, 700)
+NEW_HERO_BANNER = (640, 100)     # where centred popups put their buttons
 
 
 class NavigationError(RuntimeError):
@@ -130,6 +131,9 @@ class Game:
             if not self._reloading and v.has(img, "restart_needed"):
                 print("[game] the game asks for a restart: reloading the page")
                 self.reload_game()
+                continue
+            if v.has(img, "new_hero"):
+                self.click(NEW_HERO_BANNER, wait=2.0)   # the banner itself: nothing under it to press
                 continue
             x = v.find_close_button(img)
             if x:
