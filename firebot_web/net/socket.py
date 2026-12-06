@@ -223,6 +223,37 @@ class MailState:
                 pass
 
 
+class DailyClaims:
+    """When the free daily gifts were last claimed, as the server reports them (unix seconds; None = not loaded
+    yet). A gift is waiting when its last claim is older than the last daily reset."""
+
+    def __init__(self) -> None:
+        self.mystery_box: float | None = None   # store: free mystery box
+        self.oracle_gift: float | None = None   # Oracle's market: daily gift
+
+    # reply name -> (attribute, index of the claim time in its data)
+    SOURCES = {
+        "MysteryBoxDailyClaimLoadReply": ("mystery_box", 0),
+        "MysteryBoxDailyClaimReply": ("mystery_box", 0),
+        "LoadOracleReply": ("oracle_gift", 3),          # [missions, ?, blessings, gift claimed at, ...]
+        "OraclesGiftDailyClaimReply": ("oracle_gift", 0),
+    }
+
+    def on_message(self, msg: Message) -> None:
+        source = self.SOURCES.get(msg.name)
+        if source is None or not msg.data:
+            return
+        attr, index = source
+        try:
+            setattr(self, attr, float(msg.data[index]))
+        except (IndexError, TypeError, ValueError):
+            pass
+
+    def waiting(self, attr: str, now: float) -> bool:
+        claimed = getattr(self, attr)
+        return claimed is not None and claimed < last_daily_reset(now)
+
+
 class GameSocket:
     def __init__(self, session):
         self._handlers: list[Callable[[Message], None]] = []
@@ -237,7 +268,7 @@ class GameSocket:
         self.map = MapState()
         self.mail = MailState()
         self.warfront = WarfrontState()
-        self.mystery_box_claimed_at: float | None = None   # last free daily mystery box, from the store data
+        self.daily = DailyClaims()
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -278,11 +309,7 @@ class GameSocket:
         self.recent.append(msg)
         self.map.on_message(msg)
         self.warfront.on_message(msg)
-        if msg.name in ("MysteryBoxDailyClaimLoadReply", "MysteryBoxDailyClaimReply") and msg.data:
-            try:
-                self.mystery_box_claimed_at = float(msg.data[0])
-            except (TypeError, ValueError):
-                pass
+        self.daily.on_message(msg)
         if msg.name == "GetSystemMailsReply":
             try:
                 self.mail.on_message(msg, json.loads(text))

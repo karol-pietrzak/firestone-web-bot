@@ -59,9 +59,10 @@ def earliest(*times: timedelta | None) -> timedelta | None:
 # --- Daily rewards -----------------------------------------------------------------------------------
 
 class DailyRewards(Task):
-    """Free mystery box (store, first tab) and the daily check-in (store, calendar tab).
+    """Free mystery box (store, first tab), the daily check-in (store, calendar tab) and the Oracle's daily gift
+    (Oracle, Market, Daily deals: a free card before the paid ones).
 
-    The Scarab game token and the Oracle's gift are not automated yet.
+    The Scarab game's pharaoh token is not automated yet.
     """
 
     name = "daily_rewards"
@@ -70,13 +71,17 @@ class DailyRewards(Task):
     CHECKIN_TAB = (993, 68)
     CHECKIN_BUTTON = (852, 604, 976, 640)
     CHECKIN_TIMER = (720, 608, 840, 636)
+    ORACLE_MARKET = (545, 565)    # Oracle screen, side menu
+    DAILY_DEALS_TAB = (97, 170)
+    DEALS = (265, 130, 1275, 590)  # the cards; paid deals have orange price buttons, never green
 
     def run(self, game: Game) -> datetime:
         from firebot_web.net.socket import last_daily_reset
 
         now = time.time()
-        claimed_at = getattr(game.socket, "mystery_box_claimed_at", None)
-        box_free = claimed_at is not None and claimed_at < last_daily_reset(now)
+        reset = last_daily_reset(now)
+        daily = getattr(game.socket, "daily", None)
+        box_free = daily is not None and daily.waiting("mystery_box", now)
         game.go("store")
         game.click(self.MYSTERY_TAB, wait=1.5)
         if click_green(game, self.MYSTERY_PANEL, limit=1, screen="store"):
@@ -90,10 +95,31 @@ class DailyRewards(Task):
             x1, y1, x2, y2 = self.CHECKIN_BUTTON
             game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=2.0)
             img = game.shot()
-        # Both renew at the daily reset: come back just after it, and at least every 6 hours.
-        after_reset = datetime.fromtimestamp(last_daily_reset(now)) + timedelta(days=1, minutes=5) - datetime.now()
-        return now_plus(earliest(v.read_duration(img, self.CHECKIN_TIMER), after_reset, timedelta(hours=6)),
-                        timedelta(hours=6))
+        checkin = v.read_duration(img, self.CHECKIN_TIMER)
+        if daily is not None and daily.waiting("oracle_gift", now):
+            self._oracle_gift(game)
+        # All renew at the daily reset: come back just after it, and at least every 6 hours.
+        after_reset = datetime.fromtimestamp(reset) + timedelta(days=1, minutes=5) - datetime.now()
+        return now_plus(earliest(checkin, after_reset, timedelta(hours=6)), timedelta(hours=6))
+
+    def _oracle_gift(self, game: Game) -> None:
+        """Claim the Oracle's daily gift; called only when the server says it is waiting. (The game loads the
+        Oracle's data by itself every few hours once the Oracle is unlocked; until then nothing is known.)"""
+        game.go("oracle")
+        game.click(self.ORACLE_MARKET, wait=2.0)
+        if not game.wait_for("oracle_market", timeout=4):
+            game.save_shot("oracle-market-not-open")
+            return
+        game.click(self.DAILY_DEALS_TAB, wait=1.5)
+        sent = time.time()
+        if click_green(game, self.DEALS, limit=1, screen="oracle_market"):
+            if game.wait_for_message("OraclesGiftDailyClaimReply", since=sent, timeout=6) is None:
+                game.save_shot("oracle-gift-no-reply")
+            else:
+                print("[daily_rewards] claimed the Oracle's gift")
+        else:
+            # The server says the gift is waiting, but no green button was found: keep the screen.
+            game.save_shot("oracle-gift-not-found")
 
 
 # --- Guild ---------------------------------------------------------------------------------------------
@@ -106,8 +132,8 @@ class Expeditions(Task):
 
     def run(self, game: Game) -> datetime:
         game.go("expeditions")
-        if click_green(game, self.AREA, limit=3, screen="expeditions"):
-            game.save_shot("expeditions-acted")
+        click_green(game, self.AREA, limit=3, screen="expeditions")
+        game.wait_for("expeditions", timeout=6)   # a connection overlay can cover the timers for a moment
         img = game.shot()
         running = v.read_duration(img, self.CURRENT_TIMER)
         renew = v.read_duration(img, self.RENEW_TIMER, short_is_hm=True)
@@ -343,16 +369,13 @@ class OracleRituals(Task):
     def run(self, game: Game) -> datetime:
         game.go("oracle")
         game.click(self.RITUALS_TAB, wait=1.5)
-        acted = 0
         for card in self.CARDS:
             for _ in range(2):                      # claim, then start
                 if not click_green(game, card, limit=1, screen="oracle"):
                     break
-                acted += 1
                 game.click(self.RITUALS_TAB, wait=1.5)
+        game.wait_for("oracle", timeout=6)        # a connection overlay can cover the timers for a moment
         img = game.shot()
-        if acted:
-            game.save_shot("rituals-acted", img)
         card_timers = [v.read_duration(img, (x1 + 10, y2 - 60, x2 - 10, y2 - 15)) for x1, _, x2, y2 in self.CARDS]
         soonest = earliest(*card_timers, v.read_duration(img, self.NEW_RITUALS))
         return now_plus(earliest(soonest, timedelta(hours=1)), timedelta(hours=1))
