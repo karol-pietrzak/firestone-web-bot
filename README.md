@@ -17,6 +17,7 @@ behind your other windows (or with the screen off), and has a settings page in y
 | Daily rewards | Free mystery box and daily check-in |
 | Engineer tools | Claims the tools when ready |
 | Warfront loot | Claims the campaign loot when ready |
+| War machines: daily missions | After the daily reset (10:00 in Poland) plays the campaign's daily liberation missions and takes their rewards; skipped when the server lists them all done; a lost one is tried again 3 hours later |
 | Guardian training | Trains the chosen guardian with the free Train button |
 | Guild expeditions | Claims and starts expeditions |
 | Free pickaxes | Claims them once at least N have built up |

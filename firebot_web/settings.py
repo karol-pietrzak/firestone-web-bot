@@ -63,6 +63,9 @@ SECTIONS: list[Section] = [
             help="Free mystery box and daily check-in."),
     Section("tasks.engineer_tools", "Engineer tools", [_enabled(True)], help="Needs level 50."),
     Section("tasks.warfront_loot", "Warfront loot", [_enabled(True)], help="Needs level 50."),
+    Section("tasks.war_machine_missions", "War machines: daily missions", [_enabled(True)],
+            help="Needs level 50. Plays the daily liberation missions of the war machine campaign after the "
+                 "daily reset (10:00 in Poland); a lost one is tried again 3 hours later."),
     Section("tasks.guardian_training", "Guardian training", [
         _enabled(True),
         Field("guardian_index", "Guardian", "choice", None,
