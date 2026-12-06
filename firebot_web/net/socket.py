@@ -56,6 +56,8 @@ def redact(incoming: bool, text: str) -> str:
 
 # Commands the game sends by itself, without anyone clicking (heartbeats, saves, periodic refreshes).
 AUTOMATIC_COMMANDS = {
+    # Sent by the game on its own at the daily reset (10:00 in Poland):
+    "LoadMiniEvent", "AskServerTime", "LoadScarabGame", "LoadAmulets", "VerifyPathOfGloryDailyReset",
     "UpdateCharacter", "UpdateAchievement", "UpdateOnlineStatus", "TavernAskForBeers", "AskForMeteorites",
     "GetSocialsOnlineStatus", "GetOnlineUsers", "GetAllLeaderboardData", "EditLeaderboardData",
     "SetUserAnalyticsResourceUsage", "SetUserAnalyticsDeviceInfo", "EditHDSAccountData", "LoadSpecialOffers",
@@ -150,6 +152,51 @@ def _first_int(data) -> int | None:
         return None
 
 
+DAILY_RESET_UTC_HOUR = 9   # the game's day starts at 09:00 UTC (10:00 in Poland): VerifyPathOfGloryDailyReset
+
+
+def last_daily_reset(now: float) -> float:
+    """Unix time of the game's latest daily reset at or before `now`."""
+    from datetime import datetime, timedelta, timezone
+
+    reset = datetime.fromtimestamp(now, timezone.utc).replace(hour=DAILY_RESET_UTC_HOUR, minute=0, second=0,
+                                                                microsecond=0)
+    if reset.timestamp() > now:
+        reset -= timedelta(days=1)
+    return reset.timestamp()
+
+
+class WarfrontState:
+    """War machine campaign: the daily liberation missions done since the last daily reset, as the server
+    listed them when the campaign loaded (LoadWarfrontReply), plus the ones started since. None until the
+    campaign has loaded once."""
+
+    def __init__(self):
+        self.done: set[str] | None = None
+        self.known_at = 0.0
+        self._started: tuple[str, float] | None = None
+
+    def on_message(self, msg: Message) -> None:
+        if not msg.incoming:
+            if msg.name == "StartNonCampaignBattle" and msg.args and msg.args[0].startswith("LM"):
+                self._started = (msg.args[0], msg.t)
+            return
+        if msg.name == "LoadWarfrontReply" and len(msg.data) > 3 and isinstance(msg.data[3], dict):
+            ids = msg.data[3].get("missionIds")
+            if isinstance(ids, list):
+                self.done, self.known_at = {str(i) for i in ids}, msg.t
+        elif msg.name == "StartCampaignBattleReply" and self._started and msg.t - self._started[1] < 30:
+            mission, self._started = self._started[0], None
+            if self.done is not None and self.known_at >= last_daily_reset(msg.t):
+                self.done.add(mission)
+
+    def done_today(self, now: float) -> set[str] | None:
+        """Missions done since the last daily reset, or None when the server hasn't said since then."""
+        if self.done is None or self.known_at < last_daily_reset(now):
+            return None
+        return set(self.done)
+
+
 class MailState:
     """Ids of system mails whose rewards are not claimed yet, as the server last listed them. None until a
     list arrives."""
@@ -189,6 +236,7 @@ class GameSocket:
         self.last_empowerment: float | None = None   # start of the current run, see last_empowerment
         self.map = MapState()
         self.mail = MailState()
+        self.warfront = WarfrontState()
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -228,6 +276,7 @@ class GameSocket:
             self.last_player_action = now
         self.recent.append(msg)
         self.map.on_message(msg)
+        self.warfront.on_message(msg)
         if msg.name == "GetSystemMailsReply":
             try:
                 self.mail.on_message(msg, json.loads(text))

@@ -71,3 +71,32 @@ def test_map_state_end_times():
     assert state.ends == {20: 3800.0}
     state.on_message(parse_incoming(2002.0, '{"Function":"MapMissionsReplies","SubFunction":"StartMapMissionReply","Data":[99]}'))
     assert state.ends is None            # unknown duration: back to the screen
+
+
+def test_warfront_daily_missions_done_today():
+    from datetime import datetime, timezone
+
+    from firebot_web.net.protocol import parse_incoming, parse_outgoing
+    from firebot_web.net.socket import WarfrontState, last_daily_reset
+
+    before = datetime(2026, 12, 6, 8, 59, tzinfo=timezone.utc).timestamp()   # 09:59 in Poland
+    after = datetime(2026, 12, 6, 9, 5, tzinfo=timezone.utc).timestamp()
+    assert last_daily_reset(after) == datetime(2026, 12, 6, 9, tzinfo=timezone.utc).timestamp()
+    assert last_daily_reset(before) == datetime(2026, 12, 5, 9, tzinfo=timezone.utc).timestamp()
+
+    def load(t, ids):
+        import json
+        data = ["{}", "{}", "1", json.dumps({"missionIds": ids}), "1", "0", "True"]
+        return parse_incoming(t, json.dumps({"Function": "WarfrontReplies", "SubFunction": "LoadWarfrontReply",
+                                             "Data": data}))
+
+    w = WarfrontState()
+    assert w.done_today(after) is None
+    w.on_message(load(before, ["LM0", "LM1", "LM2", "LM3", "LM4"]))
+    assert len(w.done_today(before)) == 5
+    assert w.done_today(after) is None           # listed before today's reset: not known for today
+    w.on_message(load(after, []))
+    assert w.done_today(after + 1) == set()
+    w.on_message(parse_outgoing(after + 10, "StartNonCampaignBattle|==|s|==|u|==|LM4|-+-|S|-+-|915"))
+    w.on_message(parse_incoming(after + 11, '{"Function":"WarfrontReplies","SubFunction":"StartCampaignBattleReply","Data":[]}'))
+    assert w.done_today(after + 20) == {"LM4"}

@@ -42,7 +42,7 @@ Terms:
 | Feature | Min level |
 |---|---|
 | Daily rewards (Mystery Box, Check-in), Expeditions, Map missions, Firestone research, Guardian training | 1 |
-| Free pickaxes, Engineer tools, Warfront campaign loot | 50 |
+| Free pickaxes, Engineer tools, Warfront campaign loot, War machine daily missions | 50 |
 | Scarab game shop free token (part of Daily rewards) | 60 |
 | Alchemist experiments | 120 |
 | Oracle rituals, Oracle's gift (part of Daily rewards) | 200 |
@@ -110,6 +110,15 @@ Every 2 hours:
 
 ### Warfront campaign loot (map)
 Claim the loot. `next_run` = the loot timer.
+
+### War machine daily missions (map -> campaign)
+1. If the server's campaign data (LoadWarfrontReply, since today's reset at 09:00 UTC) lists all five
+   liberation missions done: `next_run` = next reset + 5 min.
+2. Campaign -> Daily missions -> Liberation "Open". Press each green Liberate (the battle plays by itself,
+   confirmed by StartCampaignBattleReply), then the rewards popup's green OK. Cards whose Liberate is still
+   there afterwards were lost and are not retried this run. Drag the cards left once for the fifth.
+3. `next_run` = next reset + 5 min, or 3 h if a battle was lost. The Dungeon missions (70 stars) are not
+   automated.
 
 ### Engineer tools (town)
 Claim the tools. `next_run` = the engineer timer.
