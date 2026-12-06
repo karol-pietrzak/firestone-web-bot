@@ -333,3 +333,32 @@ def test_upgrade_run_now_ignores_timers():
     up._boss_at = time.time()
     up.run_now(None)
     assert calls == ["buy", ("boss", 0.0)]
+
+
+def _playing_game(seconds_ago):
+    import time
+    from types import SimpleNamespace
+
+    g = FakeGame()
+    g.socket = SimpleNamespace(last_player_action=time.time() - seconds_ago, bot_busy=False, stage=None,
+                               stage_since=time.time())
+    return g
+
+
+def test_waits_while_playing_until_resume_now(setup):
+    s = setup(game=_playing_game(30), task_list=[FakeTask("a")])
+    s.step()
+    assert s.control.player_active and s.tasks[0].runs == 0
+    s.control.resume_now()
+    s.step()
+    assert not s.control.player_active and s.tasks[0].runs == 1
+    s.game.socket.last_player_action -= 3600          # stopped playing: the next session waits again
+    s.step()
+    assert not s.control.ignore_player
+
+
+def test_wait_while_playing_can_be_switched_off(setup):
+    s = setup(game=_playing_game(30), task_list=[FakeTask("a")])
+    s.settings.update({"bot": {"wait_while_playing": False}})
+    s.step()
+    assert not s.control.player_active and s.tasks[0].runs == 1

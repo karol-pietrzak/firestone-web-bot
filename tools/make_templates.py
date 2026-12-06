@@ -58,6 +58,8 @@ TEMPLATES = [
     # "Restart needed" popup (after empowering, sometimes): its Refresh Now button does nothing in the
     # browser, so the bot reloads the page itself.
     ("restart_needed", "restart_needed.png", (670, 192, 915, 230)),
+    # "NEW HERO!" banner over the main screen: no X, no button, Escape doesn't close it; a click does.
+    ("new_hero", "new_hero.png", (555, 82, 728, 122)),
     # Close buttons, large (full screens) and small (popups).
     ("close_large", "town.png", (1203, 15, 1250, 62)),
     ("close_small", "engineer.png", (995, 137, 1042, 183)),

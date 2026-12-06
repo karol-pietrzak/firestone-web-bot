@@ -127,6 +127,9 @@ def make_handler(settings: Settings, control: Control):
             elif self.path == "/api/resume":
                 control.set_paused(False)
                 self._json({"paused": False})
+            elif self.path == "/api/resume-now":
+                control.resume_now()
+                self._json({"ignore_player": True})
             elif self.path == "/api/refresh-data":
                 control.refresh_requested = True
                 self._json({"refreshing": True})

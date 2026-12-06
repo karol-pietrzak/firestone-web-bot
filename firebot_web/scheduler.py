@@ -35,6 +35,7 @@ class Control:
 
     paused: bool = False
     player_active: bool = False       # the player is using the game right now; the bot waits
+    ignore_player: bool = False       # "Resume now": act while the player plays, until they stop for a while
     connection: str = "starting"     # starting | no_chrome | no_game | connected | lost | stopped
     open_game: object = None          # set by the runner: starts the bot's Chrome on the game page
     refresh_requested: bool = False   # reload the game once to get a fresh data snapshot
@@ -84,6 +85,11 @@ class Control:
                 pass
         self.say("paused from the settings page" if paused else "resumed from the settings page")
 
+    def resume_now(self) -> None:
+        self.ignore_player = True
+        self.player_active = False
+        self.say("resumed while you play (until you stop playing for a while)")
+
     def request_run(self, name: str) -> None:
         with self.lock:
             self.run_now.add(name)
@@ -99,7 +105,8 @@ class Control:
 
     def view(self) -> dict:
         with self.lock:
-            return {"paused": self.paused, "player_active": self.player_active, "connection": self.connection, "status": dict(self.status),
+            return {"paused": self.paused, "player_active": self.player_active,
+                    "ignore_player": self.ignore_player, "connection": self.connection, "status": dict(self.status),
                     "log": list(self.log)}
 
 
@@ -365,7 +372,10 @@ class Scheduler:
                 self.run_filler_now(filler)
             return
         idle = self.player_idle_for()
-        if idle is not None and idle < PLAYER_IDLE:
+        if idle is None or idle >= PLAYER_IDLE:
+            self.control.ignore_player = False      # the player stopped: "Resume now" has done its job
+        waits = bool(self.settings.section("bot").get("wait_while_playing", True))
+        if waits and not self.control.ignore_player and idle is not None and idle < PLAYER_IDLE:
             # You are playing: stay out of the way until you've been idle for a while.
             self.control.player_active = True
             self.publish()
