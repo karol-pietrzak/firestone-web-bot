@@ -161,6 +161,10 @@
       <button id="refresh-data">Refresh data</button></div>
     <div class="kpis" id="an-kpis" style="margin-top:12px"></div>
   </section>
+  <section class="card"><h2>War machine crews</h2>
+    <p class="help" id="crew-verdict"></p>
+    <div class="scroll"><table class="t" id="crew-table"></table></div>
+    <p class="help" id="crew-note"></p></section>
   <section class="card"><h2>Best enchants for party damage</h2>
     <p class="help">Each enchant level roughly doubles that item's effect. Ranked by party damage gained per void crystal.</p>
     <div class="scroll"><table class="t" id="an-plan"></table></div></section>
@@ -392,6 +396,27 @@ async function loadAnalytics() {
       el('span', {}, ...h.gear.map(g => el('span', {class: 'gearcell r' + ({Common:1,Uncommon:2,Rare:3,Epic:4,Legendary:5,Mythic:6,Titan:7}[g.rarity] || 0),
         title: `${g.slot}: ${g.rarity} ${g.level}/${g.cap}`}, String(g.level))))])));
   $('#an-notes').replaceChildren(...r.notes.map(n => el('li', {}, n)));
+  showCrews(r.crews || {ready: false, reason: ''});
+}
+
+function showCrews(c) {
+  if (!c.ready) { $('#crew-verdict').textContent = c.reason; $('#crew-table').replaceChildren(); $('#crew-note').textContent = ''; return; }
+  $('#crew-verdict').textContent = c.changes
+    ? 'Better crews exist: move the heroes in bold, then press Save changes on the Squad screen.'
+    : 'Your crews are already the best for your jewels: Thunderclap deals the most damage and Goliath is the toughest.';
+  const pct = x => (x >= 1 ? '+' : '') + Math.round((x - 1) * 1000) / 10 + '%';
+  const effect = m => !m.add.length ? '' : m.code === 0
+    ? `toughness ${pct(m.toughness)} (health ${pct(m.health)}, armour ${pct(m.armour)})`
+    : m.damage ? `damage ${pct(m.damage)}` : '';
+  const crew = (names, bold) => el('span', {}, ...names.flatMap((n, i) =>
+    [i ? ', ' : '', bold.includes(n) ? el('b', {}, n) : n]));
+  $('#crew-table').replaceChildren(row(['Machine', 'Crew now', 'Best crew', 'Effect'], true),
+    ...c.machines.map(m => row([m.name, m.now.length ? crew(m.now, m.remove) : '–',
+      m.best.length ? crew(m.best, m.add) : '–', effect(m)])));
+  $('#crew-note').textContent = (c.spare.length ? 'Not on a machine: ' + c.spare.join(', ') + '. ' : '') +
+    'From the heroes\' jewels (each jewel point adds to the machine\'s stats, 40% more in the hero\'s own role); ' +
+    'Goliath\'s toughness is health against the enemy attack minus its armour. ' + c.armour_note +
+    ' Updated whenever you enchant a jewel or save crews; new jewels from chests show after Refresh data.';
 }
 
 let tab = 'bot';

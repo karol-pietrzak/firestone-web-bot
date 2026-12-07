@@ -21,7 +21,7 @@ KEEP = {
     "SetHeroesReply", "CharacterLoad", "CurrenciesLoadReply", "SetGuardiansReply", "LoadFirestoneResearchReply",
     "LoadAlchemistReply", "LoadOracleReply", "LoadScarabGameReply", "LoadMapMissionsReply", "GetExpeditionsReply",
     "LoadWarfrontReply", "GetToLPersonalUpgradesReply", "GetToLGuildUpgradesReply", "LoadInventoryItemsReply",
-    "AccountDataLoad", "LoadAchievementsReply",
+    "AccountDataLoad", "LoadAchievementsReply", "StartCampaignBattleReply",
 }
 
 
@@ -41,14 +41,31 @@ class SnapshotStore:
             pass
 
     def on_message(self, msg: Message) -> None:
+        # Besides the snapshot itself, what the player changes before the next one (for the crew advice):
+        # the war machine crews they save, and jewels they enchant (hero, slot).
         if msg.incoming and msg.name in KEEP:
-            with self._lock:
-                self.messages[msg.name] = {"t": msg.t, "data": msg.data}
-                self.updated = time.time()
-                self.path.parent.mkdir(exist_ok=True)
-                tmp = self.path.with_suffix(".tmp")
-                tmp.write_text(json.dumps({"updated": self.updated, "messages": self.messages}))
-                tmp.replace(self.path)
+            name, data = msg.name, msg.data
+        elif not msg.incoming and msg.name == "ChangeWarMachinesFormation":
+            name, data = msg.name, msg.args
+        elif msg.incoming and msg.name == "EnchantJewelReply":
+            try:
+                hero, slot = (int(x) for x in msg.data[:2])
+            except (TypeError, ValueError):
+                return
+            name, data = "JewelEnchants", (self.get("JewelEnchants") or []) + [[hero, slot]]
+        else:
+            return
+        with self._lock:
+            self.messages[name] = {"t": msg.t, "data": data}
+            if name == "SetHeroesReply":
+                self.messages.pop("JewelEnchants", None)
+            if name == "LoadWarfrontReply":
+                self.messages.pop("ChangeWarMachinesFormation", None)
+            self.updated = time.time()
+            self.path.parent.mkdir(exist_ok=True)
+            tmp = self.path.with_suffix(".tmp")
+            tmp.write_text(json.dumps({"updated": self.updated, "messages": self.messages}))
+            tmp.replace(self.path)
 
     def get(self, name: str):
         with self._lock:

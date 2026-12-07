@@ -11,6 +11,7 @@ import threading
 import time
 import traceback
 
+from firebot_web.analytics import crews
 from firebot_web.analytics.snapshot import SnapshotStore
 from firebot_web.browser.chrome import port_open, start_chrome
 from firebot_web.browser.session import open_game
@@ -47,6 +48,21 @@ class BotRunner:
         self.snapshot = SnapshotStore()
         control.open_game = self.open_game
         control.snapshot = self.snapshot
+
+    CREW_INPUTS = {"SetHeroesReply", "LoadWarfrontReply", "ChangeWarMachinesFormation", "EnchantJewelReply"}
+    _crew_said: str | None = None
+
+    def _crew_advice(self, msg) -> None:
+        """When the heroes' jewels or the war machine crews change, say if better crews exist (once each)."""
+        if msg.name not in self.CREW_INPUTS:
+            return
+        try:
+            line = crews.summary(crews.from_store(self.snapshot))
+        except Exception as e:   # advice only: never let it break the message listener
+            line = f"[crews] could not work out the crews: {e}"
+        if line and line != self._crew_said:
+            self.control.say(line)
+        self._crew_said = line
 
     def open_game(self) -> None:
         """Start the bot's Chrome on the game page (the "Open game" button). Nothing is attached yet, so
@@ -98,6 +114,7 @@ class BotRunner:
             self.control.say("connected to the game")
             socket = GameSocket(session)
             socket.subscribe(self.snapshot.on_message)
+            socket.subscribe(self._crew_advice)        # after the snapshot: it reads the updated data
             # Until the game sends its own data again, the last saved snapshot knows the level.
             socket.character_level = visual_level(json.dumps(self.snapshot.get("CharacterLoad") or []))
             socket.stage = stage_in_data(self.snapshot.get("CharacterLoad"))
