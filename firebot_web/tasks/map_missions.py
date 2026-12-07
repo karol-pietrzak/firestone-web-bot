@@ -11,7 +11,7 @@ import numpy as np
 
 from firebot_web.config import ROOT
 from firebot_web.game import Game
-from firebot_web.tasks.base import Task, now_plus
+from firebot_web.tasks.base import Task, now_plus, report
 from firebot_web.tasks.more import click_green
 from firebot_web.vision import vision as v
 
@@ -385,7 +385,7 @@ class MapMissions(Task):
             mission = int(reply.data[0])
         except (IndexError, TypeError, ValueError):
             pass
-        print(f"[map_missions] started mission {mission} ({duration})")
+        report(game, f"[map_missions] started mission {mission} ({duration})")
         if mission is not None and pins is not None and pins.get(mission) != at:
             pins[mission] = at
             save_pins(pins)

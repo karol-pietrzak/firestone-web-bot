@@ -114,6 +114,7 @@ class Scheduler:
     def __init__(self, game: Game, tasks: list[Task], settings: Settings, control: Control,
                  fillers: list | None = None):
         self.game = game
+        game.say = control.say   # what tasks report goes to the activity log
         self.tasks = tasks
         self.fillers = fillers or []
         self.settings = settings

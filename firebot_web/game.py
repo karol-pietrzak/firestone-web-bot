@@ -63,6 +63,7 @@ class Game:
         self.socket = socket
         self.delay = interaction_delay
         self._reloading = False
+        self.say = print   # the scheduler points this at the activity log
 
     # --- primitives ------------------------------------------------------------------------------
 
@@ -129,7 +130,7 @@ class Game:
             if v.recognise(img) == "main":
                 return
             if not self._reloading and v.has(img, "restart_needed"):
-                print("[game] the game asks for a restart: reloading the page")
+                getattr(self, "say", print)("[game] the game asks for a restart: reloading the page")
                 self.reload_game()
                 continue
             if v.has(img, "new_hero"):

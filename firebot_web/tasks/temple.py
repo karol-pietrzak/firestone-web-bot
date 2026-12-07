@@ -13,7 +13,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 
 from firebot_web.game import Game
-from firebot_web.tasks.base import Task
+from firebot_web.tasks.base import Task, report
 from firebot_web.tasks.more import click_green
 from firebot_web.vision import vision as v
 
@@ -48,7 +48,7 @@ class Temple(Task):
             return datetime.now() + CHECK_EVERY
         popup = game.shot()
         gain = popup_gain(popup)
-        print(f"[temple] run {run_time}, the game offers +{gain}% gold")
+        report(game, f"[temple] run {run_time}, the game offers +{gain}% gold")
         if gain is None or gain < self.min_gain or not v.is_green(popup, POPUP_EMPOWER):
             if gain is None:
                 game.save_shot("temple-gain-unreadable", popup)

@@ -67,3 +67,13 @@ def test_waiting_gift_never_presses_a_paid_deal():
     assert game.went == ["store", "oracle"]
     assert game.in_shop == [DailyRewards.DAILY_DEALS_TAB]   # the tab only: no deal pressed
     assert game.shots == ["oracle-gift-not-found"]
+
+
+def test_free_mystery_box_is_found_on_its_card():
+    """The store's Daily deals tab with today's box waiting (the screen the bot missed on 2026-12-07)."""
+    img = cv2.imread(str(FIX / "store_mystery_box.png"))
+    assert v.recognise(img) == "store"
+    assert len(v.find_green_buttons(img, DailyRewards.MYSTERY_CARD)) == 1
+    x1, _, x2, _ = DailyRewards.MYSTERY_CARD
+    paid = [b for b in v.find_green_buttons(img, (0, 0, 1280, 720)) if not x1 <= b[0] <= x2]
+    assert paid == []                      # the $0.99 / $1.99 deals never count as free

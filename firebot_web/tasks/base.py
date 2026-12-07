@@ -24,6 +24,11 @@ class Task:
         raise NotImplementedError
 
 
+def report(game: Game, line: str) -> None:
+    """A line for the activity log (plain print for a test's stand-in game)."""
+    getattr(game, "say", print)(line)
+
+
 def now_plus(delta: timedelta | None, fallback: timedelta) -> datetime:
     return datetime.now() + (delta if delta is not None else fallback)
 

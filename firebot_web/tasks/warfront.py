@@ -13,7 +13,7 @@ from datetime import datetime, timedelta
 
 from firebot_web.game import POPUP_AREA, Game
 from firebot_web.net.socket import last_daily_reset
-from firebot_web.tasks.base import Task
+from firebot_web.tasks.base import Task, report
 from firebot_web.vision import vision as v
 
 MISSIONS = 5                      # LM0..LM4
@@ -46,7 +46,7 @@ class WarMachineMissions(Task):
             return datetime.now() + timedelta(hours=1)
         won, lost = self._liberate_all(game)
         if won:
-            print(f"[war_machine_missions] liberated {won}" + (f", lost {lost}" if lost else ""))
+            report(game, f"[war_machine_missions] liberated {won}" + (f", lost {lost}" if lost else ""))
         game.home()
         return datetime.now() + self.RETRY_LOST if lost else next_day
 
