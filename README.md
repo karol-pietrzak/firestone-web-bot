@@ -56,7 +56,9 @@ What the app shows:
   hour, time to stage 1000, longest time on one stage, firestones gained, level, peak gold; hover a row for
   what was done in it). A line with the same summary goes to the log after every empowerment.
 - **Analytics:** your heroes, gear and upgrade plan from the game's own data (**Refresh data** reloads the
-  game once to update it).
+  game once to update it), and the best **war machine crews** for your jewels: Thunderclap the strongest,
+  Goliath the toughest. It follows the jewels you enchant and the crews you save; when better crews exist,
+  the activity log says who to move.
 - **Messages:** the newest messages between the game and its server, live, with a filter and sent/received
   choice; click one to see all of it.
 

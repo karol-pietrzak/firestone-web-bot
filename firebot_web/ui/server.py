@@ -8,7 +8,7 @@
   POST /api/pause        POST /api/resume
   POST /api/run/<task>   run a task as soon as possible
   POST /api/open-game    open the bot's Chrome on the game page
-  GET  /api/analytics    progress report and upgrade plan from the latest game data
+  GET  /api/analytics    progress report, upgrade plan and war machine crews from the latest game data
   GET  /api/messages     newest messages to and from the game server (?limit=&q=&dir=in|out)
   POST /api/refresh-data reload the game once to get fresh data
 """
@@ -90,9 +90,16 @@ def make_handler(settings: Settings, control: Control):
                 direction = args.get("dir", "") if args.get("dir") in ("in", "out") else ""
                 self._json(messages.recent(limit, args.get("q", ""), direction))
             elif self.path == "/api/analytics":
+                from firebot_web.analytics import crews
                 from firebot_web.analytics.model import build_report
                 from firebot_web.analytics.snapshot import SnapshotStore
-                self._json(build_report(control.snapshot or SnapshotStore()))
+                store = control.snapshot or SnapshotStore()
+                report = build_report(store)
+                try:
+                    report["crews"] = crews.from_store(store)
+                except Exception as e:   # advice only: the rest of the report still shows
+                    report["crews"] = {"ready": False, "reason": f"Could not work out the crews: {e}"}
+                self._json(report)
             else:
                 self._json({"error": "not found"}, 404)
 
