@@ -33,19 +33,21 @@ ROUTES: dict[str, list[tuple[str, tuple[int, int]]]] = {
     "temple": [("main", (1238, 115)), ("town", (635, 150))],
     "guild_market": [("main", (1238, 115)), ("town", (1005, 100)), ("guild", (410, 160))],
     "warfront": [("main", (1238, 205)), ("map", (1225, 405))],
+    "bag_chests": [("main", (948, 555))],   # the Bag button, above "Bag" in the bottom right
 }
 
 # A screen that can open in place of the target, and the click that turns it into the target. The library
 # reopens on whichever tab was used last: Meteorite research instead of Firestone research.
 DETOURS: dict[tuple[str, str], tuple[int, int]] = {
     ("library", "meteorite"): (1207, 420),   # "Firestone" tab on the right
+    ("bag_chests", "bag"): (975, 200),       # the bag reopens on its last tab: the chest tab on its left
 }
 
 # The game's own hotkeys (Settings > Hotkeys) open these screens from the main screen in one key press:
 # faster and steadier than clicking through the town. The clicked ROUTES stay as the fallback.
 HOTKEYS: dict[str, str] = {
     "town": "t", "map": "m", "library": "l", "alchemist": "a", "temple": "e",
-    "magic_quarter": "g", "oracle": "o",
+    "magic_quarter": "g", "oracle": "o", "bag_chests": "b",
 }
 
 LEVEL_RECT = (52, 76, 102, 98)         # character level under the avatar, main screen

@@ -41,7 +41,7 @@ Terms:
 
 | Feature | Min level |
 |---|---|
-| Daily rewards (Mystery Box, Check-in), Expeditions, Map missions, Firestone research, Guardian training | 1 |
+| Daily rewards (Mystery Box, Check-in), Expeditions, Map missions, Firestone research, Guardian training, Open chests | 1 |
 | Free pickaxes, Engineer tools, Warfront campaign loot, War machine daily missions | 50 |
 | Scarab game shop free token (part of Daily rewards) | 60 |
 | Alchemist experiments | 120 |
@@ -110,6 +110,11 @@ Every 2 hours:
    mail list has unclaimed rewards (or no list has arrived yet); press the green claim of each mail.
 2. Events window: each active event with a red bell is opened; if it has a Challenges tab, press the
    green claim of each finished challenge.
+
+### Open chests (bag)
+Every hour: open the bag (key B), Chests tab. While a cell holds something: click it; in the chest's window press
+the rightmost green button (one chest, or all of that kind), confirmed by the server's Open…Reply; close the
+rewards and go on. No green button, no reply, or rewards that won't close: keep a screenshot and stop.
 
 ### Warfront campaign loot (map)
 Claim the loot. `next_run` = the loot timer.

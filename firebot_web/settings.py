@@ -92,6 +92,9 @@ SECTIONS: list[Section] = [
             help="Claims every reached battle pass reward (golden and free), every 3 hours."),
     Section("tasks.event_prizes", "Event prizes", [_enabled(True)],
             help="Claims rewards waiting in the mailbox (leaderboard prizes) and finished event challenges."),
+    Section("tasks.open_chests", "Open chests", [_enabled(True)],
+            help="Every hour opens what is in the bag's Chests tab: gear, jewel and celestial chests, mystery boxes, "
+                 "Oracle's gifts and Pharaoh's vaults (all free to open)."),
     Section("tasks.temple", "Temple: new run (prestige)", [
         _enabled(False),
         Field("min_gain_percent", "Only when gold gain is at least (%)", "float", 100, min=1, max=1e9,

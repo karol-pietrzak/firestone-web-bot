@@ -1,0 +1,84 @@
+"""Opening chests, on the screens seen on 2026-12-07: the bag with one Solar chest, its window, the rewards."""
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import cv2
+
+from firebot_web.tasks.chests import OpenChests, filled_cells
+from firebot_web.vision import vision as v
+
+FIX = Path(__file__).parent / "fixtures"
+load = lambda name: cv2.imread(str(FIX / f"{name}.png"))   # noqa: E731
+
+
+def test_filled_cells():
+    assert filled_cells(load("bag_chests_empty")) == []
+    assert filled_cells(load("bag_chests_one")) == [(1048, 130)]
+    assert len(filled_cells(load("bag_items"))) == 9
+
+
+def test_bag_screens():
+    assert v.recognise(load("bag_chests_one")) == "bag_chests"
+    assert v.recognise(load("bag_items")) == "bag"
+    assert v.recognise(load("chest_window")) is None
+
+
+class FakeGame:
+    """The bag with one chest; opening it answers only when `reply` is set."""
+
+    def __init__(self, reply="OpenCelestialChestReply"):
+        self.img, self.clicks, self.shots, self.said = load("bag_chests_one"), [], [], []
+        self.reply = reply
+        self.socket = SimpleNamespace(seen_since=lambda t, name: name if self.opened and name == self.reply else None)
+        self.opened = False
+        self.say = self.said.append
+
+    def go(self, target):
+        assert target == "bag_chests"
+
+    def shot(self):
+        return self.img
+
+    def click(self, point, wait=None):
+        self.clicks.append(point)
+        if self.img is BAG_ONE and point == (1048, 130):
+            self.img = WINDOW
+        elif self.img is WINDOW and v.find_green_buttons(WINDOW, OpenChests.OPEN_AREA)[-1] == point:
+            self.opened, self.img = True, OPENED
+
+    def back_to(self, screen):
+        self.img = load("bag_chests_empty")
+        return True
+
+    def sleep(self, s):
+        pass
+
+    def save_shot(self, label, img=None):
+        self.shots.append(label)
+
+
+BAG_ONE, WINDOW, OPENED = load("bag_chests_one"), load("chest_window"), load("chest_opened")
+
+
+def _game(**kw):
+    g = FakeGame(**kw)
+    g.img = BAG_ONE
+    return g
+
+
+def test_opens_the_chest_and_says_so():
+    game = _game()
+    OpenChests().run(game)
+    assert game.opened and game.shots == []
+    assert game.said == ["[open_chests] opened 1: CelestialChest"]
+
+
+def test_stops_when_the_server_does_not_answer():
+    game = _game(reply=None)
+    OpenChests._wait_for_reply.__defaults__ = (0.5,)
+    try:
+        OpenChests().run(game)
+    finally:
+        OpenChests._wait_for_reply.__defaults__ = (6.0,)
+    assert game.shots == ["chest-no-reply"] and game.said == []
