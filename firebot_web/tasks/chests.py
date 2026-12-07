@@ -36,7 +36,7 @@ def filled_cells(img: np.ndarray) -> list[tuple[int, int]]:
 
 class OpenChests(Task):
     name = "open_chests"
-    OPEN_AREA = (310, 520, 970, 610)   # the chest window's open button(s), under the chest
+    OPEN_AREA = (310, 520, 970, 680)   # the open button(s): y 563 in a chest window, 626 in the taller Oracle's gift one
     MAX_OPENINGS = 30                  # per run; the rest wait for the next one
     EVERY = timedelta(hours=1)
 
