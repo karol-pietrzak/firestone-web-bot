@@ -153,6 +153,9 @@ class Game:
         path = "not kept" if quiet else self.save_shot("lost")
         raise NavigationError(f"Could not get back to the main screen (screenshot {path}).")
 
+    def press(self, key: str) -> None:
+        self.session.page.keyboard.press(key)
+
     def back_to(self, screen: str, attempts: int = 5) -> bool:
         """Close popups until `screen` shows again (e.g. back to the map after a preview)."""
         for _ in range(attempts):
