@@ -12,7 +12,7 @@ import time
 from datetime import datetime, timedelta
 
 from firebot_web.game import Game
-from firebot_web.tasks.base import Task, now_plus
+from firebot_web.tasks.base import Task, now_plus, report
 from firebot_web.vision import vision as v
 
 
@@ -67,7 +67,7 @@ class DailyRewards(Task):
 
     name = "daily_rewards"
     MYSTERY_TAB = (302, 65)       # the store reopens on the tab used last
-    MYSTERY_PANEL = (20, 170, 240, 650)
+    MYSTERY_CARD = (270, 190, 570, 615)   # Daily deals tab: the free box card; the paid deals right of it are orange
     CHECKIN_TAB = (993, 68)
     CHECKIN_BUTTON = (852, 604, 976, 640)
     CHECKIN_TIMER = (720, 608, 840, 636)
@@ -84,7 +84,7 @@ class DailyRewards(Task):
         box_free = daily is not None and daily.waiting("mystery_box", now)
         game.go("store")
         game.click(self.MYSTERY_TAB, wait=1.5)
-        if click_green(game, self.MYSTERY_PANEL, limit=1, screen="store"):
+        if click_green(game, self.MYSTERY_CARD, limit=1, screen="store"):
             game.save_shot("mystery-box-claimed")
         elif box_free:
             # The server says today's box is still free, but no green button was found: keep the screen.
@@ -116,7 +116,7 @@ class DailyRewards(Task):
             if game.wait_for_message("OraclesGiftDailyClaimReply", since=sent, timeout=6) is None:
                 game.save_shot("oracle-gift-no-reply")
             else:
-                print("[daily_rewards] claimed the Oracle's gift")
+                report(game, "[daily_rewards] claimed the Oracle's gift")
         else:
             # The server says the gift is waiting, but no green button was found: keep the screen.
             game.save_shot("oracle-gift-not-found")

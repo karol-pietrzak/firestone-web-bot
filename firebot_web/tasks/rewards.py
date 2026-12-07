@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 import numpy as np
 
 from firebot_web.game import Game
-from firebot_web.tasks.base import Task
+from firebot_web.tasks.base import Task, report
 from firebot_web.vision import vision as v
 
 
@@ -64,7 +64,7 @@ class Quests(Task):
             game.click(tab, wait=1.5)
             total += claim_greens(game, self.CLAIM_COLUMN, "QuestClaimReply", "profile")
         if total:
-            print(f"[quests] claimed {total}")
+            report(game, f"[quests] claimed {total}")
         game.home()
         return datetime.now() + self.EVERY
 
@@ -148,7 +148,7 @@ class BattlePass(Task):
             if same_view(before, game.shot(), area):
                 break
         if claimed:
-            print(f"[battle_pass] claimed {claimed}")
+            report(game, f"[battle_pass] claimed {claimed}")
         game.home()
         return datetime.now() + self.EVERY
 
