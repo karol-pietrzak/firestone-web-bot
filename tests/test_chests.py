@@ -116,3 +116,9 @@ def test_closes_gear_chest_rewards_without_an_x():
         game.img = BAG_ONE
         OpenChests().run(game)
         assert game.shots == [] and game.said == ["[open_chests] opened 1: GearChest"], way
+
+
+def test_oracles_gift_opens_all_at_once():
+    """The Oracle's gift window is taller: its buttons (x1, x3) are lower than a chest's."""
+    buttons = v.find_green_buttons(load("oracle_gift_window"), OpenChests.OPEN_AREA)
+    assert len(buttons) == 2 and max(buttons) == (727, 626)   # x3
