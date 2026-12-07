@@ -61,12 +61,30 @@ class OpenChests(Task):
                 break
             opened.append(reply.removeprefix("Open").removesuffix("Reply"))
             game.sleep(1.5)                          # the rewards' close button answers only after this
-            if not game.back_to("bag_chests"):
+            if not self._close_rewards(game):
                 game.save_shot("chest-rewards-not-closed")
                 break
         if opened:
             report(game, f"[open_chests] opened {len(opened)}: {', '.join(opened)}")
         return datetime.now() + self.EVERY
+
+    BLANK = (640, 330)   # between the rewards and the chest: nothing to press there
+
+    def _close_rewards(self, game: Game) -> bool:
+        """Back to the bag. Most rewards have a close X; a gear chest's (seen 2026-12-07) has none, so then
+        Escape, then a tap on an empty spot. If that closes the bag too, it is opened again."""
+        if game.back_to("bag_chests"):
+            return True
+        for act in (lambda: game.press("Escape"), lambda: game.click(self.BLANK)):
+            act()
+            game.sleep(1.0)
+            screen = v.recognise(game.shot())
+            if screen == "bag_chests" or game.back_to("bag_chests"):
+                return True
+            if screen == "main":
+                game.go("bag_chests")
+                return True
+        return False
 
     @staticmethod
     def _wait_for_reply(game: Game, since: float, timeout: float = 6.0) -> str | None:

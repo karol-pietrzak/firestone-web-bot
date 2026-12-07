@@ -82,3 +82,37 @@ def test_stops_when_the_server_does_not_answer():
     finally:
         OpenChests._wait_for_reply.__defaults__ = (6.0,)
     assert game.shots == ["chest-no-reply"] and game.said == []
+
+
+class GearGame(FakeGame):
+    """A gear chest: its rewards have no close X; Escape closes them (or the tap on an empty spot does)."""
+
+    def __init__(self, closes_with):
+        super().__init__(reply="OpenGearChestReply")
+        self.closes_with, self.pressed = closes_with, []
+
+    def click(self, point, wait=None):
+        super().click(point, wait)
+        if self.img is OPENED:
+            self.img = GEAR_OPENED
+        elif self.img is GEAR_OPENED and self.closes_with == "tap" and point == OpenChests.BLANK:
+            self.img = load("bag_chests_empty")
+
+    def press(self, key):
+        self.pressed.append(key)
+        if self.img is GEAR_OPENED and self.closes_with == "Escape":
+            self.img = load("bag_chests_empty")
+
+    def back_to(self, screen):
+        return v.recognise(self.img) == screen
+
+
+GEAR_OPENED = load("gear_chest_opened")
+
+
+def test_closes_gear_chest_rewards_without_an_x():
+    for way in ("Escape", "tap"):
+        game = GearGame(way)
+        game.img = BAG_ONE
+        OpenChests().run(game)
+        assert game.shots == [] and game.said == ["[open_chests] opened 1: GearChest"], way
