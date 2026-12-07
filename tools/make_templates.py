@@ -38,6 +38,8 @@ TEMPLATES = [
     ("screen_wm_liberation", "wm_liberation_done.png", (522, 30, 758, 64)),  # "Liberation mission" title
     ("screen_oracle_market", "oracle_market.png", (30, 308, 215, 346)),  # "Celestial chests" tab (Oracle's shop)
     ("screen_store", "market.png", (560, 40, 740, 95)),           # chest and backpack tabs: same on every store tab
+    ("screen_bag_chests", "bag_chests.png", (1075, 38, 1160, 64)),  # "Chests" title of the bag (B)
+    ("screen_bag", "bag_chests.png", (950, 185, 1000, 290)),        # the bag's chest and gem tabs: on every bag tab
     ("screen_temple", "temple.png", (765, 98, 1065, 134)),       # "Temple of eternals" title
     ("screen_guild_market", "supplies.png", (30, 302, 125, 340)), # "Market" tab label (guild shop only)
     ("screen_profile", "profile.png", (740, 8, 900, 45)),         # "Statistics" tab (character window)

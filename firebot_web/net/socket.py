@@ -61,7 +61,7 @@ AUTOMATIC_COMMANDS = {
     "UpdateCharacter", "UpdateAchievement", "UpdateOnlineStatus", "TavernAskForBeers", "AskForMeteorites",
     "GetSocialsOnlineStatus", "GetOnlineUsers", "GetAllLeaderboardData", "EditLeaderboardData",
     "SetUserAnalyticsResourceUsage", "SetUserAnalyticsDeviceInfo", "EditHDSAccountData", "LoadSpecialOffers",
-    "AuthenticateUser", "LoadUserData", "LoadAchievements", "PostInstallEvents", "UpdateUnclaimedFreePickaxes",
+    "AuthenticateUser", "LoadUserData", "LoadNecessaryData", "LoadAchievements", "PostInstallEvents", "UpdateUnclaimedFreePickaxes",
 }
 
 
