@@ -121,3 +121,17 @@ def test_pins_under_the_bottom_banner_found_in_the_raised_view(monkeypatch, tmp_
     patch_vision(monkeypatch, game2, candidates=[])
     t._start_idle(game2, framed=True)                   # known now: raised and clicked straight away
     assert game2.started == [8] and game2.clicks[0] == (770, 480)
+
+
+def test_a_stale_end_time_is_forgotten(tmp_path):
+    """Seen 2026-12-07: a mission's end an hour gone made the task run every 12 s for 24 minutes."""
+    import time
+    from datetime import datetime
+    from firebot_web.net.socket import MapState
+
+    state = MapState(path=tmp_path / "speed.json")
+    now = time.time()
+    state.running = {1: (now - 7200, 3600), 2: (now - 600, 1800)}      # ended an hour ago; ends in 20 minutes
+    game = SimpleNamespace(socket=SimpleNamespace(map=state))
+    nxt = MapMissions()._next_run(game)
+    assert 1 not in state.running and abs((nxt - datetime.now()).total_seconds() - 1200) < 5

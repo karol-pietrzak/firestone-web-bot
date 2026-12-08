@@ -247,6 +247,12 @@ class MapMissions(Task):
         if not framed:
             game.save_shot("map-not-framed")
         self._start_idle(game, framed)
+        idle = getattr(getattr(game.socket, "map", None), "idle", None)
+        if idle and self._idle_map(game):
+            # Squads are free and the server still lists missions waiting: say which, with a screenshot, so a
+            # mission the bot can't start doesn't wait unseen until the missions refresh.
+            report(game, f"[map_missions] squads are free but missions {', '.join(map(str, sorted(idle)))} still "
+                         f"wait ({game.save_shot('map-missions-left')})")
         return self._next_run(game)
 
     # A finished mission shows a green Claim button in the left list instead of its timer. Claiming opens
@@ -283,8 +289,11 @@ class MapMissions(Task):
                     return
                 point = self._show(game, pins[mission])
                 done.append(pins[mission])
-                if point is not None:
-                    self._try_start(game, point, pins, pins[mission])
+                if point is None:
+                    report(game, f"[map_missions] mission {mission}: its pin {pins[mission]} can't be shown clear "
+                                 f"of the screen's bars")
+                elif self._try_start(game, point, pins, pins[mission]) is None:
+                    report(game, f"[map_missions] mission {mission}: {self._why}")
             idle = game.socket.map.idle
             if idle is not None and not any(t not in pins for t in idle):
                 return   # every waiting mission was known: nothing left to look for
@@ -344,6 +353,8 @@ class MapMissions(Task):
         self._shift = shift
         return True
 
+    _why = ""
+
     def _show(self, game: Game, at: tuple[int, int]) -> tuple[int, int] | None:
         """Screen point of the framed-map point `at`, in the first view that shows it clear of the bars."""
         for shift in sorted(VIEW_SHIFTS, key=lambda s: (s != self._shift, s != 0)):
@@ -371,6 +382,8 @@ class MapMissions(Task):
         game.click(point, wait=1.2)
         preview = game.shot()
         if v.recognise(preview) != "mission_preview" or not v.is_green(preview, PREVIEW_START):
+            self._why = (f"its pin {at} opened '{v.recognise(preview)}', not a mission with a free Start "
+                         f"({game.save_shot('map-pin-not-startable', preview)})")
             game.back_to("map")
             return None
         duration = v.read_duration(preview, PREVIEW_TIME)
@@ -379,7 +392,8 @@ class MapMissions(Task):
         reply = game.wait_for_message("StartMapMissionReply", since=sent)
         game.back_to("map")
         if reply is None:
-            return None   # most likely not enough free squads for this one
+            self._why = "the server didn't confirm the start (not enough free squads?)"
+            return None
         mission = None
         try:
             mission = int(reply.data[0])
@@ -395,10 +409,17 @@ class MapMissions(Task):
         return mission
 
     def _next_run(self, game: Game) -> datetime:
-        ends = getattr(getattr(game.socket, "map", None), "ends", None)
+        state = getattr(game.socket, "map", None)
+        ends = getattr(state, "ends", None)
+        if ends and getattr(state, "running", None) is not None:
+            # A mission that ended over a minute ago was claimed by now if it could be: its end is stale (seen
+            # 2026-12-07, when one made this task run every 12 s for 24 minutes). Forget it.
+            for mission in [m for m, end in ends.items() if end < time.time() - 60]:
+                state.running.pop(mission, None)
+            ends = state.ends
         if ends:
             # The server's own end times: no timer to misread.
-            return datetime.fromtimestamp(min(ends.values()))
+            return datetime.fromtimestamp(max(min(ends.values()), time.time() + 30))
         remaining = [r for _, r in read_panel(game) if r is not None]
         img = game.shot()
         if remaining:
