@@ -25,7 +25,7 @@ import math
 from firebot_web.analytics.model import HERO_INFO, HERO_NAMES
 
 GOLIATH, THUNDERCLAP = 0, 2
-MACHINE_NAMES = {0: "Goliath", 2: "Thunderclap", 4: "Golden horned", 7: "Healer (green crystal)", 11: "Airship"}
+MACHINE_NAMES = {0: "Goliath", 2: "Thunderclap", 4: "Golden horned", 7: "Healer (green crystal)", 11: "Cloudfist"}
 DAMAGE, HEALTH, ARMOUR = 0, 1, 2
 STAT_SLOTS = {DAMAGE: (0, 3, 4), HEALTH: (1, 3, 5), ARMOUR: (2, 4, 5)}
 ROLE_STAT = {"Damage": DAMAGE, "Healer": HEALTH, "Tank": ARMOUR}
@@ -150,7 +150,8 @@ def recommend(heroes: list[dict], formation: dict[int, list[int]], battle: list 
     machines = []
     for code in sorted(formation, key=lambda c: (c != THUNDERCLAP, c != GOLIATH, c)):
         now, new = formation[code], plan[code]
-        row = {"code": code, "name": MACHINE_NAMES.get(code, f"Machine {code}"),
+        row = {"code": code, "name": MACHINE_NAMES.get(code, f"Machine {code}"), "codes_now": list(now),
+               "codes_best": list(new),
                "now": [hero_name(h) for h in now], "best": [hero_name(h) for h in new],
                "add": [hero_name(h) for h in new if h not in now],
                "remove": [hero_name(h) for h in now if h not in new]}
@@ -182,6 +183,25 @@ def _decode(item):
     return item
 
 
+def formation_of(store) -> tuple[dict[int, list[int]], dict[int, int], bool] | None:
+    """(machine code -> hero codes, machine code -> squad spot, whether the order is the game's freshly loaded
+    one) from the saved data: the crews the player saved since the load win."""
+    warfront = store.get("LoadWarfrontReply")
+    front = next((x for x in warfront or [] if isinstance(x, dict) and "formationList" in x), None)
+    if not front:
+        return None
+    rows, fresh = front["formationList"], True
+    changed = store.get("ChangeWarMachinesFormation")
+    if changed:
+        try:
+            rows, fresh = json.loads(changed[0])["list"], False
+        except (ValueError, KeyError, TypeError, IndexError):
+            pass
+    crews = {int(f["code"]): [int(h) for h in f["warMachineHeroCodes"]] for f in rows}
+    spots = {int(f["code"]): int(f.get("spotIndex", -1)) for f in rows}
+    return crews, spots, fresh
+
+
 def from_store(store) -> dict:
     """The recommendation from the saved game data (analytics snapshot), with the player's later changes."""
     heroes_msg = store.get("SetHeroesReply")
@@ -190,13 +210,7 @@ def from_store(store) -> dict:
     front = next((x for x in warfront or [] if isinstance(x, dict) and "formationList" in x), None)
     if not heroes or not front:
         return {"ready": False, "reason": "No war machine data yet. Use 'Refresh data' (the game reloads once)."}
-    formation = {int(f["code"]): list(f["warMachineHeroCodes"]) for f in front["formationList"]}
-    changed = store.get("ChangeWarMachinesFormation")   # the player's own changes since the game loaded
-    if changed:
-        try:
-            formation = {int(f["code"]): list(f["warMachineHeroCodes"]) for f in json.loads(changed[0])["list"]}
-        except (ValueError, KeyError, TypeError, IndexError):
-            pass
+    formation = formation_of(store)[0]   # with the player's own changes since the game loaded
     heroes = [dict(h, jewelsRaw=[dict(j) for j in h.get("jewelsRaw", [])]) for h in heroes]
     for hero, slot in store.get("JewelEnchants") or []:   # jewels enchanted since the game loaded
         for h in heroes:

@@ -66,6 +66,10 @@ SECTIONS: list[Section] = [
     Section("tasks.war_machine_missions", "War machines: daily missions", [_enabled(True)],
             help="Needs level 50. Plays the daily liberation missions of the war machine campaign after the "
                  "daily reset (10:00 in Poland); a lost one is tried again 3 hours later."),
+    Section("tasks.war_machine_crews", "War machines: adjust crews", [_enabled(False)],
+            help="Needs level 50. When better war machine crews exist (see Analytics), the bot moves the heroes on "
+                 "the Squad screen by itself (checked every hour). Off: only the 'Apply best crews' button on the "
+                 "Analytics tab does it."),
     Section("tasks.guardian_training", "Guardian training", [
         _enabled(True),
         Field("guardian_index", "Guardian", "choice", None,

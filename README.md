@@ -18,6 +18,7 @@ behind your other windows (or with the screen off), and has a settings page in y
 | Engineer tools | Claims the tools when ready |
 | Warfront loot | Claims the campaign loot when ready |
 | War machines: daily missions | After the daily reset (10:00 in Poland) plays the campaign's daily liberation missions and takes their rewards; skipped when the server lists them all done; a lost one is tried again 3 hours later |
+| War machines: adjust crews | Puts the heroes on the war machines the crew advice recommends (Squad screen), checked by what the game saves. Off by default: the Analytics tab's **Apply best crews now** does it on request |
 | Guardian training | Trains the chosen guardian with the free Train button |
 | Guild expeditions | Claims and starts expeditions |
 | Free pickaxes | Claims them once at least N have built up |
@@ -62,7 +63,7 @@ What the app shows:
   seconds) and the enchants, seals and chest items you get, so it stays current without reloading
   (**Refresh data** reloads the game for everything else). Also the upgrade plan, and the best **war machine crews** for your jewels: Thunderclap the strongest,
   Goliath the toughest. It follows the jewels you enchant and the crews you save; when better crews exist,
-  the activity log says who to move.
+  the activity log says who to move, and **Apply best crews now** has the bot move them.
 - **Messages:** the newest messages between the game and its server, live, with a filter and sent/received
   choice; click one to see all of it.
 

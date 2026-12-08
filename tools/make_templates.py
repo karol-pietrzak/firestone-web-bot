@@ -35,6 +35,9 @@ TEMPLATES = [
     ("screen_guild", "guild.png", (585, 4, 695, 36)),             # "Guild" banner
     ("screen_expeditions", "expeditions2.png", (530, 32, 750, 60)),  # "Guild expeditions"
     ("screen_wm_daily", "wm_daily.png", (548, 46, 732, 80)),      # "Daily missions" popup (war machines)
+    ("screen_wm_mission", "wm_mission.png", (820, 66, 1032, 116)),  # campaign mission window: "Battle formation"
+    ("screen_wm_squad", "wm_squad.png", (960, 25, 1150, 78)),       # Squad: "Choose your war machines"
+    ("screen_wm_crew", "wm_crew.png", (540, 12, 740, 48)),          # a machine's "Select crew" window
     ("screen_wm_liberation", "wm_liberation_done.png", (522, 30, 758, 64)),  # "Liberation mission" title
     ("screen_oracle_market", "oracle_market.png", (30, 308, 215, 346)),  # "Celestial chests" tab (Oracle's shop)
     ("screen_store", "market.png", (560, 40, 740, 95)),           # chest and backpack tabs: same on every store tab

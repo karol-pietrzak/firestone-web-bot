@@ -1,0 +1,214 @@
+"""War machine crews (RULES.md §2): put the heroes on the war machines the crew advice recommends.
+
+The way there (seen 2026-12-08): the war front's campaign map opens centred on the current mission; clicking it
+opens the mission's window (never its Fight button), whose "Battle formation" opens the Squad screen. Each
+machine sits on a fixed spot of that screen with its crew in a row and a green pencil that opens "Select crew":
+the machine's heroes in a row at the top ("Selected heroes"), and below them the heroes free to choose plus its
+own. Clicking a selected hero takes them off; clicking a free one puts them on; the window's Save changes keeps
+that in the squad, and the Squad screen's Save changes sends it all to the server (ChangeWarMachinesFormation).
+
+Heroes are told apart by their portraits. Right after the game loads, a machine's "Selected heroes" are shown
+in the order the game's data lists them, so each portrait is learnt from there (and kept in
+data/hero_portraits). Later the order on screen can differ from the data, so then nothing is learnt; a hero
+the bot needs but has never seen makes it reload the game once. Whatever happens, the result is checked
+against what the game sends to the server.
+"""
+
+from __future__ import annotations
+
+import time
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import cv2
+import numpy as np
+
+from firebot_web.analytics import crews as advice
+from firebot_web.config import ROOT
+from firebot_web.game import Game
+from firebot_web.tasks.base import Task, report
+from firebot_web.vision import vision as v
+
+PORTRAITS = ROOT / "data" / "hero_portraits"
+MISSION = (640, 357)                  # the campaign map is centred on the current mission
+BATTLE_FORMATION = (925, 91)
+SQUAD_SAVE = (767, 56)
+SQUAD_CLOSE = (1226, 38)
+CREW_SAVE = (1114, 144)
+CREW_CLOSE = (1238, 30)
+# The pencil of the machine on each squad spot (spotIndex in the game's data).
+PENCILS = {0: (836, 585), 1: (836, 390), 2: (425, 683), 3: (404, 293), 4: (383, 488)}
+SELECTED = [(422 + 107 * i, 170) for i in range(5)]   # "Selected heroes" cards, left to right
+SELECTED_AREA = (370, 118, 900, 222)
+LIST_AREA = (300, 330, 1250, 600)
+FACE = (-38, -22, 18, 20)             # the face on a hero card, clear of its stars, tick and level
+MATCH = 0.85
+
+
+def face(img: np.ndarray, centre: tuple[int, int]) -> np.ndarray:
+    x, y = centre
+    return img[y + FACE[1]:y + FACE[3], x + FACE[0]:x + FACE[2]].copy()
+
+
+def find_face(img: np.ndarray, portrait: np.ndarray, area: tuple[int, int, int, int]) -> tuple[int, int] | None:
+    """Centre of the card showing this portrait inside `area`, or None."""
+    x1, y1, x2, y2 = area
+    result = cv2.matchTemplate(img[y1:y2, x1:x2], portrait, cv2.TM_CCOEFF_NORMED)
+    _, score, _, at = cv2.minMaxLoc(result)
+    return (x1 + at[0] - FACE[0], y1 + at[1] - FACE[1]) if score >= MATCH else None
+
+
+class Portraits:
+    def __init__(self, folder: Path = PORTRAITS):
+        self.folder = folder
+
+    def get(self, hero: int) -> np.ndarray | None:
+        path = self.folder / f"{hero}.png"
+        return cv2.imread(str(path)) if path.exists() else None
+
+    def learn(self, img: np.ndarray, heroes: list[int]) -> None:
+        """Keep the portraits of a crew shown in the game's own order (just after a load)."""
+        self.folder.mkdir(parents=True, exist_ok=True)
+        for hero, centre in zip(heroes, SELECTED):
+            if self.get(hero) is None:
+                cv2.imwrite(str(self.folder / f"{hero}.png"), face(img, centre))
+
+    def forget(self) -> None:
+        for f in self.folder.glob("*.png"):
+            f.unlink()
+
+
+class CrewError(Exception):
+    pass
+
+
+class WarMachineCrews(Task):
+    name = "war_machine_crews"
+    min_level = 50
+    manual = True                      # the Analytics button runs it even while it is switched off
+    EVERY = timedelta(hours=1)
+
+    def __init__(self, settings=None, portraits: Portraits | None = None):
+        super().__init__(settings)
+        self.portraits = portraits or Portraits()
+
+    def run(self, game: Game) -> datetime:
+        later = datetime.now() + self.EVERY
+        store = getattr(game, "snapshot", None)
+        plan = advice.from_store(store) if store is not None else {"ready": False}
+        if not plan.get("ready") or not plan.get("changes"):
+            return later
+        formation = advice.formation_of(store)
+        if formation is None:
+            return later
+        crews, spots, fresh = formation
+        target = {m["code"]: m["codes_best"] for m in plan["machines"]}
+        moving_in = {h for code in target for h in set(target[code]) - set(crews.get(code, []))}
+        unknown = [h for h in moving_in if self.portraits.get(h) is None]
+        if unknown and not fresh:
+            # The order on screen may not be the data's: reload once so the portraits can be learnt.
+            report(game, "[crews] reloading the game once to learn the heroes' portraits")
+            if not game.reload_game():
+                return later
+            formation = advice.formation_of(store)
+            if formation is None or not formation[2]:
+                return later
+            crews, spots, fresh = formation
+        try:
+            self._apply(game, crews, spots, fresh, target)
+        except CrewError as e:
+            report(game, f"[crews] could not change the crews: {e} ({game.save_shot('crews')})")
+            self._leave(game)
+            return later
+        self._leave(game)
+        return later
+
+    # --- the screens ----------------------------------------------------------------------------------------
+
+    def _open_squad(self, game: Game) -> None:
+        game.go("warfront")
+        game.click(MISSION, wait=2.0)
+        if not game.wait_for("wm_mission", timeout=4):
+            raise CrewError("the campaign mission's window did not open")
+        game.click(BATTLE_FORMATION, wait=2.0)
+        if not game.wait_for("wm_squad", timeout=5):
+            raise CrewError("the Squad screen did not open")
+
+    def _open_crew(self, game: Game, spot: int) -> np.ndarray:
+        x, y = PENCILS[spot]
+        if not v.is_green(game.shot(), (x - 18, y - 18, x + 18, y + 18)):   # the pencils are too small to find
+            raise CrewError(f"no crew button on squad spot {spot}")
+        game.click((x, y), wait=1.5)
+        if not game.wait_for("wm_crew", timeout=4):
+            raise CrewError("the crew window did not open")
+        return game.shot()
+
+    def _save_crew(self, game: Game) -> None:
+        if v.is_green(game.shot(), (1020, 118, 1210, 170)):
+            game.click(CREW_SAVE, wait=1.5)
+        else:
+            game.click(CREW_CLOSE, wait=1.5)
+        if not game.wait_for("wm_squad", timeout=4):
+            raise CrewError("the crew window did not close")
+
+    def _apply(self, game: Game, crews: dict, spots: dict, fresh: bool, target: dict) -> None:
+        self._open_squad(game)
+        # First take every leaving hero off (they become free), then put the arriving ones on.
+        for code, heroes in target.items():
+            leaving = [h for h in crews.get(code, []) if h not in heroes]
+            if not leaving:
+                continue
+            img = self._open_crew(game, spots[code])
+            if fresh:
+                self.portraits.learn(img, crews[code])
+            for hero in leaving:
+                portrait = self.portraits.get(hero)
+                at = find_face(game.shot(), portrait, SELECTED_AREA) if portrait is not None else None
+                if at is None:
+                    raise CrewError(f"hero {hero} not found on {advice.MACHINE_NAMES.get(code, code)}")
+                game.click(at, wait=1.0)
+            self._save_crew(game)
+        for code, heroes in target.items():
+            arriving = [h for h in heroes if h not in crews.get(code, [])]
+            if not arriving:
+                continue
+            self._open_crew(game, spots[code])
+            for hero in arriving:
+                portrait = self.portraits.get(hero)
+                at = find_face(game.shot(), portrait, LIST_AREA) if portrait is not None else None
+                if at is None:
+                    raise CrewError(f"hero {hero} not found among the free heroes")
+                game.click(at, wait=1.0)
+            self._save_crew(game)
+        sent = time.time()
+        game.click(SQUAD_SAVE, wait=2.0)
+        msg = game.socket.seen_since(sent, "ChangeWarMachinesFormation", incoming=False)
+        if game.wait_for_message("ChangeWarMachinesFormationReply", since=sent) is None or msg is None:
+            raise CrewError("the server did not confirm the new crews")
+        import json
+        try:
+            saved = {int(f["code"]): sorted(int(h) for h in f["warMachineHeroCodes"])
+                     for f in json.loads(msg.args[0])["list"]}
+        except (ValueError, KeyError, TypeError, IndexError):
+            raise CrewError("could not read the crews the game saved")
+        wrong = [advice.MACHINE_NAMES.get(c, c) for c, h in target.items() if saved.get(c) != sorted(h)]
+        if wrong:
+            self.portraits.forget()      # a portrait was wrong: learn them again after the next load
+            raise CrewError(f"the saved crews differ from the plan on {', '.join(map(str, wrong))}")
+        names = "; ".join(f"{', '.join(advice.hero_name(h) for h in heroes if h not in crews.get(code, []))} onto "
+                          f"{advice.MACHINE_NAMES.get(code, code)}"
+                          for code, heroes in target.items() if set(heroes) - set(crews.get(code, [])))
+        report(game, f"[crews] crews changed: {names}")
+
+    @staticmethod
+    def _leave(game: Game) -> None:
+        """Close the crew window and the Squad screen without saving anything more, then go home."""
+        for _ in range(3):
+            screen = game.screen()
+            if screen == "wm_crew":
+                game.click(CREW_CLOSE, wait=1.0)
+            elif screen == "wm_squad":
+                game.click(SQUAD_CLOSE, wait=1.0)
+            else:
+                break
+        game.home()

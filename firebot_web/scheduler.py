@@ -182,8 +182,9 @@ class Scheduler:
 
     def is_allowed(self, task: Task) -> bool:
         """Enabled and the level allows it. An unknown level blocks tasks that need one."""
-        if not task.enabled:
-            return False
+        return task.enabled and self._level_allows(task)
+
+    def _level_allows(self, task: Task) -> bool:
         return task.min_level <= 1 or (self.level is not None and self.level >= task.min_level)
 
     def due(self, now: datetime | None = None) -> Task | None:
@@ -367,7 +368,8 @@ class Scheduler:
             # "Run now" is an explicit request: it runs even while the player is active.
             self._refresh_level()
             for task in forced:
-                if self.is_allowed(task):
+                # A task meant to run on request (the crews button) runs even while switched off.
+                if self.is_allowed(task) or (getattr(task, "manual", False) and self._level_allows(task)):
                     self.run_task(task)
             for filler in forced_fillers:
                 self.run_filler_now(filler)
