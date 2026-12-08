@@ -32,6 +32,7 @@ ROUTES: dict[str, list[tuple[str, tuple[int, int]]]] = {
     "expeditions": [("main", (1238, 115)), ("town", (1005, 100)), ("guild", (160, 260))],
     "temple": [("main", (1238, 115)), ("town", (635, 150))],
     "guild_market": [("main", (1238, 115)), ("town", (1005, 100)), ("guild", (410, 160))],
+    "arcane_crystal": [("main", (1238, 115)), ("town", (1005, 100)), ("guild", (1112, 560))],
     "warfront": [("main", (1238, 205)), ("map", (1225, 405))],
     "bag_chests": [("main", (948, 555))],   # the Bag button, above "Bag" in the bottom right
 }

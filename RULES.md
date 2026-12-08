@@ -42,7 +42,7 @@ Terms:
 | Feature | Min level |
 |---|---|
 | Daily rewards (Mystery Box, Check-in), Expeditions, Map missions, Firestone research, Guardian training, Open chests | 1 |
-| Free pickaxes, Engineer tools, Warfront campaign loot, War machine daily missions, War machine crews | 50 |
+| Free pickaxes, Arcane crystal, Engineer tools, Warfront campaign loot, War machine daily missions, War machine crews | 50 |
 | Scarab game shop free token (part of Daily rewards) | 60 |
 | Alchemist experiments | 120 |
 | Oracle rituals, Oracle's gift (part of Daily rewards) | 200 |
@@ -69,6 +69,12 @@ Terms:
 1. Open the guild shop, read the free pickaxe count.
 2. Claim only if count ≥ `pickaxe_claim_threshold` (default 30, range 1–30).
 3. `next_run` = the pickaxe refill timer.
+
+### Arcane crystal (guild)
+Every hour: Guild -> Arcane crystal. If its Hit button is grey there are no pickaxes: done. Otherwise set the
+pickaxes per hit to x20 (the button on the bottom right cycles x1 -> x5 -> x10 -> x20), then press Hit while it
+is green; each press must go to the server (ArcaneCrystalHit, which says how many pickaxes it spent). If
+another window opens (the crystal broke), close it and go on. At most 40 presses a run.
 
 ### Map missions
 1. Open the map.

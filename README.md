@@ -22,6 +22,7 @@ behind your other windows (or with the screen off), and has a settings page in y
 | Guardian training | Trains the chosen guardian with the free Train button |
 | Guild expeditions | Claims and starts expeditions |
 | Free pickaxes | Claims them once at least N have built up |
+| Arcane crystal | Every hour hits the guild's arcane crystal with all your pickaxes, 20 per hit |
 | Quests | Claims finished daily and weekly quests |
 | Battle pass | Claims every reached battle pass reward, golden and free |
 | Event prizes | Claims rewards waiting in the mailbox (leaderboard prizes) and finished event challenges |
