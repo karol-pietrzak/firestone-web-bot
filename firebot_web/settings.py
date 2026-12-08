@@ -81,6 +81,8 @@ SECTIONS: list[Section] = [
         Field("pickaxe_claim_threshold", "Claim when at least", "int", 30, min=1, max=30,
               help="30 waits for the maximum."),
     ], help="Needs level 50."),
+    Section("tasks.arcane_crystal", "Arcane crystal", [_enabled(True)],
+            help="Needs level 50. Every hour: hits the guild's arcane crystal with all your pickaxes (20 per hit)."),
     Section("tasks.firestone_research", "Firestone research", [_enabled(True)],
             help="Claims finished research and keeps both slots busy: scrolls each tree and tries the other "
                  "trees when the current one has nothing to research."),

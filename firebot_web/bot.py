@@ -29,12 +29,13 @@ from firebot_web.tasks.rewards import BattlePass, EventPrizes, Quests
 from firebot_web.tasks.simple import EngineerTools, GuardianTraining, WarfrontLoot
 from firebot_web.tasks.temple import Temple
 from firebot_web.tasks.chests import OpenChests
+from firebot_web.tasks.crystal import ArcaneCrystal
 from firebot_web.tasks.warfront import WarMachineMissions
 from firebot_web.tasks.war_crews import WarMachineCrews
 
 TASK_TYPES = [MapMissions, DailyRewards, EngineerTools, WarfrontLoot, WarMachineMissions, WarMachineCrews, GuardianTraining,
               Expeditions,
-              FreePickaxes, FirestoneResearch, Alchemist, OracleRituals, Quests, BattlePass, EventPrizes, OpenChests,
+              FreePickaxes, ArcaneCrystal, FirestoneResearch, Alchemist, OracleRituals, Quests, BattlePass, EventPrizes, OpenChests,
               Temple]
 FILLER_TYPES = [AutoUpgrade, AutoSkill]
 RETRY_SECONDS = 5
