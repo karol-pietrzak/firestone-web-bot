@@ -120,7 +120,9 @@ Every 2 hours:
 ### Open chests (bag)
 Every hour: open the bag (key B), Chests tab. While a cell holds something: click it; in the chest's window press
 the rightmost green button (one chest, or all of that kind), confirmed by the server's Open…Reply; close the
-rewards and go on. No green button, no reply, or rewards that won't close: keep a screenshot and stop.
+rewards and go on. A gear chest that brought better gear shows "New items" with an Equip button and no X: press
+Equip (the game offers it only for an upgrade), then close. No green button, no reply, or rewards that won't close:
+keep a screenshot and stop.
 
 ### Warfront campaign loot (map)
 Claim the loot. `next_run` = the loot timer.

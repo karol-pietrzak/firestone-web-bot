@@ -5,6 +5,8 @@ A chest is opened from its own window: the chest's picture, what it holds, and a
 and "x1" under it (seen 2026-12-07 with one Solar chest). With several chests of a kind the game opens them
 together (the player's own openings sent counts up to 13), so the rightmost green button is pressed. Each
 opening is confirmed by the server; the rewards show behind a close button, which takes a second to answer.
+A gear chest that brought an item better than the one a hero wears shows "New items" with an Equip button
+and no X (seen 2026-12-08); nothing else closes it, so Equip is pressed: the game offers it only for upgrades.
 """
 
 from __future__ import annotations
@@ -42,7 +44,7 @@ class OpenChests(Task):
 
     def run(self, game: Game) -> datetime:
         game.go("bag_chests")
-        opened = []
+        opened, self.equipped = [], 0
         for _ in range(self.MAX_OPENINGS):
             img = game.shot()
             cells = filled_cells(img) if v.recognise(img) == "bag_chests" else []
@@ -65,14 +67,33 @@ class OpenChests(Task):
                 game.save_shot("chest-rewards-not-closed")
                 break
         if opened:
-            report(game, f"[open_chests] opened {len(opened)}: {', '.join(opened)}")
+            equipped = f"; equipped {self.equipped} better gear item(s)" if self.equipped else ""
+            report(game, f"[open_chests] opened {len(opened)}: {', '.join(opened)}{equipped}")
         return datetime.now() + self.EVERY
 
     BLANK = (640, 330)   # between the rewards and the chest: nothing to press there
+    NEW_ITEMS = (440, 90, 700, 210)      # where the "New items" title of a gear upgrade sits
+    EQUIP_AREA = (540, 560, 740, 620)    # its green Equip button
+
+    def _equip_new_items(self, game: Game) -> bool:
+        """Press Equip on a "New items" window (better gear from a gear chest); whether it was there."""
+        img = game.shot()
+        if v.match(img, "gear_new_items", self.NEW_ITEMS)[0] < 0.85:
+            return False
+        buttons = v.find_green_buttons(img, self.EQUIP_AREA)
+        if not buttons:
+            return False
+        game.click(buttons[0], wait=1.5)
+        self.equipped = getattr(self, "equipped", 0) + 1
+        return True
 
     def _close_rewards(self, game: Game) -> bool:
         """Back to the bag. Most rewards have a close X; a gear chest's (seen 2026-12-07) has none, so then
-        Escape, then a tap on an empty spot. If that closes the bag too, it is opened again."""
+        Escape, then a tap on an empty spot. Better gear ("New items") is equipped first, as it has no other
+        way out. If that closes the bag too, it is opened again."""
+        for _ in range(3):                       # one window per hero that got better gear
+            if not self._equip_new_items(game):
+                break
         if game.back_to("bag_chests"):
             return True
         for act in (lambda: game.press("Escape"), lambda: game.click(self.BLANK)):

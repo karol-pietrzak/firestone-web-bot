@@ -48,7 +48,8 @@ class Temple(Task):
             return datetime.now() + CHECK_EVERY
         popup = game.shot()
         gain = popup_gain(popup)
-        report(game, f"[temple] run {run_time}, the game offers +{gain}% gold")
+        hours, minutes = divmod(int(run_time.total_seconds()) // 60, 60)
+        report(game, f"[temple] run {hours}h{minutes:02d}m, the game offers +{gain}% gold")
         if gain is None or gain < self.min_gain or not v.is_green(popup, POPUP_EMPOWER):
             if gain is None:
                 game.save_shot("temple-gain-unreadable", popup)

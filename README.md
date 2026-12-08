@@ -26,7 +26,7 @@ behind your other windows (or with the screen off), and has a settings page in y
 | Quests | Claims finished daily and weekly quests |
 | Battle pass | Claims every reached battle pass reward, golden and free |
 | Event prizes | Claims rewards waiting in the mailbox (leaderboard prizes) and finished event challenges |
-| Open chests | Opens everything in the bag's Chests tab every hour: gear, jewel and celestial chests, mystery boxes, Oracle's gifts, Pharaoh's vaults |
+| Open chests | Opens everything in the bag's Chests tab every hour: gear, jewel and celestial chests, mystery boxes, Oracle's gifts, Pharaoh's vaults; better gear from a gear chest is equipped |
 | Firestone research | Claims finished research and keeps both slots busy: scrolls each tree, moves on to the next tree when one has nothing left |
 | Alchemist | Starts experiments with the resources you choose, only when you can afford them |
 | Oracle rituals | Claims and starts rituals |
