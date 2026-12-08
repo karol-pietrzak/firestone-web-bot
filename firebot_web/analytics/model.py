@@ -118,28 +118,97 @@ def _decode_list(data, key):
     return None
 
 
-def build_report(store) -> dict:
+def gear_mult(rarity: int, level: int, slot: int) -> float | None:
+    """What an item multiplies its stat by: rarity multiplier x level multiplier (module docstring)."""
+    mult = rarity_mult(rarity, slot)
+    if not mult:
+        return None
+    return mult * LEVEL_MULT[min(max(level, 0), len(LEVEL_MULT) - 1)]
+
+
+def _apply_changes(heroes: list[dict], changes: list[dict], shares: dict) -> list[dict]:
+    """Apply gear changes made since the heroes were loaded to `heroes` (in place), oldest first, and return
+    what each one did, newest first."""
+    by_code = {h["code"]: h for h in heroes}
+    out = []
+    for c in changes:
+        hero = by_code.get(c.get("hero"))
+        if hero is None or c.get("slot") not in SLOTS:
+            continue
+        gear = next((g for g in hero.setdefault("gearsRaw", []) if g["s"] == c["slot"]), None)
+        if gear is None:
+            gear = {"s": c["slot"], "r": 0, "e": 0}
+            hero["gearsRaw"].append(gear)
+        r0, e0 = gear.get("r", 0), gear.get("e", 0)
+        if c["kind"] == "enchant":
+            gear["e"] = c["level"]
+            what = f"enchant {e0} → {c['level']}"
+        elif c["kind"] == "seal":
+            gear["r"] = c["rarity"] if c.get("rarity") and c["rarity"] > r0 else r0 + 1
+            what = f"seal {RARITY.get(r0, r0)} → {RARITY.get(gear['r'], gear['r'])}"
+        elif c["kind"] == "item":
+            if c["rarity"] <= r0:
+                continue           # a duplicate: nothing changes
+            gear["r"] = c["rarity"]
+            what = f"new {RARITY.get(c['rarity'], c['rarity'])} item (was {RARITY.get(r0, r0)})"
+        else:
+            continue
+        gear["e"] = min(gear.get("e", 0), 2 * gear["r"])
+        before, after = gear_mult(r0, e0, c["slot"]), gear_mult(gear["r"], gear["e"], c["slot"])
+        name, tier, scope, attr = SLOTS[c["slot"]]
+        ratio = after / before if before and after else None
+        gain = None
+        if ratio and "damage" in attr:
+            if scope == "all":
+                gain = (ratio - 1) * 100
+            elif hero["code"] in shares:
+                gain = (ratio - 1) * shares[hero["code"]] * 100
+            else:
+                gain = 0.0
+        out.append({"t": c["t"], "hero": HERO_NAMES.get(hero["code"], f"Hero {hero['code']}"), "slot": name,
+                    "what": what, "boosts": ("all heroes: " if scope == "all" else "this hero: ") + attr,
+                    "multiplier": round(ratio, 2) if ratio else None,
+                    "party_damage_pct": round(gain, 1) if gain is not None else None})
+    return list(reversed(out))
+
+
+def build_report(store, live=None) -> dict:
     heroes_msg = store.get("SetHeroesReply")
     character = store.get("CharacterLoad") or []
     currencies = _decode_list(store.get("CurrenciesLoadReply"), "curs") or []
     if not heroes_msg:
         return {"ready": False, "reason": "No game data yet. Use 'Refresh data' (the game reloads once)."}
 
-    heroes = _decode_list(heroes_msg, "list") or []
+    heroes = [dict(h, gearsRaw=[dict(g) for g in h.get("gearsRaw", [])]) for h in _decode_list(heroes_msg, "list") or []]
     battle = next((x for x in character if isinstance(x, dict) and "heroInSlot" in x), {})
     party = [h for h in battle.get("heroInSlot", []) if h is not None and h >= 0]
     leader = battle.get("leaderId")
     gold_levels = {h["id"]: h.get("MBGoldLvl", 1) for h in (_decode_list(character, "heroSaved") or [])}
+    # Newer than the game load: the game's own saves while it plays (analytics/live.py).
+    entry = getattr(store, "messages", {}).get("SetHeroesReply")
+    loaded_at = entry.get("t", 0) if isinstance(entry, dict) else 0
+    live_now = live.state if live is not None and live.updated > loaded_at else {}
+    party = live_now.get("party") or party
+    leader = live_now.get("leader", leader)
+    gold_levels.update(live_now.get("levels", {}))
+    changes_raw = [c for c in (live.changes if live is not None else []) if c["t"] > loaded_at]
     # Game numbers are mantissa x 10^exponent and can exceed float range (gold 6.8e558): keep log10.
     stats = {s["id"]: math.log10(s["num"]["MA"]) + s["num"]["EX"] if s["num"]["MA"] > 0 else 0.0
              for s in (_decode_list(character, "stats") or [])}
     big = {b["id"]: (b["num"]["MA"], b["num"]["EX"]) for b in (_decode_list(character, "bigCurSaved") or [])}
     crystals = next((c["q"] for c in currencies if c["c"] == VOID_CRYSTALS), 0)
 
-    weights = {h["code"]: damage_weight(HERO_NAMES.get(h["code"], ""), h.get("gearsRaw", []))
-               for h in heroes if h["code"] in party}
-    total = sum(weights.values()) or 1.0
-    shares = {code: w / total for code, w in weights.items()}
+    def party_shares() -> dict:
+        weights = {h["code"]: damage_weight(HERO_NAMES.get(h["code"], ""), h.get("gearsRaw", []))
+                   for h in heroes if h["code"] in party}
+        total = sum(weights.values()) or 1.0
+        return {code: w / total for code, w in weights.items()}
+
+    changes = _apply_changes(heroes, changes_raw, party_shares())
+    # Void crystals are only sent at load: take off what the enchants since then cost.
+    crystals = max(0, crystals - sum(enchant_cost(c["level"] - 1, SLOTS[c["slot"]][1])[0]
+                                     for c in changes_raw if c["kind"] == "enchant" and c.get("slot") in SLOTS))
+    shares = party_shares()
 
     hero_rows, options, seals = [], [], []
     for h in heroes:
@@ -151,7 +220,8 @@ def build_report(store) -> dict:
             slot_name, tier, scope, attr = SLOTS[g["s"]]
             rarity, level = g.get("r", 0), g.get("e", 0)
             cap = 2 * rarity
-            gear.append({"slot": slot_name, "rarity": RARITY.get(rarity, str(rarity)), "level": level, "cap": cap})
+            gear.append({"slot": slot_name, "s": g["s"], "r": rarity, "rarity": RARITY.get(rarity, str(rarity)),
+                         "level": level, "cap": cap, "scope": scope, "attribute": attr})
             # Seals raise rarity one step: epic -> legendary at enchant >= 6, legendary -> mythic at >= 9.
             for need_rarity, need_level, to, seal in ((4, 6, "Legendary", "legendary seal"),
                                                       (5, 9, "Mythic", "mythic seal")):
@@ -174,6 +244,8 @@ def build_report(store) -> dict:
                     dmg = 0.0
             else:
                 dmg = 0.0
+            gear[-1]["next"] = {"multiplier": round(ratio, 2), "cost": cost, "affordable": cost <= crystals,
+                                "party_damage_pct": round((math.exp(dmg) - 1) * 100, 1)}
             options.append({
                 "hero": name, "in_party": in_party, "slot": slot_name, "tier": tier, "scope": scope,
                 "attribute": attr, "level": level, "cap": cap, "rarity": RARITY.get(rarity, str(rarity)),
@@ -188,6 +260,7 @@ def build_report(store) -> dict:
             "damage_share_pct": round(shares[code] * 100, 1) if code in shares else None,
             "gold_level": gold_levels.get(code, 1),
             "milestone": milestone_info(gold_levels.get(code, 1)) if in_party else None,
+            "slot_index": party.index(code) if in_party else None,
             "gear": gear, "seals_legendary": h.get("gearSealsRaw", {}).get("ls", []),
         })
 
@@ -196,13 +269,27 @@ def build_report(store) -> dict:
     other = sorted((o for o in options if o["party_damage_gain_pct"] == 0),
                    key=lambda o: (o["cost"], o["hero"]))
     gold = big.get("BIGCUR001")
+    gold_log10 = None if not gold or gold[0] <= 0 else round(math.log10(gold[0]) + gold[1], 2)
+    if live_now.get("gold_log10") is not None:
+        gold_log10 = round(live_now["gold_log10"], 2)
+    firestones = None if "BIGCUR002" not in big else f"{big['BIGCUR002'][0]:.2f}e{big['BIGCUR002'][1]}"
+    if live_now.get("firestones_log10") is not None:
+        exp = math.floor(live_now["firestones_log10"])
+        firestones = f"{10 ** (live_now['firestones_log10'] - exp):.2f}e{exp}"
+    samples = live.samples if live is not None else []
+    history = {"t": [x["t"] for x in samples], "stage": [x.get("stage") for x in samples],
+               "heroes": {HERO_NAMES.get(c, f"Hero {c}"): [x["levels"].get(c) for x in samples] for c in party}}
     return {
         "ready": True,
         "updated": store.updated,
+        "live_updated": live.updated if live is not None and live_now else None,
+        "stage": live_now.get("stage"),
+        "changes": changes[:30],
+        "history": history,
         "void_crystals": crystals,
-        "gold_log10": None if not gold else round(math.log10(gold[0]) + gold[1], 2),
-        "temple_firestones": None if "BIGCUR002" not in big else f"{big['BIGCUR002'][0]:.2f}e{big['BIGCUR002'][1]}",
-        "max_stage": round(10 ** stats["STA002"]) if "STA002" in stats else None,
+        "gold_log10": gold_log10,
+        "temple_firestones": firestones,
+        "max_stage": live_now.get("max_stage") or (round(10 ** stats["STA002"]) if "STA002" in stats else None),
         "empowerments": round(10 ** stats["STA007"]) if "STA007" in stats else None,
         "party": [HERO_NAMES.get(c, str(c)) for c in party], "leader": HERO_NAMES.get(leader, str(leader)),
         "heroes": sorted(hero_rows, key=lambda r: (not r["in_party"], r["name"])),

@@ -97,6 +97,40 @@
   .r1,.r0 { background: #8a8a8a; } .r2 { background: #3f9d4a; } .r3 { background: #2f6fd1; } .r4 { background: #8a3fd1; }
   .r5 { background: #e07a1f; } .r6 { background: #d13f3f; } .r7 { background: #b8952a; }
   .scroll { overflow-x: auto; }
+  :root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --bar: #257de0; }
+  @media (prefers-color-scheme: dark) { :root { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --bar: #338ced; } }
+  h3.sub { font-size: 13px; color: var(--muted); font-weight: 500; margin: 16px 0 8px; }
+  .team { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; }
+  .hero { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px; background: var(--bg); }
+  .hero .top { display: flex; align-items: center; gap: 8px; }
+  .hero .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .hero .name { font-weight: 600; }
+  .hero .meta { color: var(--muted); font-size: 12.5px; }
+  .hero .lvl { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 6px 0 2px; }
+  .meter { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 3px 0 2px; }
+  .meter > i { display: block; height: 100%; border-radius: 3px; background: var(--bar); }
+  .mini { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .gear { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-top: 10px; }
+  .tile { border-radius: 6px; padding: 3px 4px 4px; color: #fff; font-size: 11px; line-height: 1.25; position: relative; }
+  .tile b { font-size: 12.5px; font-variant-numeric: tabular-nums; }
+  .tile .meter { height: 3px; background: rgba(255,255,255,.35); margin: 2px 0 0; }
+  .tile .meter > i { background: #fff; }
+  .tile.best { outline: 2px solid var(--text); outline-offset: 1px; }
+  .tile.empty { background: var(--line); color: var(--muted); }
+  .gain { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 1px; font-variant-numeric: tabular-nums; min-height: 13px; }
+  .bench { display: grid; gap: 6px; }
+  .bench .row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 10px; }
+  .bench .gear { margin: 0; grid-template-columns: repeat(8, minmax(44px, 70px)); }
+  .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; margin-bottom: 6px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .legend i { width: 14px; height: 3px; border-radius: 2px; display: inline-block; }
+  .chart { position: relative; }
+  .chart svg { display: block; width: 100%; overflow: visible; }
+  .chart .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+                padding: 6px 8px; font-size: 12.5px; box-shadow: 0 2px 8px rgba(0,0,0,.12); white-space: nowrap; display: none; }
+  .change { display: grid; grid-template-columns: 70px 1fr auto; gap: 10px; padding: 7px 0; border-top: 1px solid var(--line); align-items: baseline; }
+  .change:first-child { border-top: 0; }
+  .change .when { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
   #runs tr.run { cursor: pointer; }
   #runs tr.run:hover td { background: rgba(127,127,127,.08); }
   #runs tr.run td:first-child { width: 1em; color: var(--muted); }
@@ -169,6 +203,25 @@
       <button id="refresh-data">Refresh data</button></div>
     <div class="kpis" id="an-kpis" style="margin-top:12px"></div>
   </section>
+  <section class="card"><h2>Team</h2>
+    <p class="help" id="team-note"></p>
+    <div class="team" id="team-party"></div>
+    <h3 class="sub">Bench</h3>
+    <div class="bench" id="team-bench"></div>
+    <p class="help" style="margin-top:10px">Tiles: gear in slot order, colour = rarity, bar = enchant level out of its maximum.
+      Under a tile: what its next enchant adds to party damage, and its void-crystal cost. The outlined tile is the best next enchant.</p>
+  </section>
+  <section class="card"><h2>Levels this run</h2>
+    <p class="help" id="lv-note"></p>
+    <div class="legend" id="lv-legend"></div>
+    <div class="chart" id="lv-chart"></div>
+    <h3 class="sub">Stage</h3>
+    <div class="chart small" id="st-chart"></div>
+  </section>
+  <section class="card"><h2>Recent gear changes</h2>
+    <p class="help">Enchants, seals and better items from chests since the game last loaded, newest first, with what each one did.</p>
+    <div id="an-changes"></div>
+  </section>
   <section class="card"><h2>War machine crews</h2>
     <p class="help" id="crew-verdict"></p>
     <div class="scroll"><table class="t" id="crew-table"></table></div>
@@ -179,11 +232,6 @@
   <section class="card"><h2>Seal upgrades available</h2>
     <p class="help">A seal raises the item's rarity one step: epic → legendary needs enchant 6, legendary → mythic needs enchant 9.</p>
     <div class="scroll"><table class="t" id="an-seals"></table></div></section>
-  <section class="card"><h2>Party: next hero milestones</h2>
-    <div class="scroll"><table class="t" id="an-miles"></table></div></section>
-  <section class="card"><h2>Heroes and gear</h2>
-    <p class="help">Gear in slot order: weapon, chest, boots, wrist, shoulder, belt, ring, relic. Number = enchant level, colour = rarity.</p>
-    <div class="scroll"><table class="t" id="an-heroes"></table></div></section>
   <section class="card"><h2>How this is calculated</h2><ul id="an-notes" class="help"></ul></section>
 </div>
 <script>
@@ -414,17 +462,146 @@ async function loadAnalytics() {
     ...r.seal_upgrades.map(x => row([x.hero + (x.in_party ? '' : ' (bench)'), x.slot,
       (x.scope === 'all' ? 'all heroes: ' : 'this hero: ') + x.attribute, `${x.from} → ${x.to} (${x.seal})`,
       x.multiplier ? '×' + x.multiplier : '?', x.new_cap])));
-  $('#an-miles').replaceChildren(row(['Hero', 'Level', 'Next milestone', 'Effect', 'Gold needed (approx.)'], true),
-    ...r.heroes.filter(h => h.in_party).map(h => row([h.name + (h.leader ? ' (leader)' : ''), fmt(h.gold_level),
-      `${fmt(h.milestone.target)} (+${h.milestone.levels})`, '×' + h.milestone.multiplier + ' all attributes',
-      '1e' + h.milestone.log10_cost])));
-  $('#an-heroes').replaceChildren(row(['Hero', 'Class', 'Role', 'Share of party damage', 'Level', 'Gear'], true),
-    ...r.heroes.map(h => row([h.name + (h.in_party ? ' ★' : ''), h.class || '–', h.role || '–',
-      h.damage_share_pct == null ? '' : h.damage_share_pct + '%', fmt(h.gold_level),
-      el('span', {}, ...h.gear.map(g => el('span', {class: 'gearcell r' + ({Common:1,Uncommon:2,Rare:3,Epic:4,Legendary:5,Mythic:6,Titan:7}[g.rarity] || 0),
-        title: `${g.slot}: ${g.rarity} ${g.level}/${g.cap}`}, String(g.level))))])));
+  showTeam(r);
+  showLevels(r.history || {t: [], stage: [], heroes: {}});
+  showChanges(r.changes || []);
   $('#an-notes').replaceChildren(...r.notes.map(n => el('li', {}, n)));
   showCrews(r.crews || {ready: false, reason: ''});
+}
+
+const RARITY_CLASS = {Common: 1, Uncommon: 2, Rare: 3, Epic: 4, Legendary: 5, Mythic: 6, Titan: 7};
+const SLOT_SHORT = {Weapon: 'Weapon', Chest: 'Chest', Boots: 'Boots', Wrist: 'Wrist', Shoulder: 'Shoulder', Belt: 'Belt', Ring: 'Ring', Relic: 'Relic'};
+const heroColour = i => `var(--s${i + 1})`;
+const ago = t => { const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 90 ? s + ' s ago' : Math.round(s / 60) + ' min ago'; };
+
+function gearTiles(h, best) {
+  return el('div', {class: 'gear'}, ...h.gear.map(g => {
+    const n = RARITY_CLASS[g.rarity] || 0;
+    const isBest = best && best.hero === h.name && best.slot === g.slot;
+    const tile = el('div', {class: 'tile ' + (n ? 'r' + n : 'empty') + (isBest ? ' best' : '')},
+      el('div', {}, SLOT_SHORT[g.slot] || g.slot),
+      el('b', {}, g.cap ? `${g.level}/${g.cap}` : '–'),
+      el('div', {class: 'meter'}, el('i', {style: `width:${g.cap ? Math.round(100 * g.level / g.cap) : 0}%`})));
+    const nx = g.next;
+    const gain = !nx ? (g.cap && g.level >= g.cap ? 'max' : '')
+      : (nx.party_damage_pct > 0 ? `+${nx.party_damage_pct}% · ${fmt(nx.cost)}` : `×${nx.multiplier} ${g.attribute.split('+')[0]}`);
+    return el('div', {}, tile, el('div', {class: 'gain'}, gain));
+  }));
+}
+
+function showTeam(r) {
+  const best = (r.damage_plan || [])[0];
+  const party = r.heroes.filter(h => h.in_party).sort((a, b) => a.slot_index - b.slot_index);
+  $('#team-note').textContent = (r.live_updated ? `Live from the game's saves, updated ${ago(r.live_updated)}` : 'From the last game load') +
+    (r.stage ? ` · stage ${fmt(r.stage)}` : '') + ` · ${fmt(r.void_crystals)} void crystals` +
+    (best ? ` · best next enchant: ${best.hero}'s ${best.slot} (+${best.party_damage_gain_pct}% party damage for ${fmt(best.cost)} crystals)` : '');
+  $('#team-party').replaceChildren(...party.map((h, i) => {
+    const m = h.milestone || {};
+    const into = m.target ? 25 - m.levels : 0;
+    return el('div', {class: 'hero'},
+      el('div', {class: 'top'}, el('span', {class: 'dot', style: `background:${heroColour(i)}`}),
+        el('span', {class: 'name'}, h.name), h.leader ? el('span', {class: 'tag'}, 'leader') : null),
+      el('div', {class: 'meta'}, [h.class, h.role].filter(Boolean).join(' · ')),
+      el('div', {class: 'lvl'}, fmt(h.gold_level)),
+      m.target ? el('div', {}, el('div', {class: 'meter'}, el('i', {style: `width:${Math.round(100 * into / 25)}%`})),
+        el('div', {class: 'mini'}, `${m.levels} to ${fmt(m.target)}: ×${m.multiplier} all stats`)) : null,
+      h.damage_share_pct != null ? el('div', {style: 'margin-top:8px'},
+        el('div', {class: 'meter'}, el('i', {style: `width:${h.damage_share_pct}%`})),
+        el('div', {class: 'mini'}, `${h.damage_share_pct}% of party damage`)) : null,
+      gearTiles(h, best));
+  }));
+  $('#team-bench').replaceChildren(...r.heroes.filter(h => !h.in_party).map(h =>
+    el('div', {class: 'row'}, el('div', {}, el('div', {class: 'name'}, h.name), el('div', {class: 'meta'}, h.role || '')),
+      gearTiles(h, best))));
+}
+
+function lineChart(box, ts, series, opts = {}) {
+  const W = Math.max(320, box.clientWidth || 800), H = opts.height || 220, L = 64, R = 110, T = 10, B = 26;
+  const pts = series.flatMap(s => s.values.filter(v => v != null));
+  box.replaceChildren();
+  if (ts.length < 2 || !pts.length) { box.append(el('p', {class: 'help'}, 'Not enough data yet: a point is added every 2 minutes.')); return; }
+  let lo = Math.min(...pts), hi = Math.max(...pts);
+  if (hi === lo) { hi += 1; lo = Math.max(0, lo - 1); }
+  const t0 = ts[0], t1 = ts[ts.length - 1];
+  const x = t => L + (W - L - R) * (t - t0) / (t1 - t0), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  const add = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); parent.append(e); return e; };
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+  const muted = getComputedStyle(document.body).getPropertyValue('--muted'), line = getComputedStyle(document.body).getPropertyValue('--line');
+  for (let i = 0; i <= 4; i++) {                                   // recessive grid, value labels on the left
+    const v = lo + (hi - lo) * i / 4, yy = y(v);
+    add('line', {x1: L, x2: W - R, y1: yy, y2: yy, stroke: line, 'stroke-width': 1});
+    add('text', {x: L - 8, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: muted}).textContent = fmt(Math.round(v));
+  }
+  const hhmm = t => new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  for (let i = 0; i <= 4; i++) {
+    const t = t0 + (t1 - t0) * i / 4;
+    add('text', {x: x(t), y: H - 6, 'text-anchor': 'middle', 'font-size': 11, fill: muted}).textContent = hhmm(t);
+  }
+  const ends = [];
+  series.forEach(s => {
+    const d = s.values.map((v, i) => v == null ? null : `${x(ts[i]).toFixed(1)},${y(v).toFixed(1)}`)
+      .reduce((acc, p) => p ? acc + (acc.endsWith(' ') || !acc ? 'M' : 'L') + p : acc + ' ', '');
+    add('path', {d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'});
+    const last = s.values.map((v, i) => [v, i]).filter(([v]) => v != null).pop();
+    if (last && series.length > 1) ends.push({s, yy: y(last[0])});
+  });
+  ends.sort((a, b) => a.yy - b.yy);                                // direct labels, nudged apart
+  for (let i = 1; i < ends.length; i++) ends[i].yy = Math.max(ends[i].yy, ends[i - 1].yy + 14);
+  ends.forEach(e => { add('circle', {cx: W - R + 8, cy: e.yy, r: 3.5, fill: e.s.color});
+    add('text', {x: W - R + 16, y: e.yy + 4, 'font-size': 12, fill: getComputedStyle(document.body).getPropertyValue('--text')}).textContent = e.s.name; });
+  const cross = add('line', {y1: T, y2: H - B, stroke: muted, 'stroke-width': 1, visibility: 'hidden'});
+  const dots = series.map(s => add('circle', {r: 4, fill: s.color, stroke: getComputedStyle(document.body).getPropertyValue('--panel'), 'stroke-width': 2, visibility: 'hidden'}));
+  const hit = add('rect', {x: L, y: 0, width: W - L - R, height: H, fill: 'transparent'});
+  const tip = el('div', {class: 'tip'});
+  box.append(svg, tip);
+  const hide = () => { cross.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); tip.style.display = 'none'; };
+  hit.addEventListener('mouseleave', hide);
+  hit.addEventListener('mousemove', ev => {
+    const rect = svg.getBoundingClientRect(), mx = (ev.clientX - rect.left) * W / rect.width;
+    let i = 0; ts.forEach((t, j) => { if (Math.abs(x(t) - mx) < Math.abs(x(ts[i]) - mx)) i = j; });
+    const xx = x(ts[i]);
+    cross.setAttribute('x1', xx); cross.setAttribute('x2', xx); cross.setAttribute('visibility', 'visible');
+    series.forEach((s, k) => { const v = s.values[i];
+      if (v == null) { dots[k].setAttribute('visibility', 'hidden'); return; }
+      dots[k].setAttribute('cx', xx); dots[k].setAttribute('cy', y(v)); dots[k].setAttribute('visibility', 'visible'); });
+    tip.replaceChildren(el('div', {class: 'mini'}, hhmm(ts[i])), ...(opts.tip || series).filter(s => s.values[i] != null).map(s =>
+      el('div', {}, el('span', {style: `display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:${s.color}`}),
+        `${s.name}: `, el('b', {}, fmt(s.values[i])))));
+    tip.style.display = 'block';
+    const px = xx * rect.width / W;
+    tip.style.left = (px + 12 + tip.offsetWidth > rect.width ? px - tip.offsetWidth - 12 : px + 12) + 'px';
+    tip.style.top = '8px';
+  });
+}
+
+function showLevels(hst) {
+  const all = Object.keys(hst.heroes || {}).map((n, i) => ({name: n, color: heroColour(i), values: hst.heroes[n]}));
+  // The upgrade filler levels the party evenly: when every hero stays within 2% of the others for most of the run, one line (their
+  // average) says it all, and the tooltip still lists each hero.
+  const close = hst.t.filter((_, i) => {
+    const v = all.map(s => s.values[i]).filter(x => x != null);
+    return !v.length || Math.max(...v) - Math.min(...v) <= Math.max(25, Math.max(...v) * 0.02);
+  }).length;
+  const together = all.length > 1 && close >= hst.t.length * 0.9;   // a run's first minutes can differ
+  const series = together ? [{name: 'Party', color: heroColour(0), values: hst.t.map((_, i) => {
+    const v = all.map(s => s.values[i]).filter(x => x != null);
+    return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; })}] : all;
+  $('#lv-legend').replaceChildren(...(series.length > 1 ? series.map(s => el('span', {}, el('i', {style: `background:${s.color}`}), s.name)) : []));
+  $('#lv-note').textContent = hst.t.length
+    ? `Party heroes' levels since this run started (${new Date(hst.t[0] * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}), one point every 2 minutes${together ? ' (they move together: the line is their average, hover for each)' : ''}. Every 25 levels doubles a hero's stats.`
+    : '';
+  lineChart($('#lv-chart'), hst.t, series, {height: 220, tip: all});
+  lineChart($('#st-chart'), hst.t, [{name: 'Stage', color: 'var(--s1)', values: hst.stage}], {height: 140});
+}
+
+function showChanges(list) {
+  $('#an-changes').replaceChildren(...(list.length ? list.map(c => el('div', {class: 'change'},
+    el('span', {class: 'when'}, new Date(c.t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})),
+    el('span', {}, el('b', {}, `${c.hero} · ${c.slot}`), ` ${c.what} `, el('span', {class: 'mini'}, `(${c.boosts}${c.multiplier ? ' ×' + c.multiplier : ''})`)),
+    c.party_damage_pct ? el('span', {class: 'tag' + (c.party_damage_pct > 0 ? ' ok' : '')}, `${c.party_damage_pct > 0 ? '+' : ''}${c.party_damage_pct}% party damage`) : el('span', {class: 'mini'}, '')))
+    : [el('p', {class: 'help'}, 'No gear changes since the game last loaded.')]));
 }
 
 function showCrews(c) {
@@ -485,6 +662,8 @@ async function init() {
   $('#msg-q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(loadMessages, 300); });
   $('#msg-dir').addEventListener('change', loadMessages);
   setInterval(() => { if (tab === 'msg' && $('#msg-live').checked) loadMessages(); }, 3000);
+  // The team view follows the game's saves: refresh it while it is shown (not while a chart's tooltip is open).
+  setInterval(() => { if (tab === 'an' && ![...document.querySelectorAll('.chart .tip')].some(t => t.style.display === 'block')) loadAnalytics(); }, 20000);
   $('#refresh-data').addEventListener('click', async () => {
     await fetch('/api/refresh-data', {method: 'POST'});
     $('#an-updated').textContent = 'Reloading the game… the numbers update in about a minute.';
