@@ -106,6 +106,14 @@ def battle_pass_claimables(img: np.ndarray) -> list[tuple[int, int]]:
     return out
 
 
+def claim_point(img: np.ndarray, card: tuple[int, int]) -> tuple[int, int]:
+    """Where to click to claim a reward: the green Claim button under its card (seen 2026-12-08: clicking the
+    card itself does nothing), or the card when there is no button."""
+    x, y = card
+    button = v.find_green_buttons(img, (x - 75, y + 40, x + 75, y + 150))
+    return button[0] if button else card
+
+
 class BattlePass(Task):
     """Battle pass rewards (Rewards tab): scrolled from the first milestone to the last, every reached reward
     without a tick is claimed. Challenges count by themselves."""
@@ -136,9 +144,10 @@ class BattlePass(Task):
                 break
         claimed = 0
         for _ in range(self.MAX_SCROLLS):
-            for point in battle_pass_claimables(game.shot()):
+            img = game.shot()
+            for point in battle_pass_claimables(img):
                 sent = time.time()
-                game.click(point, wait=1.5)
+                game.click(claim_point(img, point), wait=1.5)
                 if game.wait_for_message("ClaimPathOfGloryRewardReply", since=sent) is not None:
                     claimed += 1
                 if not game.back_to("battle_pass"):
