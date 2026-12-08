@@ -36,6 +36,8 @@ def test_quest_claims_only_green():
 def test_battle_pass_claimables():
     assert battle_pass_claimables(img("battle_pass_rewards")) == []          # all ticked, empty slots
     assert battle_pass_claimables(img("battle_pass_unclaimed")) == [(1132, 275)]
+    # Milestones 16 and 17 (two-digit numbers make each half of a hexagon smaller), seen 2026-12-08.
+    assert battle_pass_claimables(img("battle_pass_two_digit")) == [(822, 275), (1009, 275)]
 
 
 def test_event_bells_and_challenges():
