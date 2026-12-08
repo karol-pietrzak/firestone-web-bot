@@ -84,7 +84,8 @@ def battle_pass_claimables(img: np.ndarray) -> list[tuple[int, int]]:
     # The track is a thin line; the hexagons are tall: a vertical opening keeps the hexagons only.
     band = cv2.morphologyEx(green[420:495].copy(), cv2.MORPH_OPEN, np.ones((30, 1), np.uint8))
     n, _, stats, centres = cv2.connectedComponentsWithStats(band)
-    xs = sorted(int(centres[i][0]) for i in range(1, n) if stats[i][4] > 300)
+    # Half a hexagon is ~440 px with a one-digit number, ~210-250 with two digits (seen 2026-12-08).
+    xs = sorted(int(centres[i][0]) for i in range(1, n) if stats[i][4] > 150)
     columns: list[list[int]] = []
     for x in xs:                                  # a hexagon's digit splits it in two halves
         if columns and x - columns[-1][-1] < 50:
