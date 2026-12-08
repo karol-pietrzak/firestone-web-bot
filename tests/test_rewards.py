@@ -8,7 +8,7 @@ import pytest
 
 from firebot_web.net.protocol import parse_incoming
 from firebot_web.net.socket import MailState
-from firebot_web.tasks.rewards import EventPrizes, Quests, battle_pass_claimables, bells
+from firebot_web.tasks.rewards import EventPrizes, Quests, battle_pass_claimables, claim_point, bells
 from firebot_web.vision import vision as v
 
 F = Path(__file__).parent / "fixtures"
@@ -38,6 +38,9 @@ def test_battle_pass_claimables():
     assert battle_pass_claimables(img("battle_pass_unclaimed")) == [(1132, 275)]
     # Milestones 16 and 17 (two-digit numbers make each half of a hexagon smaller), seen 2026-12-08.
     assert battle_pass_claimables(img("battle_pass_two_digit")) == [(822, 275), (1009, 275)]
+    shot = img("battle_pass_claim_buttons")                                  # the Claim buttons, not the cards
+    assert [claim_point(shot, p) for p in battle_pass_claimables(shot)] == [(584, 373), (771, 389)]
+    assert claim_point(img("battle_pass_unclaimed"), (1132, 275)) == (1132, 275)   # no button: the card
 
 
 def test_event_bells_and_challenges():
