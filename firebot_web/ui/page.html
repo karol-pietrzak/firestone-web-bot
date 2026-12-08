@@ -222,8 +222,9 @@
     <p class="help">Enchants, seals and better items from chests since the game last loaded, newest first, with what each one did.</p>
     <div id="an-changes"></div>
   </section>
-  <section class="card"><h2>War machine crews</h2>
-    <p class="help" id="crew-verdict"></p>
+  <section class="card"><div class="connrow"><h2 style="flex:1;margin:0">War machine crews</h2>
+      <button id="crew-apply" hidden>Apply best crews now</button></div>
+    <p class="help" id="crew-verdict" style="margin-top:10px"></p>
     <div class="scroll"><table class="t" id="crew-table"></table></div>
     <p class="help" id="crew-note"></p></section>
   <section class="card"><h2>Best enchants for party damage</h2>
@@ -605,9 +606,10 @@ function showChanges(list) {
 }
 
 function showCrews(c) {
+  $('#crew-apply').hidden = !(c.ready && c.changes);
   if (!c.ready) { $('#crew-verdict').textContent = c.reason; $('#crew-table').replaceChildren(); $('#crew-note').textContent = ''; return; }
   $('#crew-verdict').textContent = c.changes
-    ? 'Better crews exist: move the heroes in bold, then press Save changes on the Squad screen.'
+    ? 'Better crews exist: move the heroes in bold (Squad screen, then Save changes), or press Apply best crews now and the bot does it.'
     : 'Your crews are already the best for your jewels: Thunderclap deals the most damage and Goliath is the toughest.';
   const pct = x => (x >= 1 ? '+' : '') + Math.round((x - 1) * 1000) / 10 + '%';
   const effect = m => !m.add.length ? '' : m.code === 0
@@ -664,6 +666,11 @@ async function init() {
   setInterval(() => { if (tab === 'msg' && $('#msg-live').checked) loadMessages(); }, 3000);
   // The team view follows the game's saves: refresh it while it is shown (not while a chart's tooltip is open).
   setInterval(() => { if (tab === 'an' && ![...document.querySelectorAll('.chart .tip')].some(t => t.style.display === 'block')) loadAnalytics(); }, 20000);
+  $('#crew-apply').addEventListener('click', async () => {
+    await fetch('/api/run/war_machine_crews', {method: 'POST'});
+    $('#crew-apply').hidden = true;
+    $('#crew-verdict').textContent = 'Asked the bot to change the crews: it does so as soon as it is free (watch the activity log on the Bot tab).';
+  });
   $('#refresh-data').addEventListener('click', async () => {
     await fetch('/api/refresh-data', {method: 'POST'});
     $('#an-updated').textContent = 'Reloading the game… the numbers update in about a minute.';

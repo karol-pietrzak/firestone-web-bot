@@ -42,7 +42,7 @@ Terms:
 | Feature | Min level |
 |---|---|
 | Daily rewards (Mystery Box, Check-in), Expeditions, Map missions, Firestone research, Guardian training, Open chests | 1 |
-| Free pickaxes, Engineer tools, Warfront campaign loot, War machine daily missions | 50 |
+| Free pickaxes, Engineer tools, Warfront campaign loot, War machine daily missions, War machine crews | 50 |
 | Scarab game shop free token (part of Daily rewards) | 60 |
 | Alchemist experiments | 120 |
 | Oracle rituals, Oracle's gift (part of Daily rewards) | 200 |
@@ -127,6 +127,21 @@ Claim the loot. `next_run` = the loot timer.
    there afterwards were lost and are not retried this run. Drag the cards left once for the fifth.
 3. `next_run` = next reset + 5 min, or 3 h if a battle was lost. The Dungeon missions (70 stars) are not
    automated.
+
+### War machine crews (map -> campaign -> Battle formation)
+Off by default: then it runs only when asked (the Analytics tab's "Apply best crews now"). On: every hour.
+1. Nothing to do unless the crew advice (Analytics) has better crews.
+2. Campaign: click the current mission (the map is centred on it), never its Fight button; "Battle formation"
+   opens the Squad screen. Each machine has a fixed spot there and a green pencil opening "Select crew".
+3. In each machine that loses heroes: click them among its "Selected heroes" (takes them off), then the
+   window's Save changes. Then in each machine that gains heroes: click them among the heroes below, then
+   Save changes. Last, the Squad screen's Save changes.
+4. Heroes are found by their portraits, learnt from a machine's "Selected heroes" only while the crews are
+   as the game loaded them (then they show in the data's order). A needed hero never seen makes the bot
+   reload the game once first.
+5. Success only if the crews the game sends to the server (ChangeWarMachinesFormation) are the planned
+   ones; otherwise the learnt portraits are dropped and the problem is reported with a screenshot. On any
+   problem, close the windows without saving.
 
 ### Engineer tools (town)
 Claim the tools. `next_run` = the engineer timer.

@@ -1,0 +1,41 @@
+"""Changing war machine crews: the screens seen on 2026-12-08 (Squad, Select crew for Thunderclap and Cloudfist)."""
+
+from pathlib import Path
+
+import cv2
+
+from firebot_web.tasks.war_crews import LIST_AREA, SELECTED_AREA, Portraits, find_face
+from firebot_web.vision import vision as v
+
+FIX = Path(__file__).parent / "fixtures"
+load = lambda name: cv2.imread(str(FIX / f"{name}.png"))   # noqa: E731
+
+
+def test_screens():
+    assert v.recognise(load("wm_mission")) == "wm_mission"
+    assert v.recognise(load("wm_squad")) == "wm_squad"
+    assert v.recognise(load("wm_crew")) == "wm_crew" and v.recognise(load("wm_crew_cloudfist")) == "wm_crew"
+
+
+def test_portraits_learnt_from_one_crew_find_the_heroes_in_another(tmp_path):
+    portraits = Portraits(tmp_path)
+    portraits.learn(load("wm_crew"), [3, 2, 6, 1])                 # Thunderclap: Burt, Talia, Blaze, Solaine
+    portraits.learn(load("wm_crew_cloudfist"), [5, 24, 10, 11])    # Cloudfist: Muriel, Cirilo, Ina, Fini
+    assert sorted(int(f.stem) for f in tmp_path.glob("*.png")) == [1, 2, 3, 5, 6, 10, 11, 24]
+    thunder, cloud, emptied = load("wm_crew"), load("wm_crew_cloudfist"), load("wm_crew_empty_spot")
+    assert find_face(thunder, portraits.get(6), SELECTED_AREA) == (636, 170)    # Blaze on Thunderclap
+    assert find_face(cloud, portraits.get(6), LIST_AREA) == (471, 390)          # Blaze free, seen from Cloudfist
+    assert find_face(emptied, portraits.get(5), LIST_AREA) == (694, 390)        # Muriel free, seen from Thunderclap
+    assert find_face(emptied, portraits.get(5), SELECTED_AREA) is None          # ...and not on it
+    assert find_face(thunder, portraits.get(10), LIST_AREA) is None             # Ina isn't offered to Thunderclap
+    portraits.learn(load("wm_crew_cloudfist"), [6, 6, 6, 6])                   # known ones are never overwritten
+    assert find_face(cloud, portraits.get(6), LIST_AREA) == (471, 390)
+    portraits.forget()
+    assert portraits.get(6) is None
+
+
+def test_every_squad_spot_has_its_crew_button():
+    from firebot_web.tasks.war_crews import PENCILS
+    squad, crew = load("wm_squad"), load("wm_crew")
+    assert all(v.is_green(squad, (x - 18, y - 18, x + 18, y + 18)) for x, y in PENCILS.values())
+    assert not any(v.is_green(crew, (x - 18, y - 18, x + 18, y + 18)) for x, y in PENCILS.values())
