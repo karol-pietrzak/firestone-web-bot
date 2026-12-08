@@ -113,11 +113,42 @@ def stage_in_data(data) -> int | None:
 class MapState:
     """Map missions as the server last listed them. `idle`: missions waiting, {mission id: duration s};
     `ends`: running missions, {mission id: end time (unix)}. Both None until a list arrives (the game asks
-    for one when it starts and when the missions refresh)."""
+    for one when it starts and when the missions refresh).
 
-    def __init__(self):
+    The server's durations leave out the player's mission-time bonus: a mission it lists as 28:30 shows (and
+    ends) at 17:33 (2026-12-08: 0.616 of it). `speed` is that share, learnt from the timer the bot reads when it
+    starts a mission, and kept in data/map_speed.json across restarts."""
+
+    PATH = ROOT / "data" / "map_speed.json"
+
+    def __init__(self, path: Path | None = None):
+        self.path = path or self.PATH
         self.idle: dict[int, int] | None = None
-        self.ends: dict[int, float] | None = None
+        self.running: dict[int, tuple[float, float]] | None = None   # {mission id: (start, server duration)}
+        try:
+            self.speed = float(json.loads(self.path.read_text())["speed"])
+        except (OSError, ValueError, KeyError, TypeError):
+            self.speed = 1.0
+
+    @property
+    def ends(self) -> dict[int, float] | None:
+        if self.running is None:
+            return None
+        return {m: start + duration * self.speed for m, (start, duration) in self.running.items()}
+
+    def learn_speed(self, mission: int, shown_seconds: float) -> None:
+        """The mission just started shows this many seconds on its timer."""
+        start, duration = (self.running or {}).get(mission, (None, 0))
+        if not duration or not 0.1 <= shown_seconds / duration <= 1.05:
+            return        # unknown mission, or a misread timer
+        speed = round(shown_seconds / duration, 4)
+        if abs(speed - self.speed) > 0.002:
+            self.speed = speed
+            try:
+                self.path.parent.mkdir(exist_ok=True)
+                self.path.write_text(json.dumps({"speed": speed}))
+            except OSError:
+                pass
 
     def on_message(self, msg: Message) -> None:
         if not msg.incoming:
@@ -127,22 +158,22 @@ class MapState:
             data = msg.data[0]
             self.idle = {int(m["T"]): int(m.get("D", 0)) for m in data.get("currentMissions", [])
                          if isinstance(m, dict) and "T" in m}
-            if "runningMissions" in data or self.ends is None:
-                self.ends = {int(m["T"]): float(m.get("TS", 0)) + float(m.get("D", 0))
-                             for m in data.get("runningMissions", []) if isinstance(m, dict) and "T" in m}
+            if "runningMissions" in data or self.running is None:
+                self.running = {int(m["T"]): (float(m.get("TS", 0)), float(m.get("D", 0)))
+                                for m in data.get("runningMissions", []) if isinstance(m, dict) and "T" in m}
             return
         mission = _first_int(msg.data)
         if mission is None:
             return
         if msg.name == "StartMapMissionReply":
             duration = self.idle.pop(mission, None) if self.idle is not None else None
-            if self.ends is not None:
+            if self.running is not None:
                 if duration is None:
-                    self.ends = None      # an end we can't know: fall back to reading the screen
+                    self.running = None   # an end we can't know: fall back to reading the screen
                 else:
-                    self.ends[mission] = msg.t + duration
-        elif msg.name in ("CompleteMapMissionReply", "DoMapMissionSpeedUpReply") and self.ends is not None:
-            self.ends.pop(mission, None)
+                    self.running[mission] = (msg.t, float(duration))
+        elif msg.name in ("CompleteMapMissionReply", "DoMapMissionSpeedUpReply") and self.running is not None:
+            self.running.pop(mission, None)
 
 
 def _first_int(data) -> int | None:
