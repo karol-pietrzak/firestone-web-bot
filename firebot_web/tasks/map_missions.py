@@ -386,6 +386,9 @@ class MapMissions(Task):
         except (IndexError, TypeError, ValueError):
             pass
         report(game, f"[map_missions] started mission {mission} ({duration})")
+        learn = getattr(getattr(game.socket, "map", None), "learn_speed", None)
+        if learn and mission is not None and duration:
+            learn(mission, duration.total_seconds())   # the server's times leave out the mission-time bonus
         if mission is not None and pins is not None and pins.get(mission) != at:
             pins[mission] = at
             save_pins(pins)

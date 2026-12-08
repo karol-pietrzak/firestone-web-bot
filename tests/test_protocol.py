@@ -57,10 +57,10 @@ def test_redact_email():
     assert "example.com" not in redact(True, msg) and "<email removed>" in redact(True, msg)
 
 
-def test_map_state_end_times():
+def test_map_state_end_times(tmp_path):
     from firebot_web.net.socket import MapState
 
-    state = MapState()
+    state = MapState(path=tmp_path / "speed.json")
     listing = ('{"Function":"MapMissionsReplies","SubFunction":"LoadMapMissionsReply","Data":["{\\"currentMissions\\":'
                '[{\\"T\\":20,\\"D\\":1800}],\\"runningMissions\\":[{\\"T\\":32,\\"D\\":600,\\"TS\\":1000}]}",1]}')
     state.on_message(parse_incoming(5.0, listing))
@@ -71,6 +71,22 @@ def test_map_state_end_times():
     assert state.ends == {20: 3800.0}
     state.on_message(parse_incoming(2002.0, '{"Function":"MapMissionsReplies","SubFunction":"StartMapMissionReply","Data":[99]}'))
     assert state.ends is None            # unknown duration: back to the screen
+
+
+def test_map_state_learns_the_mission_time_bonus(tmp_path):
+    """Seen 2026-12-08: the server listed mission 50 at 1710 s, its timer showed 17:33 (1053 s)."""
+    from firebot_web.net.socket import MapState
+
+    state = MapState(path=tmp_path / "speed.json")
+    state.on_message(parse_incoming(5.0, '{"Function":"MapMissionsReplies","SubFunction":"LoadMapMissionsReply",'
+                                         '"Data":["{\\"currentMissions\\":[{\\"T\\":50,\\"D\\":1710}],'
+                                         '\\"runningMissions\\":[{\\"T\\":8,\\"D\\":16271,\\"TS\\":0}]}",1]}'))
+    state.on_message(parse_incoming(100.0, '{"Function":"MapMissionsReplies","SubFunction":"StartMapMissionReply","Data":[50]}'))
+    state.learn_speed(50, 1053)
+    assert abs(state.ends[50] - 1153) < 1 and abs(state.ends[8] - 10016) < 10    # 2:46:56 shown for mission 8
+    state.learn_speed(50, 30)                                                     # a misread timer is ignored
+    assert abs(state.speed - 0.6158) < 0.001
+    assert abs(MapState(path=tmp_path / "speed.json").speed - 0.6158) < 0.001      # kept across restarts
 
 
 def test_warfront_daily_missions_done_today():
