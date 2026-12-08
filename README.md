@@ -56,8 +56,11 @@ What the app shows:
   settings, and **Runs**: one row per run, from one empowerment to the next (length, best stage, stages per
   hour, time to stage 1000, longest time on one stage, firestones gained, level, peak gold; hover a row for
   what was done in it). A line with the same summary goes to the log after every empowerment.
-- **Analytics:** your heroes, gear and upgrade plan from the game's own data (**Refresh data** reloads the
-  game once to update it), and the best **war machine crews** for your jewels: Thunderclap the strongest,
+- **Analytics:** your team as cards (level, next ×2 milestone, share of party damage, every gear piece by
+  rarity and enchant level, and what its next enchant adds), a chart of the party's levels and the stage this
+  run, and each gear change with what it did. It follows the game's own saves while it plays (every few
+  seconds) and the enchants, seals and chest items you get, so it stays current without reloading
+  (**Refresh data** reloads the game for everything else). Also the upgrade plan, and the best **war machine crews** for your jewels: Thunderclap the strongest,
   Goliath the toughest. It follows the jewels you enchant and the crews you save; when better crews exist,
   the activity log says who to move.
 - **Messages:** the newest messages between the game and its server, live, with a filter and sent/received

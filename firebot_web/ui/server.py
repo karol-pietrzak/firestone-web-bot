@@ -94,7 +94,7 @@ def make_handler(settings: Settings, control: Control):
                 from firebot_web.analytics.model import build_report
                 from firebot_web.analytics.snapshot import SnapshotStore
                 store = control.snapshot or SnapshotStore()
-                report = build_report(store)
+                report = build_report(store, getattr(control, "live", None))
                 try:
                     report["crews"] = crews.from_store(store)
                 except Exception as e:   # advice only: the rest of the report still shows

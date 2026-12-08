@@ -12,6 +12,7 @@ import time
 import traceback
 
 from firebot_web.analytics import crews
+from firebot_web.analytics.live import Live
 from firebot_web.analytics.snapshot import SnapshotStore
 from firebot_web.browser.chrome import port_open, start_chrome
 from firebot_web.browser.session import open_game
@@ -48,8 +49,10 @@ class BotRunner:
         self.tasks, self.fillers = make_tasks()
         self.stop = threading.Event()
         self.snapshot = SnapshotStore()
+        self.live = Live()
         control.open_game = self.open_game
         control.snapshot = self.snapshot
+        control.live = self.live
 
     CREW_INPUTS = {"SetHeroesReply", "LoadWarfrontReply", "ChangeWarMachinesFormation", "EnchantJewelReply"}
     _crew_said: str | None = None
@@ -85,6 +88,14 @@ class BotRunner:
                 self.control.say(f"summarised {len(new)} earlier run(s) from the logs (see Runs)")
         except Exception as e:
             self.control.say(f"run summaries from the logs failed: {e}")
+        try:   # the current run's levels and gear changes, for the Analytics tab
+            import time
+            from datetime import datetime
+            done = runs.load()
+            since = datetime.fromisoformat(done[-1]["end"]).timestamp() if done else time.time() - 12 * 3600
+            self.live.backfill(runs.LOG_DIR, max(since, time.time() - 24 * 3600))
+        except Exception as e:
+            self.control.say(f"reading this run's progress from the logs failed: {e}")
 
     def run(self) -> None:
         threading.Thread(target=self._backfill_runs, name="runs", daemon=True).start()
@@ -116,6 +127,7 @@ class BotRunner:
             self.control.say("connected to the game")
             socket = GameSocket(session)
             socket.subscribe(self.snapshot.on_message)
+            socket.subscribe(self.live.on_message)
             socket.subscribe(self._crew_advice)        # after the snapshot: it reads the updated data
             # Until the game sends its own data again, the last saved snapshot knows the level.
             socket.character_level = visual_level(json.dumps(self.snapshot.get("CharacterLoad") or []))
