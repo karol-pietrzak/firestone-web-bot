@@ -101,6 +101,8 @@
   #runs tr.run:hover td { background: rgba(127,127,127,.08); }
   #runs tr.run td:first-child { width: 1em; color: var(--muted); }
   #runs tr.run-detail td { padding: 4px 4px 12px 1.6em; }
+  .facts { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 8px; font-size: 13px; }
+  .facts .k { color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chip { font-size: 12.5px; padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(127,127,127,.35); }
   .savebar { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 12px; }
@@ -362,16 +364,29 @@ async function loadRuns() {
   const list = await (await fetch('/api/runs')).json();
   const when = iso => new Date(iso).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
   const open = new Set([...document.querySelectorAll('#runs tr.run.open')].map(tr => tr.dataset.end));
+  const lg = r => ((r.firestones || {}).gained_log10);
   $('#runs').replaceChildren(
-    row(['', 'Ended', 'Length', 'Best stage', 'Stages / h', 'Reached 1000 after', 'Longest on one stage', 'Firestones gained', 'Level', 'Peak gold'], true),
-    ...list.flatMap(r => {
-      const lo = r.longest_on_one_stage, fs = r.firestones || {};
+    row(['', 'Ended', 'Length', 'Best stage', 'Stages / h', 'Reached 1000 after', 'Firestones gained', 'vs run before', 'Level', 'Peak gold'], true),
+    ...list.flatMap((r, i) => {
+      const fs = r.firestones || {}, prev = list[i + 1];
+      const ratio = lg(r) != null && prev && lg(prev) != null ? Math.pow(10, lg(r) - lg(prev)) : null;
       const tr = row(['▸', when(r.end), r.duration, String(r.best_stage ?? '–'), String(r.stages_per_hour ?? '–'),
-        (r.reached || {})['1000'] || '–', lo ? `${lo.stage} for ${lo.for}` : '–',
-        fs.gained && fs.gained !== '–' ? '+' + fs.gained : '–', String(r.level ?? '–'), r.gold_peak || '–']);
+        (r.reached || {})['1000'] || '–', fs.gained && fs.gained !== '–' ? '+' + fs.gained : '–',
+        ratio == null ? '–' : '×' + (ratio >= 100 ? ratio.toExponential(1).replace('+', '') : ratio.toFixed(ratio < 10 ? 2 : 0)),
+        String(r.level ?? '–'), r.gold_peak || '–']);
       tr.className = 'run'; tr.dataset.end = r.end;
+      const lo = r.longest_on_one_stage;
+      const facts = [
+        ['Started', r.start ? when(r.start) : '–'],
+        ['Empowered at stage', r.end_stage ?? '–'],
+        ['Firestones', fs.before ? `${fs.before} → ${fs.after}` : '–'],
+        ['Firestones / h', fs.per_hour || '–'],
+        ['Stages reached after', Object.entries(r.reached || {}).map(([k, v]) => `${k}: ${v}`).join(', ') || '–'],
+        ['Longest on one stage', lo ? `${lo.stage} for ${lo.for}` : '–'],
+      ];
       const done = Object.entries({...(r.actions || {}), ...(r.bot_events || {})});
       const detail = el('tr', {class: 'run-detail'}, el('td', {colspan: '10'},
+        el('div', {class: 'facts'}, ...facts.map(([k, v]) => el('div', {}, el('span', {class: 'k'}, k), ' ', String(v)))),
         done.length ? el('div', {class: 'chips'}, ...done.map(([k, v]) => el('span', {class: 'chip'}, `${k}: ${v}`)))
                     : 'No actions recorded.'));
       const toggle = show => { tr.classList.toggle('open', show); detail.hidden = !show; tr.cells[0].textContent = show ? '▾' : '▸'; };

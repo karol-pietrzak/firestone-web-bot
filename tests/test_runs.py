@@ -41,7 +41,9 @@ def test_run_summary(tmp_path):
     assert s["duration"] == "4h00m"
     assert s["reached"] == {"100": "10m", "500": "30m", "1000": "30m"}
     assert s["longest_on_one_stage"] == {"stage": 1037, "for": "3h00m"}
-    assert s["firestones"] == {"before": "1.10e250", "after": "5.33e250", "gained": "4.23e250"}
+    assert {k: s["firestones"][k] for k in ("before", "after", "gained")} == \
+        {"before": "1.10e250", "after": "5.33e250", "gained": "4.23e250"}
+    assert s["firestones"]["per_hour"] == "1.06e250" and s["end_stage"] == 1038
     assert s["level"] == "244 → 245"
     assert s["actions"] == {"map missions claimed": "1 (1 by the bot)", "rituals claimed": "1 (0 by the bot)"}
     assert "firestones +4.23e250" in runs.headline(s)
@@ -50,3 +52,29 @@ def test_run_summary(tmp_path):
     assert len(runs.backfill(path, tmp_path, now=t0 + 5 * 3600)) == 1
     assert runs.backfill(path, tmp_path, now=t0 + 5 * 3600) == []       # not twice
     assert not runs.record(s, path)
+
+
+def test_firestones_from_the_empowerment_reply(tmp_path):
+    """Seen 2026-12-08: the save with the new total came 80 s after the empowerment; the server's answer at once."""
+    t0 = datetime(2026, 12, 8, 3, 0).timestamp()
+    end = t0 + 3 * 3600
+    reply = '{"Function":"CharacterReplies","SubFunction":"EmpowermentReply","Data":["1","334.5156","334.6257"]}'
+    rows = [_save(t0 + 1, stage=1, empowered=t0, firestones=(9.55, 333)), _save(t0 + 600, stage=1481),
+            {"t": end + 1, "dir": "in", "data": reply},
+            _save(end + 80, stage=1, empowered=end, firestones=(4.22, 334))]
+    _write_day(tmp_path, rows)
+    fs = runs.summarise(t0, end, tmp_path)["firestones"]
+    assert (fs["before"], fs["gained"], fs["after"]) == ("9.55e333", "3.28e334", "4.22e334")
+
+
+def test_old_summaries_are_made_again(tmp_path):
+    t0 = datetime(2026, 12, 3, 1, 0).timestamp()
+    _write_day(tmp_path, [_save(t0 + 1, stage=1, empowered=t0, firestones=(1.1, 250)), _save(t0 + 600, stage=120),
+                          _save(t0 + 3600 + 1, stage=1, empowered=t0 + 3600, firestones=(5.33, 250))])
+    path = tmp_path / "runs.jsonl"
+    end = datetime.fromtimestamp(t0 + 3600).isoformat(timespec="seconds")
+    path.write_text(json.dumps({"end": end, "firestones": None}) + "\n" + json.dumps({"end": "x"}) + "\n")
+    assert runs.backfill(path, tmp_path, now=t0 + 2 * 3600) == []
+    rows = runs.load(path)
+    assert rows[0]["version"] == runs.VERSION and rows[0]["firestones"]["gained"] == "4.23e250"
+    assert rows[1] == {"end": "x"}

@@ -26,6 +26,10 @@ _LEVEL = re.compile(r'visualLevel\\*"\s*:\s*(\d+)')
 _BIG = r'{id}\\*"\s*,\s*\\*"num\\*"\s*:\s*\{{\\*"MA\\*"\s*:\s*([\d.eE+-]+)\s*,\s*\\*"EX\\*"\s*:\s*(\d+)'
 _GOLD = re.compile(_BIG.format(id="BIGCUR001"))
 _FIRESTONES = re.compile(_BIG.format(id="BIGCUR002"))
+# The server's answer to an empowerment: ["1", firestones gained, new total], both as log10 (seen 2026-12-08:
+# 333.98 before, "334.5156" gained, "334.6257" after). The next save can come over a minute later.
+_EMPOWER_REPLY = '{"Function":"CharacterReplies","SubFunction":"EmpowermentReply"'
+VERSION = 2   # summaries older than this are made again from the logs, while the logs are still there
 
 # What the summary counts, by the command the game sends (label, commands).
 ACTIONS = [
@@ -40,7 +44,12 @@ ACTIONS = [
     ("engineer tools", ("ClaimTools",)),
     ("warfront loot", ("ClaimWarfrontCampaignLoot",)),
     ("free pickaxes", ("ClaimFreePickaxes",)),
-    ("chests opened", ("OpenGearChest", "OpenJewelChest", "OpenCelestialChest")),
+    ("expeditions started", ("StartExpedition",)),
+    ("rituals started", ("StartRitual",)),
+    ("experiments started", ("StartAlchemyExperiment",)),
+    ("chests opened", ("OpenGearChest", "OpenJewelChest", "OpenCelestialChest", "OpenMysteryBox", "OpenOraclesGift",
+                       "OpenPharaohsVault")),
+    ("mail claimed", ("ClaimSystemMail",)),
     ("gem speed-ups", ("DoMapMissionSpeedUp",)),
     ("missions cancelled", ("CancelMapMission",)),
 ]
@@ -109,10 +118,18 @@ def summarise(start: float, end: float, log_dir: Path = LOG_DIR, bot_log: Path |
     levels: list[int] = []
     gold_peak = None
     firestones: list[tuple[float, float]] = []
+    empowered = None   # (gained, total) as log10, from the server's EmpowermentReply
     actions: Counter = Counter()
     by_bot: Counter = Counter()
     for row in _rows(start, end + 30, log_dir):   # the save right after `end` carries the new firestones
         text, t = row["data"], row["t"]
+        if row["dir"] == "in" and t >= end - 1 and empowered is None and text.startswith(_EMPOWER_REPLY):
+            try:
+                data = json.loads(text)["Data"]
+                empowered = (float(data[1]), float(data[2]))
+            except (ValueError, KeyError, IndexError, TypeError):
+                pass
+            continue
         if _own(row):
             if t <= end + 1:
                 m = _STAGE.search(text)
@@ -170,31 +187,43 @@ def summarise(start: float, end: float, log_dir: Path = LOG_DIR, bot_log: Path |
                 elif msg.startswith("the run has been on stage"):
                     events["stuck warnings"] += 1
 
+    fs = _firestones(firestones, end, empowered)
+    if fs and fs.get("gained_log10") is not None and end > start:
+        fs["per_hour"] = fmt_big(fs["gained_log10"] - math.log10((end - start) / 3600))
     return {
+        "version": VERSION,
         "start": datetime.fromtimestamp(start).isoformat(timespec="seconds"),
         "end": datetime.fromtimestamp(end).isoformat(timespec="seconds"),
         "duration": fmt_span(end - start),
         "best_stage": best,
+        "end_stage": next((s for t, s in reversed(stages) if t < end), None),
         "stages_per_hour": round(best / ((end - start) / 3600), 1) if best and end > start else None,
         "reached": reached,
         "longest_on_one_stage": {"stage": longest[1], "for": fmt_span(longest[0])} if longest[1] else None,
         "level": f"{levels[0]} → {levels[-1]}" if levels and levels[0] != levels[-1] else (levels[-1] if levels else None),
         "gold_peak": fmt_big(gold_peak),
-        "firestones": _firestones(firestones, end),
+        "firestones": fs,
         "actions": counts,
         "bot_events": dict(events),
     }
 
 
-def _firestones(values: list[tuple[float, float]], end: float) -> dict | None:
-    """Firestone total before the empowerment and right after it (the save that starts the next run)."""
+def _firestones(values: list[tuple[float, float]], end: float,
+                empowered: tuple[float, float] | None = None) -> dict | None:
+    """Firestone total before the empowerment and after it: from the server's answer to the empowerment, or
+    else from the save that starts the next run."""
     before = [f for t, f in values if t < end - 1]
     after = [f for t, f in values if t >= end - 1]
-    if not before or not after:
+    b = before[-1] if before else None
+    if empowered:
+        gained, a = empowered
+    elif b is not None and after:
+        a = after[0]
+        gained = a + math.log10(1 - 10 ** (b - a)) if a > b else None
+    else:
         return None
-    b, a = before[-1], after[0]
-    gained = a + math.log10(1 - 10 ** (b - a)) if a > b else None
-    return {"before": fmt_big(b), "after": fmt_big(a), "gained": fmt_big(gained)}
+    return {"before": fmt_big(b), "after": fmt_big(a), "gained": fmt_big(gained),
+            "gained_log10": round(gained, 4) if gained is not None else None}
 
 
 def headline(s: dict) -> str:
@@ -240,13 +269,22 @@ def backfill(path: Path = RUNS_FILE, log_dir: Path = LOG_DIR, bot_log: Path | No
         return []
     first = datetime.fromisoformat(files[0].stem[3:]).timestamp()
     now = now or datetime.now().timestamp()
-    done = {r["end"] for r in load(path)}
+    old = load(path)
+    done = {r["end"]: r for r in old}
     times = empowerments(first, now, log_dir)
-    new = []
+    new, redone = [], {}
     for start, end in zip(times, times[1:]):
-        if datetime.fromtimestamp(end).isoformat(timespec="seconds") in done:
+        key = datetime.fromtimestamp(end).isoformat(timespec="seconds")
+        if key in done:
+            if done[key].get("version", 1) < VERSION:
+                redone[key] = summarise(start, end, log_dir, bot_log)
             continue
         s = summarise(start, end, log_dir, bot_log)
         if record(s, path):
             new.append(s)
+    if redone:   # rewrite the file with the remade summaries in their places
+        rows = [redone.get(r.get("end"), r) for r in load(path)]
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text("".join(json.dumps(r) + "\n" for r in rows))
+        tmp.replace(path)
     return new
