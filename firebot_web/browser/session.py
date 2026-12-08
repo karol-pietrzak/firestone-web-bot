@@ -138,7 +138,14 @@ class GameSession:
         c = self._canvas if self._canvas is not None else self.find_canvas()
         if c is None:
             raise RuntimeError("Game canvas not found on the page.")
-        box = c.handle.bounding_box() if c.handle else None
+        try:
+            box = c.handle.bounding_box() if c.handle else None
+        except Exception:
+            # The game reloaded itself (its frame was replaced, "Frame has been detached"): find it again.
+            c = self.find_canvas()
+            if c is None:
+                raise RuntimeError("Game canvas not found on the page.")
+            box = c.handle.bounding_box() if c.handle else None
         c = CanvasBox(c.frame, box["x"], box["y"], box["width"], box["height"], c.handle) if box else c
         if not self._fits(c):
             self.restore_window()

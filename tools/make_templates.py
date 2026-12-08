@@ -69,6 +69,8 @@ TEMPLATES = [
     ("restart_needed", "restart_needed.png", (670, 192, 915, 230)),
     # "NEW HERO!" banner over the main screen: no X, no button, Escape doesn't close it; a click does.
     ("new_hero", "new_hero.png", (555, 82, 728, 122)),
+    # A gear chest that brought a better item: "New items" with an Equip button and no X of its own.
+    ("gear_new_items", "gear_new_items.png", (482, 120, 640, 180)),
     # Close buttons, large (full screens) and small (popups).
     ("close_large", "town.png", (1203, 15, 1250, 62)),
     ("close_small", "engineer.png", (995, 137, 1042, 183)),

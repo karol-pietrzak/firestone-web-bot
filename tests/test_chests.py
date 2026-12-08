@@ -122,3 +122,42 @@ def test_oracles_gift_opens_all_at_once():
     """The Oracle's gift window is taller: its buttons (x1, x3) are lower than a chest's."""
     buttons = v.find_green_buttons(load("oracle_gift_window"), OpenChests.OPEN_AREA)
     assert len(buttons) == 2 and max(buttons) == (727, 626)   # x3
+
+
+NEW_ITEMS = load("gear_new_items")
+
+
+class UpgradeGame(GearGame):
+    """A gear chest with better gear: "New items" (no X, Escape does nothing) until Equip is pressed."""
+
+    def __init__(self):
+        super().__init__("Escape")
+
+    def click(self, point, wait=None):
+        FakeGame.click(self, point, wait)
+        if self.img is OPENED:
+            self.img = NEW_ITEMS
+        elif self.img is NEW_ITEMS and point == (639, 592):        # Equip
+            self.img = GEAR_OPENED
+
+    def press(self, key):
+        self.pressed.append(key)
+        if self.img is GEAR_OPENED:
+            self.img = load("bag_chests_empty")
+
+
+def test_equips_better_gear_then_closes():
+    game = UpgradeGame()
+    game.img = BAG_ONE
+    OpenChests().run(game)
+    assert (639, 592) in game.clicks and game.shots == []
+    assert game.said == ["[open_chests] opened 1: GearChest; equipped 1 better gear item(s)"]
+
+
+def test_new_items_seen_with_and_without_a_tooltip():
+    for name in ("gear_new_items", "gear_new_items_tooltip"):
+        img = load(name)
+        assert v.match(img, "gear_new_items", OpenChests.NEW_ITEMS)[0] >= 0.85
+        assert v.find_green_buttons(img, OpenChests.EQUIP_AREA) == [(639, 592)]
+    for name in ("gear_chest_opened", "chest_opened", "chest_window", "bag_chests_one"):
+        assert v.match(load(name), "gear_new_items", OpenChests.NEW_ITEMS)[0] < 0.85, name
