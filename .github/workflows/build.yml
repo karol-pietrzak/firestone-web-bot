@@ -61,7 +61,7 @@ jobs:
       - name: Zip
         run: Compress-Archive -Path "dist\Firestone Bot" -DestinationPath FirestoneBot-windows.zip
 
-      - uses: actions/upload-artifact@v5
+      - uses: actions/upload-artifact@v6
         with:
           name: FirestoneBot-windows
           path: FirestoneBot-windows.zip
