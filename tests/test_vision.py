@@ -22,7 +22,7 @@ def img(name):
     ("mission_preview", "mission_preview"), ("library", "library"), ("magic", "magic_quarter"),
     ("alchemist", "alchemist"), ("rituals", "oracle"), ("engineer", "engineer_menu"), ("engineer2", "engineer"),
     ("guild", "guild"), ("expeditions2", "expeditions"), ("market", "store"), ("store_weekly", "store"), ("store_checkin", "store"), ("warfront", "warfront"),
-    ("town", None),  # Chaos Rift boss screen: unknown, recovery closes it
+    ("town", "chaos_rift"),  # (named town, but it is the Chaos Rift boss screen)
 ])
 def test_recognise(shot, screen):
     assert v.recognise(img(shot)) == screen

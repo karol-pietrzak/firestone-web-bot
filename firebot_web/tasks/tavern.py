@@ -101,3 +101,37 @@ class ScarabToken(Task):
         if daily is not None:
             daily.scarab_token = False
         return datetime.fromtimestamp(last_daily_reset(time.time()) + 86400 + self.SETTLE)
+
+
+class ScarabPlay(Task):
+    """Spin the Scarab's game with the coins there are (the middle count, top; "Play 5" costs 5). The bet per
+    spin (x5 button) is left as the player set it. Each spin is confirmed by ScarabGameRollReply; the reels
+    stop in about 3 seconds and show what was won, without a window to close (seen 2026-12-09)."""
+
+    name = "scarab_play"
+    min_level = 60
+    COINS = (920, 18, 1000, 44)
+    PLAY = (552, 615, 728, 685)
+    PLAY_LABEL = (560, 617, 720, 641)       # "Play 5"
+    EVERY = timedelta(hours=3)
+    MAX_SPINS = 60
+
+    def run(self, game: Game) -> datetime:
+        game.go("scarab")
+        spins = 0
+        for _ in range(self.MAX_SPINS):
+            img = game.shot()
+            coins = v.read_white_text(img, self.COINS, "0123456789")
+            cost = v.read_white_text(img, self.PLAY_LABEL, "Play0123456789").removeprefix("Play")
+            if not (coins.isdigit() and cost.isdigit()) or int(coins) < int(cost) or not v.is_green(img, self.PLAY):
+                break
+            since = time.time()
+            x1, y1, x2, y2 = self.PLAY
+            game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=0.5)
+            if game.wait_for_message("ScarabGameRollReply", since) is None:
+                break
+            spins += 1
+            game.sleep(3.5)                     # the reels
+        if spins:
+            report(game, f"[scarab] played {spins} spin(s)")
+        return datetime.now() + self.EVERY
