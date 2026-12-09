@@ -28,6 +28,11 @@ TEMPLATES = [
     # "Strengthen guardian attributes": the panel sits elsewhere when the guardian shown is the active one,
     # so this is searched for anywhere (the Biography icon it replaced moves into the panel then).
     ("screen_magic_quarter", "magic.png", (757, 428, 1073, 452)),
+    ("screen_tavern_menu", "tavern_menu.png", (585, 145, 695, 178)),   # Town > Tavern: "Tavern" popup title
+    ("screen_tavern", "tavern_inside.png", (1165, 255, 1250, 302)),   # card game: "Ancient artifacts" side button
+    ("screen_tavern_market", "tavern_market.png", (470, 160, 810, 207)),   # "Tavern's market" (beer -> tokens)
+    ("screen_scarab", "scarab_game.png", (1160, 182, 1255, 224)),     # Scarab's game: "Pharaoh's vault" side button
+    ("screen_scarab_market", "scarab_market_free.png", (858, 18, 908, 58)),  # its market: the scarab-shield currency icon
     ("screen_alchemist", "alchemist.png", (772, 122, 968, 158)),  # "Experiments"
     ("screen_oracle", "oracle.png", (78, 18, 232, 46)),           # "Oracle level"
     ("screen_engineer_menu", "engineer.png", (582, 143, 700, 176)),  # "Engineer" popup title

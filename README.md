@@ -39,7 +39,7 @@ Each task waits for its own in-game timer, so the bot is idle most of the time. 
 with the game's keyboard shortcuts (T town, M map, L library, G guardians, …) where it can, and clicks
 otherwise. If the run's stage hasn't moved for 30 minutes it says so, and reloads the game when that isn't
 just a boss that is too strong. The full behaviour is
-specified in [RULES.md](RULES.md). Not automated yet: the Scarab shop token, choosing
+specified in [RULES.md](RULES.md). Not automated yet: choosing
 research talents by priority, and the start screen after the game reloads.
 
 ## The app (macOS)

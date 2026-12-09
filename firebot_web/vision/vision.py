@@ -42,6 +42,7 @@ Rect = tuple[int, int, int, int]  # x1, y1, x2, y2
 # Popups first: they sit on top of a screen whose anchor is still visible behind them.
 SCREEN_ORDER = [
     "wm_crew", "wm_squad", "wm_mission", "mission_preview", "engineer_menu", "expeditions",
+    "tavern_menu", "tavern_market", "tavern", "scarab_market", "scarab",
     "main", "town", "map", "warfront", "library", "meteorite", "magic_quarter", "alchemist", "oracle", "oracle_market", "engineer",
     "guild", "guild_market", "arcane_crystal", "store", "bag_chests", "bag", "temple", "profile", "battle_pass", "mailbox", "events", "wm_daily", "wm_liberation",
 ]

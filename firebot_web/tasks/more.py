@@ -62,7 +62,7 @@ class DailyRewards(Task):
     """Free mystery box (store, first tab), the daily check-in (store, calendar tab) and the Oracle's daily gift
     (Oracle, Market, Daily deals: a free card before the paid ones).
 
-    The Scarab game's pharaoh token is not automated yet.
+    The Scarab's game free token is its own task (tasks/tavern.py).
     """
 
     name = "daily_rewards"
