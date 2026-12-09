@@ -33,10 +33,11 @@ from firebot_web.tasks.crystal import ArcaneCrystal
 from firebot_web.tasks.warfront import WarMachineMissions
 from firebot_web.tasks.war_crews import WarMachineCrews
 from firebot_web.tasks.guardian_switch import GuardianSwitch
+from firebot_web.tasks.tavern import ScarabToken, TavernBeer
 
 TASK_TYPES = [MapMissions, DailyRewards, EngineerTools, WarfrontLoot, WarMachineMissions, WarMachineCrews, GuardianTraining, GuardianSwitch,
               Expeditions,
-              FreePickaxes, ArcaneCrystal, FirestoneResearch, Alchemist, OracleRituals, Quests, BattlePass, EventPrizes, OpenChests,
+              FreePickaxes, ArcaneCrystal, TavernBeer, ScarabToken, FirestoneResearch, Alchemist, OracleRituals, Quests, BattlePass, EventPrizes, OpenChests,
               Temple]
 FILLER_TYPES = [AutoUpgrade, AutoSkill]
 RETRY_SECONDS = 5

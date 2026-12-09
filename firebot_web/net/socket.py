@@ -273,6 +273,9 @@ class DailyClaims:
     def __init__(self) -> None:
         self.mystery_box: float | None = None   # store: free mystery box
         self.oracle_gift: float | None = None   # Oracle's market: daily gift
+        # Scarab's game market: the free Pharaoh's token. The game reloads the Scarab game's data by itself
+        # after the daily reset, and says there whether the token is still waiting (seen 2026-12-06..09).
+        self.scarab_token: bool | None = None
 
     # reply name -> (attribute, index of the claim time in its data)
     SOURCES = {
@@ -283,6 +286,15 @@ class DailyClaims:
     }
 
     def on_message(self, msg: Message) -> None:
+        if msg.name == "LoadScarabGameReply" and msg.data:
+            try:
+                data = msg.data[0]
+                data = json.loads(data) if isinstance(data, str) else data
+                self.scarab_token = bool(data["dailyFreePharaohTokenAvailable"])
+            except (KeyError, TypeError, ValueError):
+                pass
+        elif msg.name == "ScarabGameDailyPharaohTokenClaimReply":
+            self.scarab_token = False
         source = self.SOURCES.get(msg.name)
         if source is None or not msg.data:
             return

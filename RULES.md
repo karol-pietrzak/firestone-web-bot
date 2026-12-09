@@ -43,7 +43,7 @@ Terms:
 |---|---|
 | Daily rewards (Mystery Box, Check-in), Expeditions, Map missions, Firestone research, Guardian training, Open chests | 1 |
 | Free pickaxes, Arcane crystal, Engineer tools, Warfront campaign loot, War machine daily missions, War machine crews | 50 |
-| Scarab game shop free token (part of Daily rewards) | 60 |
+| Scarab's game free Pharaoh's token | 60 |
 | Alchemist experiments | 120 |
 | Oracle rituals, Oracle's gift (part of Daily rewards) | 200 |
 
@@ -53,7 +53,7 @@ Terms:
 1. Open the store, claim the **Mystery Box**, close.
 2. Open the store, claim the daily **Check-in**, close.
 3. If level is unknown: `next_run = now + scan_interval`, stop.
-4. If level ≥ 60: open the Scarab game shop, claim the **free token**, close.
+4. (The Scarab's game free token is its own task, below.)
 5. If the server says the **Oracle's gift** was last claimed before the daily reset (the game loads the Oracle's
    data by itself once the Oracle is unlocked, level 200): Oracle → Market → Daily deals, press the green (free)
    card, confirmed by `OraclesGiftDailyClaimReply`. The paid deals have orange price buttons and are never pressed.
@@ -64,6 +64,18 @@ Terms:
 1. Open expeditions. Claim a finished expedition, then start a new one.
 2. `next_run` = remaining time of the running expedition if one is running, otherwise the "next
    expedition" timer.
+
+### Tavern: beer for game tokens
+1. Every 4 hours: Town → Tavern → Tavern card, the "+" next to the game tokens opens the Tavern's market.
+2. Press the beer offer (5 game tokens for 1500 beer) while its button is green, each confirmed by
+   `TavernTradeBeersReply`. The two offers paid with gems are never pressed.
+
+### Scarab's game: free Pharaoh's token
+1. Due when the game's data says the token waits (`LoadScarabGameReply` `dailyFreePharaohTokenAvailable`, which
+   the game reloads by itself after the daily reset), or, when that is unknown, once 10 minutes after each reset.
+2. Town → Tavern → Scarab's game → Market → Daily deals: press the first card's green **Free**, confirmed by
+   `ScarabGameDailyPharaohTokenClaimReply`. The deals after it cost money and are never pressed. The flag
+   said it waits but there is no Free button: keep a screenshot (`scarab-token`).
 
 ### Free pickaxes (guild shop)
 1. Open the guild shop, read the free pickaxe count.

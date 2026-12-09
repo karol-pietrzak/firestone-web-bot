@@ -85,6 +85,11 @@ SECTIONS: list[Section] = [
             "active guardian, from it on the guardian with the most damage (Magic quarter, Main attributes); "
             "after each switch the new guardian is upgraded to max. Checked from the game's data, so it only "
             "opens the Magic quarter when a switch is due."),
+    Section("tasks.tavern_beer", "Tavern: beer for game tokens", [_enabled(True)],
+            help="Every 4 hours: Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. "
+                 "The offers paid with gems are never pressed."),
+    Section("tasks.scarab_token", "Scarab's game: free Pharaoh's token", [_enabled(True)],
+            help="Once a day after the reset: the free Pharaoh's token in the Scarab's game market (Daily deals)."),
     Section("tasks.expeditions", "Guild expeditions", [_enabled(True)]),
     Section("tasks.free_pickaxes", "Free pickaxes", [
         _enabled(True),
