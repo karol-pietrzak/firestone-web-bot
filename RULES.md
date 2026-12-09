@@ -121,7 +121,8 @@ Every 2 hours:
 Every hour: open the bag (key B), Chests tab. While a cell holds something: click it; in the chest's window press
 the rightmost green button (one chest, or all of that kind), confirmed by the server's Open…Reply; close the
 rewards and go on. A gear chest that brought better gear shows "New items" with an Equip button and no X: press
-Equip (the game offers it only for an upgrade), then close. No green button, no reply, or rewards that won't close:
+Equip (the game offers it only for an upgrade), then close. The log line and the run summary say what the chests
+held (gear, jewels and soulstones by rarity, glyphs, and other rewards by the game's code). No green button, no reply, or rewards that won't close:
 keep a screenshot and stop.
 
 ### Warfront campaign loot (map)
@@ -177,6 +178,17 @@ level; maxed talents are light blue, running ones gold, researchable ones deep b
       "You need to complete tree … first": close it and stop.
    3. If nothing could be started (everything locked, maxed or running), stop.
 3. `next_run` = the earliest slot end time minus the free window.
+
+### Guardian: Ankaa early in a run (magic quarters)
+Config `switch_stage` (1300), `late_guardian` ("strongest" or 0/1/3). Decided from the game's own data (stage and
+`curGuardian` in its saves), checked every few seconds without touching the screen; the Magic quarter opens only
+when a switch is due.
+1. Stage below `switch_stage` and Ankaa not active: show Ankaa, press **Set active**.
+2. From `switch_stage` on and Ankaa active: show Vermilion, Grace and Azhar, read each one's damage (Main
+   attributes), and set the highest active (or the configured guardian).
+3. Then on the main screen buy the guardian's card (6th on the bottom bar) in "Upgrade max" mode, if the gold
+   pays for it; the upgrade button goes back to its previous mode.
+4. A guardian that can't be chosen (locked) or a screen that can't be read: screenshot, and no more tries this run.
 
 ### Guardian training (magic quarters)
 Config `guardian_index`: 0 = Vermilion, 1 = Grace, 2 = Ankaa, 3 = Azhar (default 0). `use_strange_dust`

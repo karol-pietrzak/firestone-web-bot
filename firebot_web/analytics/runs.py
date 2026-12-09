@@ -15,6 +15,7 @@ from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
+from firebot_web.analytics import loot
 from firebot_web.config import ROOT
 
 LOG_DIR = ROOT / "logs"
@@ -29,7 +30,7 @@ _FIRESTONES = re.compile(_BIG.format(id="BIGCUR002"))
 # The server's answer to an empowerment: ["1", firestones gained, new total], both as log10 (seen 2026-12-08:
 # 333.98 before, "334.5156" gained, "334.6257" after). The next save can come over a minute later.
 _EMPOWER_REPLY = '{"Function":"CharacterReplies","SubFunction":"EmpowermentReply"'
-VERSION = 2   # summaries older than this are made again from the logs, while the logs are still there
+VERSION = 3   # summaries older than this are made again from the logs, while the logs are still there
 
 # What the summary counts, by the command the game sends (label, commands).
 ACTIONS = [
@@ -53,6 +54,8 @@ ACTIONS = [
     ("gem speed-ups", ("DoMapMissionSpeedUp",)),
     ("missions cancelled", ("CancelMapMission",)),
 ]
+_CHEST_OPENINGS = next(names for label, names in ACTIONS if label == "chests opened")
+_INVENTORY_REPLY = '{"Function":"PlayerInventoryReplies"'
 MILESTONES = (100, 500, 1000, 1500, 2000)
 
 
@@ -121,6 +124,8 @@ def summarise(start: float, end: float, log_dir: Path = LOG_DIR, bot_log: Path |
     empowered = None   # (gained, total) as log10, from the server's EmpowermentReply
     actions: Counter = Counter()
     by_bot: Counter = Counter()
+    loot_bot: Counter = Counter()          # what the chests the bot opened held
+    bot_opened = -1.0                      # when the bot last sent a chest opening
     for row in _rows(start, end + 30, log_dir):   # the save right after `end` carries the new firestones
         text, t = row["data"], row["t"]
         if row["dir"] == "in" and t >= end - 1 and empowered is None and text.startswith(_EMPOWER_REPLY):
@@ -128,6 +133,15 @@ def summarise(start: float, end: float, log_dir: Path = LOG_DIR, bot_log: Path |
                 data = json.loads(text)["Data"]
                 empowered = (float(data[1]), float(data[2]))
             except (ValueError, KeyError, IndexError, TypeError):
+                pass
+            continue
+        if row["dir"] == "in" and t <= end + 10 and text.startswith(_INVENTORY_REPLY) and t - bot_opened < 10:
+            try:
+                data = json.loads(text)
+                if str(data.get("SubFunction", "")).startswith("Open"):
+                    loot_bot += loot.contents(data.get("Data"))
+                    bot_opened = -1.0
+            except ValueError:
                 pass
             continue
         if _own(row):
@@ -149,6 +163,8 @@ def summarise(start: float, end: float, log_dir: Path = LOG_DIR, bot_log: Path |
             actions[name] += 1
             if row.get("bot"):
                 by_bot[name] += 1
+                if name in _CHEST_OPENINGS:
+                    bot_opened = t
 
     # The first save of a run still shows the stage the old run ended on for a moment: start from stage 1.
     stages = [(t, s) for t, s in stages if t > start + 2 or s <= 5]
@@ -205,6 +221,7 @@ def summarise(start: float, end: float, log_dir: Path = LOG_DIR, bot_log: Path |
         "firestones": fs,
         "actions": counts,
         "bot_events": dict(events),
+        "chest_loot": loot.describe(loot_bot) or None,
     }
 
 

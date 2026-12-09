@@ -75,6 +75,16 @@ SECTIONS: list[Section] = [
         Field("guardian_index", "Guardian", "choice", None,
               options=[(None, "Whoever is selected"), (0, "Vermilion"), (1, "Grace"), (2, "Ankaa"), (3, "Azhar")]),
     ]),
+    Section("tasks.guardian_switch", "Guardian: Ankaa early in a run", [
+        _enabled(True),
+        Field("switch_stage", "Switch away from Ankaa at stage", "int", 1300, min=1, max=100000,
+              help="Where Ankaa stops killing the enemies in one hit."),
+        Field("late_guardian", "Then use", "choice", "strongest",
+              options=[("strongest", "The one with the most damage"), (0, "Vermilion"), (1, "Grace"), (3, "Azhar")]),
+    ], help="Ankaa's area attack clears whole waves early in a run. Below the stage above the bot makes Ankaa the "
+            "active guardian, from it on the guardian with the most damage (Magic quarter, Main attributes); "
+            "after each switch the new guardian is upgraded to max. Checked from the game's data, so it only "
+            "opens the Magic quarter when a switch is due."),
     Section("tasks.expeditions", "Guild expeditions", [_enabled(True)]),
     Section("tasks.free_pickaxes", "Free pickaxes", [
         _enabled(True),

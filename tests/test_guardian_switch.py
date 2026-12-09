@@ -1,0 +1,116 @@
+"""Active guardian by stage: Ankaa early in a run, the hardest hitter later (Magic quarter seen 2026-12-09)."""
+
+from pathlib import Path
+from types import SimpleNamespace
+
+import cv2
+
+from firebot_web.net.socket import run_guardian
+from firebot_web.tasks import guardian_switch as gs
+from firebot_web.tasks.guardian_switch import ANKAA, GuardianSwitch
+from firebot_web.vision import vision as v
+
+GRACE = cv2.imread(str(Path(__file__).parent / "fixtures" / "magic_grace.png"))
+
+
+def test_active_guardian_from_own_saves_only():
+    save = 'UpdateCharacter|==|-|==|-|==|False|==|["MainBattle!--!{\\"curStage\\":1290,\\"curGuardian\\":2}"]'
+    assert run_guardian(save) == 2
+    load = '{"Function":"CharacterReplies","SubFunction":"CharacterLoad","Data":[{"curGuardian":0}]}'
+    assert run_guardian(load) == 0
+    assert run_guardian('{"Function":"InspectReplies","Data":[{"curGuardian":1}]}') is None
+
+
+def test_magic_quarter_reading():
+    assert gs.panel_offset(GRACE) == (0, 0) and not gs.shown_is_active(GRACE)
+    assert abs(gs.read_damage(GRACE) - 165.4786) < 0.001          # 3.01e165
+    assert v.is_green(GRACE, gs.SET_ACTIVE)
+
+
+def _game(stage, active, empowered=1.0):
+    return SimpleNamespace(socket=SimpleNamespace(stage=stage, guardian=active, last_empowerment=empowered))
+
+
+def test_when_a_switch_is_needed():
+    task = GuardianSwitch({"switch_stage": 1300, "late_guardian": "strongest"})
+    assert task.needed(_game(50, 0)) and not task.needed(_game(50, ANKAA))
+    assert task.needed(_game(1300, ANKAA)) and not task.needed(_game(1400, 0)) and not task.needed(_game(1400, 1))
+    assert not task.needed(_game(None, 0)) and not task.needed(_game(50, None))
+    fixed = GuardianSwitch({"switch_stage": 1300, "late_guardian": 1})
+    assert fixed.needed(_game(1400, 0)) and not fixed.needed(_game(1400, 1))
+
+
+class FakeGame:
+    """The Magic quarter; every guardian shows Grace's screen, with the damage given per guardian."""
+
+    def __init__(self, stage, active, damage):
+        self.socket = SimpleNamespace(stage=stage, guardian=active, last_empowerment=1.0)
+        self.damage, self.clicks, self.said, self.shots = damage, [], [], []
+        self.shown, self.active = None, active
+        self.say = self.said.append
+
+    def go(self, target):
+        assert target == "magic_quarter"
+
+    def home(self):
+        pass
+
+    def click(self, point, wait=None):
+        self.clicks.append(point)
+        for code, at in gs.PORTRAITS.items():
+            if at == point:
+                self.shown = code
+        if point == (266, 515):                       # Set active
+            self.active = self.shown
+
+    def shot(self):
+        return GRACE
+
+    def back_to(self, screen):
+        return True
+
+    def save_shot(self, label, img=None):
+        self.shots.append(label)
+        return label
+
+
+def _patch(monkeypatch, game, gold=True):
+    monkeypatch.setattr(gs, "shown_is_active", lambda img: game.shown == game.active)
+    monkeypatch.setattr(gs, "read_damage", lambda img: game.damage.get(game.shown))
+    modes = []
+    monkeypatch.setattr(gs, "upgrade_mode", lambda img: "milestone")
+    monkeypatch.setattr(gs, "ensure_mode", lambda g, mode: modes.append(mode) or True)
+    monkeypatch.setattr(gs, "card_affordable", lambda img, card: gold)
+    return modes
+
+
+def test_switches_to_the_strongest_and_upgrades_it_to_max(monkeypatch):
+    game = FakeGame(1350, ANKAA, {0: 160.0, 1: 165.5, 3: None})
+    modes = _patch(monkeypatch, game)
+    GuardianSwitch({"switch_stage": 1300}).run(game)
+    assert game.active == 1 and game.socket.guardian == 1
+    assert modes == ["max", "milestone"]              # upgrade max, then the mode it was in
+    assert game.clicks[-1] == (910, 659)               # the guardian's card
+    assert game.said == ["[guardian] stage 1350: Grace is now the active guardian (the most damage; damage "
+                         "Grace 3.2e165, Vermilion 1.0e160); upgraded to max"]
+
+
+def test_back_to_ankaa_in_a_new_run(monkeypatch):
+    game = FakeGame(12, 0, {})
+    _patch(monkeypatch, game, gold=False)
+    GuardianSwitch({"switch_stage": 1300}).run(game)
+    assert game.active == ANKAA
+    assert game.said[0].startswith("[guardian] stage 12: Ankaa is now the active guardian (Ankaa's area attack)")
+    assert game.said[0].endswith("not enough gold to upgrade it")
+
+
+def test_gives_up_for_the_run_when_ankaa_cannot_be_chosen(monkeypatch):
+    game = FakeGame(12, 0, {})
+    _patch(monkeypatch, game)
+    game.back_to = lambda screen: True
+    monkeypatch.setattr(GuardianSwitch, "_show", lambda self, g, code: None)
+    task = GuardianSwitch({"switch_stage": 1300})
+    task.run(game)
+    assert game.shots == ["guardian"] and not task.needed(game)
+    game.socket.last_empowerment = 2.0                 # a new run: tries again
+    assert task.needed(game)

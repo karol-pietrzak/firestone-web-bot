@@ -32,8 +32,9 @@ from firebot_web.tasks.chests import OpenChests
 from firebot_web.tasks.crystal import ArcaneCrystal
 from firebot_web.tasks.warfront import WarMachineMissions
 from firebot_web.tasks.war_crews import WarMachineCrews
+from firebot_web.tasks.guardian_switch import GuardianSwitch
 
-TASK_TYPES = [MapMissions, DailyRewards, EngineerTools, WarfrontLoot, WarMachineMissions, WarMachineCrews, GuardianTraining,
+TASK_TYPES = [MapMissions, DailyRewards, EngineerTools, WarfrontLoot, WarMachineMissions, WarMachineCrews, GuardianTraining, GuardianSwitch,
               Expeditions,
               FreePickaxes, ArcaneCrystal, FirestoneResearch, Alchemist, OracleRituals, Quests, BattlePass, EventPrizes, OpenChests,
               Temple]

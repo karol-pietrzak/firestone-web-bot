@@ -362,3 +362,15 @@ def test_wait_while_playing_can_be_switched_off(setup):
     s.settings.update({"bot": {"wait_while_playing": False}})
     s.step()
     assert not s.control.player_active and s.tasks[0].runs == 1
+
+
+def test_a_task_whose_data_check_says_no_is_never_due(setup):
+    """A task with needed() (the guardian switch) is skipped while it says no, and doesn't block the fillers."""
+    a = FakeTask("a")
+    a.needed = lambda game: a.want
+    a.want = False
+    s = setup(task_list=[a])
+    s.next_run = {"a": datetime.now() - timedelta(minutes=1)}
+    assert s.due() is None and s.quiet_for(timedelta(minutes=1))
+    a.want = True
+    assert s.due() is a and not s.quiet_for(timedelta(minutes=1))

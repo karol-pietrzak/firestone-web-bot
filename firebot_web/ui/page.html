@@ -437,7 +437,9 @@ async function loadRuns() {
       const detail = el('tr', {class: 'run-detail'}, el('td', {colspan: '10'},
         el('div', {class: 'facts'}, ...facts.map(([k, v]) => el('div', {}, el('span', {class: 'k'}, k), ' ', String(v)))),
         done.length ? el('div', {class: 'chips'}, ...done.map(([k, v]) => el('span', {class: 'chip'}, `${k}: ${v}`)))
-                    : 'No actions recorded.'));
+                    : 'No actions recorded.',
+        r.chest_loot ? el('div', {class: 'facts', style: 'margin-top:8px'},
+                          el('div', {}, el('span', {class: 'k'}, 'In the chests the bot opened'), ' ', r.chest_loot)) : ''));
       const toggle = show => { tr.classList.toggle('open', show); detail.hidden = !show; tr.cells[0].textContent = show ? '▾' : '▸'; };
       tr.onclick = () => toggle(detail.hidden);
       toggle(open.has(r.end));

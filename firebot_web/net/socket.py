@@ -91,6 +91,18 @@ def run_stage(text: str) -> int | None:
     return int(m.group(1)) if m else None
 
 
+_CUR_GUARDIAN = re.compile(r'curGuardian\\*"\s*:\s*(\d+)')
+
+
+def run_guardian(text: str) -> int | None:
+    """The active guardian (0 Vermilion, 1 Grace, 2 Ankaa, 3 Azhar), from the same own data as run_stage."""
+    own = text.startswith("UpdateCharacter") or text.startswith('{"Function":"CharacterReplies","SubFunction":"CharacterLoad"')
+    if not own or "curGuardian" not in text:
+        return None
+    m = _CUR_GUARDIAN.search(text)
+    return int(m.group(1)) if m else None
+
+
 _EMPOWERED = re.compile(r'lastEmpowermentTimestamp\\*"\s*:\s*([\d.]+)')
 
 
@@ -296,6 +308,7 @@ class GameSocket:
         self.stage: int | None = None             # current run's stage, see run_stage
         self.stage_since = time.time()            # when the stage last changed (or the bot started)
         self.last_empowerment: float | None = None   # start of the current run, see last_empowerment
+        self.guardian: int | None = None          # the active guardian, see run_guardian (live data only)
         self.map = MapState()
         self.mail = MailState()
         self.warfront = WarfrontState()
@@ -323,6 +336,9 @@ class GameSocket:
         empowered = last_empowerment(text)
         if empowered:
             self.last_empowerment = empowered
+        guardian = run_guardian(text)
+        if guardian is not None:
+            self.guardian = guardian
         stage = run_stage(text)
         if stage is not None and stage != self.stage:
             self.stage, self.stage_since = stage, now
