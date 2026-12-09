@@ -23,6 +23,9 @@ def img(name):
     ("alchemist", "alchemist"), ("rituals", "oracle"), ("engineer", "engineer_menu"), ("engineer2", "engineer"),
     ("guild", "guild"), ("expeditions2", "expeditions"), ("market", "store"), ("store_weekly", "store"), ("store_checkin", "store"), ("warfront", "warfront"),
     ("town", "chaos_rift"),  # (named town, but it is the Chaos Rift boss screen)
+    # A reward tooltip over the preview's title: the preview's own X still tells it from the map.
+    ("mission_preview_tooltip", "mission_preview"), ("mission_preview_running_tooltip", "mission_preview"),
+    ("map_gem_confirm", None),  # a gem confirmation over the map is not the map
 ])
 def test_recognise(shot, screen):
     assert v.recognise(img(shot)) == screen

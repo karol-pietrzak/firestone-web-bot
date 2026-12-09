@@ -87,12 +87,30 @@ def has(img: np.ndarray, name: str, region: Rect | None = None, threshold: float
     return match(img, name, region)[0] >= threshold
 
 
+MAP_CLOSE = (1227, 40)        # the map's own large X; a popup over the map has a small X elsewhere
+PREVIEW_CLOSE = (1023, 148)   # a mission preview's X
+
+
 def recognise(img: np.ndarray) -> str | None:
     """Which known screen is showing, or None."""
     for screen in SCREEN_ORDER:
         if has(img, f"screen_{screen}"):
-            return screen
+            return _popup_over_map(img) if screen == "map" else screen
     return None
+
+
+def _near(a: tuple[int, int], b: tuple[int, int], d: int = 15) -> bool:
+    return abs(a[0] - b[0]) <= d and abs(a[1] - b[1]) <= d
+
+
+def _popup_over_map(img: np.ndarray) -> str | None:
+    """The map shows through around a popup, so a popup's own X decides. A reward icon's tooltip can cover
+    the preview's "Mission Rewards" title (2026-12-09): taken for the map, the preview stayed open and the
+    next click landed on its gem "Speed up" button."""
+    score, point = match(img, "close_small")
+    if score < 0.8 or _near(point, MAP_CLOSE):
+        return "map"
+    return "mission_preview" if _near(point, PREVIEW_CLOSE) else None
 
 
 def find_close_button(img: np.ndarray) -> tuple[int, int] | None:
