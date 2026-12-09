@@ -7,6 +7,13 @@ from pathlib import Path
 ROOT = Path(SPECPATH).parent
 APP = "Firestone Bot"
 
+# The version shown in problem reports: the git tag (v0.23.0), or FIREBOT_VERSION when set (CI).
+import os
+import subprocess
+VERSION = os.environ.get("FIREBOT_VERSION") or subprocess.run(
+    ["git", "describe", "--tags", "--always", "--dirty"], capture_output=True, text=True, cwd=ROOT).stdout.strip() or "dev"
+(ROOT / "firebot_web" / "_version.py").write_text(f'VERSION = "{VERSION}"\n')
+
 datas = [
     (str(ROOT / "firebot_web/vision/templates"), "firebot_web/vision/templates"),
     (str(ROOT / "firebot_web/ui/page.html"), "firebot_web/ui"),
@@ -26,7 +33,7 @@ a = Analysis(
     pathex=[str(ROOT)],
     binaries=binaries,
     datas=datas,
-    hiddenimports=["firebot_web.app"],
+    hiddenimports=["firebot_web.app", "firebot_web._version"],
     excludes=["tkinter", "pytest"],
 )
 pyz = PYZ(a.pure)
@@ -35,4 +42,4 @@ coll = COLLECT(exe, a.binaries, a.datas, name=APP)
 if sys.platform == "darwin":
     app = BUNDLE(coll, name=f"{APP}.app", bundle_identifier="io.github.firestone-web-bot",
                  info_plist={"NSHighResolutionCapable": True, "LSMinimumSystemVersion": "11.0",
-                             "CFBundleShortVersionString": "0.1.0"})
+                             "CFBundleShortVersionString": VERSION.lstrip("v").split("-")[0]})

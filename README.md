@@ -75,6 +75,15 @@ You need Google Chrome installed. Settings and logs are kept in `~/Library/Appli
 
 Build it yourself with `sh packaging/build_mac.sh` (needs the setup below plus `brew install tesseract`).
 
+## Reporting a problem
+
+On the Bot tab, **Something wrong? → Make a report** saves a zip in the data folder's `reports/` and shows it
+in Finder/Explorer: the bot's log and error screenshots of the last 3 days, the settings, the queue, a summary
+per task, the app version, the OS and the app's crash reports. Your home folder's name and e-mail addresses
+are removed, and your portrait, name and the chat are blacked out on the screenshots. The game's network logs,
+game data and the browser profile are never included. Look it over, then attach it to a GitHub issue
+(**Report on GitHub**).
+
 ## Setup from source (macOS, for now)
 
 You need Google Chrome, Python 3.11+, and Tesseract (`brew install tesseract`).
