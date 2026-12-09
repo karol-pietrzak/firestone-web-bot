@@ -374,3 +374,40 @@ def test_a_task_whose_data_check_says_no_is_never_due(setup):
     assert s.due() is None and s.quiet_for(timedelta(minutes=1))
     a.want = True
     assert s.due() is a and not s.quiet_for(timedelta(minutes=1))
+
+
+def test_queue_edits_move_put_back_and_hold(setup):
+    s = setup()
+    now = datetime.now()
+    s.next_run.update({"a": now + timedelta(minutes=10), "b": now + timedelta(minutes=30)})
+    s.control.request_edit("b", "before", "a")
+    s.apply_edits()
+    assert s.next_run["b"] < s.next_run["a"]
+    s.control.request_edit("b", "delay", 60)
+    s.apply_edits()
+    assert s.next_run["b"] > now + timedelta(minutes=60)
+    at = (now + timedelta(hours=2)).replace(microsecond=0)
+    s.control.request_edit("a", "at", at.astimezone().isoformat())
+    s.apply_edits()
+    assert s.next_run["a"] == at
+    s.next_run["a"] = now - timedelta(minutes=1)
+    s.control.request_edit("a", "hold")
+    s.apply_edits()
+    assert s.due() is None or s.due().name != "a"
+    s.publish()
+    rows = s.control.status["tasks"]
+    assert [r["state"] for r in rows if r["name"] == "a"] == ["held"]
+    assert sched.json.loads(sched.STATE_FILE.read_text())["held"] == ["a"]    # survives a restart
+    s.control.request_edit("a", "release")
+    s.control.request_edit("nope", "hold")                                    # unknown tasks are ignored
+    s.apply_edits()
+    assert s.due().name == "a"
+
+
+def test_queue_is_in_running_order(setup):
+    s = setup()
+    now = datetime.now()
+    s.next_run.update({"a": now + timedelta(minutes=10), "b": now - timedelta(minutes=1)})
+    s.publish()
+    names = [r["name"] for r in s.control.status["tasks"] if not r.get("filler")]
+    assert names[:2] == ["b", "a"] and names[-1] == "c"           # due, waiting, …, disabled last

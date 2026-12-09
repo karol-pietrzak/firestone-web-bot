@@ -41,6 +41,7 @@ class Control:
     refresh_requested: bool = False   # reload the game once to get a fresh data snapshot
     snapshot: object = None           # analytics data store (set by the runner)
     run_now: set[str] = field(default_factory=set)
+    queue_edits: list = field(default_factory=list)   # (task, action, value) from the queue view
     status: dict = field(default_factory=dict)
     log: deque = field(default_factory=lambda: deque(maxlen=200))
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -94,6 +95,16 @@ class Control:
         with self.lock:
             self.run_now.add(name)
 
+    def request_edit(self, name: str, action: str, value=None) -> None:
+        """A change to the queue: at (ISO time), delay (minutes), before (another task), hold, release."""
+        with self.lock:
+            self.queue_edits.append((name, action, value))
+
+    def take_edits(self) -> list:
+        with self.lock:
+            edits, self.queue_edits = self.queue_edits, []
+        return edits
+
     def take_run_requests(self) -> set[str]:
         with self.lock:
             names, self.run_now = self.run_now, set()
@@ -120,6 +131,7 @@ class Scheduler:
         self.settings = settings
         self.control = control
         self.next_run: dict[str, datetime] = {}
+        self.held: set[str] = set()          # kept out of the queue from the queue view until released
         self.level: int | None = None
         self._level_read_at = datetime.min
         self.current: str | None = None
@@ -138,13 +150,55 @@ class Scheduler:
             try:
                 raw = json.loads(STATE_FILE.read_text())
                 self.next_run = {k: datetime.fromisoformat(t) for k, t in raw.get("next_run", {}).items()}
+                self.held = set(raw.get("held", []))
             except (ValueError, OSError):
                 self.next_run = {}
 
     def _save(self) -> None:
         STATE_FILE.parent.mkdir(exist_ok=True)
-        STATE_FILE.write_text(json.dumps({"next_run": {k: t.isoformat() for k, t in self.next_run.items()}},
-                                         indent=2))
+        STATE_FILE.write_text(json.dumps({"next_run": {k: t.isoformat() for k, t in self.next_run.items()},
+                                          "held": sorted(self.held)}, indent=2))
+
+    # --- edits from the queue view --------------------------------------------------------------------------
+
+    def apply_edits(self) -> None:
+        """Changes made on the queue view: when a task runs next, or whether it is held back."""
+        edits = self.control.take_edits()
+        names = {t.name for t in self.tasks}
+        changed = False
+        for name, action, value in edits:
+            if name not in names:
+                continue
+            now = datetime.now()
+            try:
+                if action == "at":
+                    when = datetime.fromisoformat(str(value))
+                    self.next_run[name] = when.replace(tzinfo=None) if when.tzinfo is None else \
+                        when.astimezone().replace(tzinfo=None)
+                    what = f"set to {self.next_run[name]:%H:%M}"
+                elif action == "delay":
+                    base = max(self.next_run.get(name, now), now)
+                    self.next_run[name] = base + timedelta(minutes=float(value))
+                    what = f"put back to {self.next_run[name]:%H:%M}"
+                elif action == "before":
+                    other = max(self.next_run.get(str(value), now), datetime(2000, 1, 1))
+                    self.next_run[name] = other - timedelta(seconds=1)
+                    what = f"moved before {value}"
+                elif action == "hold":
+                    self.held.add(name)
+                    what = "held (won't run until released)"
+                elif action == "release":
+                    self.held.discard(name)
+                    what = "released"
+                else:
+                    continue
+            except (TypeError, ValueError):
+                continue
+            changed = True
+            self.control.say(f"queue: {name} {what}")
+        if changed:
+            self._save()
+            self.publish()
 
     # --- settings -------------------------------------------------------------------------------------------
 
@@ -199,8 +253,8 @@ class Scheduler:
 
     def due(self, now: datetime | None = None) -> Task | None:
         now = now or datetime.now()
-        ready = [t for t in self.tasks if self.is_allowed(t) and self.next_run.get(t.name, datetime.min) <= now
-                 and self._needed(t)]
+        ready = [t for t in self.tasks if self.is_allowed(t) and t.name not in self.held
+                 and self.next_run.get(t.name, datetime.min) <= now and self._needed(t)]
         return min(ready, key=lambda t: self.next_run.get(t.name, datetime.min), default=None)
 
     def player_idle_for(self) -> float | None:
@@ -213,7 +267,7 @@ class Scheduler:
     def quiet_for(self, span: timedelta, now: datetime | None = None) -> bool:
         """No allowed task is due within `span`."""
         limit = (now or datetime.now()) + span
-        return all(self.next_run.get(t.name, datetime.min) > limit or not self._needed(t)
+        return all(self.next_run.get(t.name, datetime.min) > limit or t.name in self.held or not self._needed(t)
                    for t in self.tasks if self.is_allowed(t))
 
     # --- running --------------------------------------------------------------------------------------------
@@ -359,6 +413,7 @@ class Scheduler:
     def step(self) -> None:
         """One pass of the loop: settings, requests, then a task or the fillers, then a short wait."""
         self.apply_settings()
+        self.apply_edits()
         requested = self.control.take_run_requests()
         forced = [t for t in self.tasks if t.name in requested]
         forced_fillers = [f for f in self.fillers if f.name in requested]
@@ -421,7 +476,7 @@ class Scheduler:
 
         end = time.time() + seconds
         while time.time() < end:
-            if self.control.refresh_requested or self.control.paused or self.control.run_now:
+            if self.control.refresh_requested or self.control.paused or self.control.run_now or self.control.queue_edits:
                 return
             if self.due() is not None:
                 return
@@ -455,6 +510,17 @@ class Scheduler:
 
     # --- status ---------------------------------------------------------------------------------------------
 
+    STATE_RANK = {"running": 0, "due": 1, "waiting": 2, "nothing to do": 3, "held": 4, "disabled": 6}
+
+    @classmethod
+    def queue_order(cls, rows: list[dict]) -> list[dict]:
+        """The order the bot will run them in: the running task, those due (earliest first, as due() picks),
+        those waiting by time; then the ones that won't run by themselves."""
+        def key(row):
+            rank = cls.STATE_RANK.get(row["state"], 5)      # 5: locked by level
+            return rank, row["next"] or ""
+        return sorted(rows, key=key)
+
     def publish(self) -> None:
         # The level from the game's data is shown even while paused (it costs nothing to read).
         known = getattr(self.game, "known_level", lambda: None)()
@@ -470,12 +536,17 @@ class Scheduler:
                 state = f"locked until level {task.min_level}"
             elif task.name == self.current:
                 state = "running"
+            elif task.name in self.held:
+                state = "held"
+            elif not self._needed(task):
+                state = "nothing to do"      # the game's data says there is no work for it yet
             elif t is None or t <= now:
                 state = "due"
             else:
                 state = "waiting"
             rows.append({"name": task.name, "state": state,
                          "next": None if t is None or t == datetime.min else t.isoformat(timespec="seconds")})
+        rows = self.queue_order(rows)
         for filler in self.fillers:
             state = "running" if filler.name == self.current else "between tasks" if filler.enabled else "disabled"
             rows.append({"name": filler.name, "state": state, "next": None, "filler": True})
