@@ -44,7 +44,7 @@ SCREEN_ORDER = [
     "wm_crew", "wm_squad", "wm_mission", "mission_preview", "engineer_menu", "expeditions",
     "tavern_menu", "tavern_market", "tavern", "scarab_market", "scarab", "chaos_rift",
     "main", "town", "map", "warfront", "library", "meteorite", "magic_quarter", "alchemist", "oracle", "oracle_market", "engineer",
-    "guild", "guild_market", "arcane_crystal", "store", "bag_chests", "bag", "temple", "profile", "battle_pass", "mailbox", "events", "wm_daily", "wm_liberation",
+    "guild", "guild_market", "arcane_crystal", "store", "bag_chests", "bag", "temple", "profile", "battle_pass", "mailbox", "events", "wm_daily", "wm_liberation", "wm_dungeon",
 ]
 MATCH_THRESHOLD = 0.85
 

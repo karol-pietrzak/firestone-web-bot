@@ -211,7 +211,7 @@ def last_daily_reset(now: float) -> float:
 
 
 class WarfrontState:
-    """War machine campaign: the daily liberation missions done since the last daily reset, as the server
+    """War machine campaign: the daily liberation (LM0..) and dungeon (DM0..) missions done since the last daily reset, as the server
     listed them when the campaign loaded (LoadWarfrontReply), plus the ones started since. None until the
     campaign has loaded once."""
 
@@ -222,7 +222,7 @@ class WarfrontState:
 
     def on_message(self, msg: Message) -> None:
         if not msg.incoming:
-            if msg.name == "StartNonCampaignBattle" and msg.args and msg.args[0].startswith("LM"):
+            if msg.name == "StartNonCampaignBattle" and msg.args and msg.args[0][:2] in ("LM", "DM"):
                 self._started = (msg.args[0], msg.t)
             return
         if msg.name == "LoadWarfrontReply" and len(msg.data) > 3 and isinstance(msg.data[3], dict):
