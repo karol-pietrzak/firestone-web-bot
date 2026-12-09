@@ -1,7 +1,5 @@
 """The problem report: what goes in, what is removed."""
 
-import os
-import time
 import zipfile
 from datetime import datetime
 from pathlib import Path
@@ -26,15 +24,12 @@ def test_mask_blacks_out_name_and_chat_at_any_size():
     assert out[700, 1280].sum() > 0 and img[10, 10].sum() > 0        # the rest, and the original untouched
 
 
-def test_recent_log_keeps_the_last_days_with_continuations():
+def test_recent_log_keeps_the_last_days_with_continuations(tmp_path):
     lines = ["[12-01 10:00:00] old", "[12-07 09:00:00] running quests", "Call log:", "  detail",
              "[12-09 17:00:00] quests FAILED: Boom (x)", "[12-31 23:00:00] last year"]
-    path = Path(os.environ.get("TMPDIR", "/tmp")) / f"report-test-{time.time()}.log"
-    path.write_text("\n".join(lines))
-    try:
-        kept = report.recent_log(path, NOW)
-    finally:
-        path.unlink()
+    path = tmp_path / "bot.log"
+    path.write_text("\n".join(lines), encoding="utf-8")
+    kept = report.recent_log(path, NOW)
     assert kept == lines[1:5]
     assert report.task_summary(kept) == {"quests": {"runs": 1, "failed": 1,
                                                     "last_error": {"at": "12-09 17:00:00", "error": "Boom (x)"}}}

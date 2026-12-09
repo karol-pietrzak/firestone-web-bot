@@ -24,8 +24,12 @@ binaries = []
 # prepares a relocatable copy (binary + its libraries + English data) that is copied in as-is.
 vendor = ROOT / "build" / "vendor" / "tesseract"
 if sys.platform == "darwin":
-    import subprocess
     subprocess.run([sys.executable, str(ROOT / "packaging" / "bundle_tesseract.py")], check=True)
+    datas.append((str(vendor), "tesseract"))
+elif sys.platform == "win32":
+    # Windows: the build (CI) copies an installed Tesseract (tesseract.exe, its DLLs, tessdata/eng) there.
+    if not (vendor / "tesseract.exe").exists():
+        raise SystemExit(f"Put Tesseract into {vendor} first (see .github/workflows/build.yml)")
     datas.append((str(vendor), "tesseract"))
 
 a = Analysis(

@@ -34,6 +34,13 @@ Python, no terminal, no config files.
 
 ## Building
 
+- **macOS:** `sh packaging/build_mac.sh` → `dist/Firestone Bot.app` and `dist/FirestoneBot-mac.dmg`.
+- **Windows:** pushing a `v*` tag runs `.github/workflows/build.yml` on GitHub's Windows machines (tests,
+  Tesseract bundled, a `--self-test` of the built app) and attaches `FirestoneBot-windows.zip` to the release.
+  On a Windows PC: `powershell -ExecutionPolicy Bypass -File packaging\build_windows.ps1` does the same.
+
+Original plan:
+
 - **Tool:** PyInstaller, `--onedir` (starts faster and is less flagged by antivirus than `--onefile`).
 - **Where:** GitHub Actions, one job per target, triggered by a version tag:
   - `macos-14` (Apple Silicon) and `macos-13` (Intel), or one `universal2` build;
