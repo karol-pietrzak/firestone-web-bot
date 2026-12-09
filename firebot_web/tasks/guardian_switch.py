@@ -23,9 +23,11 @@ from firebot_web.tasks.base import Task, report
 from firebot_web.tasks.fillers import GUARDIAN_CARD, UPGRADE_CARDS, card_affordable, ensure_mode, upgrade_mode
 from firebot_web.vision import vision as v
 
-ANKAA = 2
-NAMES = {0: "Vermilion", 1: "Grace", 2: "Ankaa", 3: "Azhar"}
-PORTRAITS = {0: (477, 665), 1: (590, 665), 2: (690, 665), 3: (790, 665)}
+# Guardians by the number the game's saves give them (curGuardian), which is not their order on screen: set
+# one by one on 2026-12-09, Grace saved 0, Vermilion 1, Ankaa 2.
+GRACE, VERMILION, ANKAA, AZHAR = 0, 1, 2, 3
+NAMES = {GRACE: "Grace", VERMILION: "Vermilion", ANKAA: "Ankaa", AZHAR: "Azhar"}
+PORTRAITS = {VERMILION: (477, 665), GRACE: (590, 665), ANKAA: (690, 665), AZHAR: (790, 665)}   # left to right
 DAMAGE_AREA = (450, 230, 950, 460)    # where the attributes panel's "Main attributes" can be
 DAMAGE_TEXT = (42, -2, 182, 32)       # the damage, e.g. 3.01e165, from the sword icon's top left
 SET_ACTIVE = (180, 488, 352, 542)
@@ -89,7 +91,7 @@ class GuardianSwitch(Task):
         game.go("magic_quarter")
         damage: dict[int, float] = {}
         if want == "strongest":
-            for code in (0, 1, 3):
+            for code in (VERMILION, GRACE, AZHAR):
                 img = self._show(game, code)
                 value = read_damage(img) if img is not None else None
                 if value is not None:

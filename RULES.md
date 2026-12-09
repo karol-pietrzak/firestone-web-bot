@@ -123,9 +123,10 @@ above the track, free below) without a green tick is pressed, confirmed by the s
 by themselves.
 
 ### Event prizes
-Every 2 hours:
+Every 2 hours, and 5 minutes after each daily reset (monthly passes and leaderboard prizes arrive as mail then):
 1. Mailbox (leaderboard event prizes and other rewards arrive as mail): opened only when the server's
-   mail list has unclaimed rewards (or no list has arrived yet); press the green claim of each mail.
+   mail list has unclaimed rewards (or no list has arrived yet). Click each mail whose row has the yellow "!"
+   (a claimed mail stays in the list, darker and without it) and press its green Claim.
 2. Events window: each active event with a red bell is opened; if it has a Challenges tab, press the
    green claim of each finished challenge.
 
@@ -192,7 +193,8 @@ level; maxed talents are light blue, running ones gold, researchable ones deep b
 3. `next_run` = the earliest slot end time minus the free window.
 
 ### Guardian: Ankaa early in a run (magic quarters)
-Config `switch_stage` (1300), `late_guardian` ("strongest" or 0/1/3). Decided from the game's own data (stage and
+Config `switch_stage` (1300), `late_guardian` ("strongest", or the game's number of a guardian: 0 Grace, 1 Vermilion, 3 Azhar; Ankaa
+is 2. The saves number them so, not in the order of the portraits, Vermilion, Grace, Ankaa, Azhar). Decided from the game's own data (stage and
 `curGuardian` in its saves), checked every few seconds without touching the screen; the Magic quarter opens only
 when a switch is due.
 1. Stage below `switch_stage` and Ankaa not active: show Ankaa, press **Set active**.

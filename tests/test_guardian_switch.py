@@ -88,10 +88,10 @@ def _patch(monkeypatch, game, gold=True):
 
 
 def test_switches_to_the_strongest_and_upgrades_it_to_max(monkeypatch):
-    game = FakeGame(1350, ANKAA, {0: 160.0, 1: 165.5, 3: None})
+    game = FakeGame(1350, ANKAA, {gs.VERMILION: 160.0, gs.GRACE: 165.5, gs.AZHAR: None})
     modes = _patch(monkeypatch, game)
     GuardianSwitch({"switch_stage": 1300}).run(game)
-    assert game.active == 1 and game.socket.guardian == 1
+    assert game.active == gs.GRACE == 0 and game.socket.guardian == 0
     assert modes == ["max", "milestone"]              # upgrade max, then the mode it was in
     assert game.clicks[-1] == (910, 659)               # the guardian's card
     assert game.said == ["[guardian] stage 1350: Grace is now the active guardian (the most damage; damage "

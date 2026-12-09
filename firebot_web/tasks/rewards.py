@@ -182,7 +182,8 @@ class EventPrizes(Task):
 
     name = "event_prizes"
     MAIL_ICON = (40, 410)
-    MAIL_FIRST = (205, 130)
+    MAIL_ROWS = [(205, int(135 + 101.5 * i)) for i in range(6)]   # the list on the left, top to bottom
+    MAIL_MARK = (342, -35, 354, 5)       # a row's yellow "!" (unclaimed rewards), from its centre's y
     MAIL_BODY = (385, 80, 1245, 690)
     EVENTS_ICON = (1238, 465)
     BANNERS = [(640, 240), (640, 363), (640, 486)]   # active events, top to bottom
@@ -192,12 +193,32 @@ class EventPrizes(Task):
     EVERY = timedelta(hours=2)
 
     def run(self, game: Game) -> datetime:
+        from firebot_web.net.socket import last_daily_reset
+
         mail = getattr(game.socket, "mail", None)
         if mail is None or mail.unclaimed is None or mail.unclaimed:
             self._mail(game)
         self._events(game)
         game.home()
-        return datetime.now() + self.EVERY
+        # Monthly passes and leaderboard prizes arrive as mail at the daily reset: come back just after it.
+        after_reset = datetime.fromtimestamp(last_daily_reset(time.time()) + 86400 + 300)
+        return min(datetime.now() + self.EVERY, after_reset)
+
+    @classmethod
+    def marked_rows(cls, img: np.ndarray) -> list[tuple[int, int]]:
+        """The mails still holding rewards: their row has a yellow "!" on the right. A claimed mail stays in
+        the list (darker, no mark), often at the top, so the rows are picked by their mark (seen 2026-12-09)."""
+        import cv2
+
+        hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+        x1, dy1, x2, dy2 = cls.MAIL_MARK
+        out = []
+        for point in cls.MAIL_ROWS:
+            patch = hsv[point[1] + dy1:point[1] + dy2, x1:x2]
+            yellow = (patch[..., 0] >= 12) & (patch[..., 0] <= 24) & (patch[..., 1] > 160) & (patch[..., 2] > 230)
+            if patch.size and float(yellow.mean()) > 0.2:
+                out.append(point)
+        return out
 
     def _mail(self, game: Game) -> None:
         game.home()
@@ -205,10 +226,17 @@ class EventPrizes(Task):
         if v.recognise(game.shot()) != "mailbox":
             game.save_shot("mailbox-not-open")
             return
+        claimed = 0
         for _ in range(10):
-            game.click(self.MAIL_FIRST, wait=1.2)      # the first mail; its rewards show on the right
+            rows = self.marked_rows(game.shot())
+            if not rows:
+                break
+            game.click(rows[0], wait=1.2)              # its rewards show on the right
             if not claim_greens(game, self.MAIL_BODY, "ClaimSystemMailReply", "mailbox", limit=1):
                 break
+            claimed += 1
+        if claimed:
+            report(game, f"[mailbox] claimed the rewards of {claimed} mail(s)")
         game.home()
 
     def _events(self, game: Game) -> None:

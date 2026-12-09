@@ -62,3 +62,16 @@ def test_mail_state():
     state.on_message(parse_incoming(2.0, '{"Function":"SystemMailReplies","SubFunction":"ClaimSystemMailReply",'
                                          '"Data":["7"]}'))
     assert state.unclaimed == set()
+
+
+def test_mails_with_rewards_are_found_by_their_mark():
+    """2026-12-09: three mails at the reset; after the first was claimed it stayed on top, greyed."""
+    from firebot_web.tasks.rewards import EventPrizes
+
+    rows = EventPrizes.MAIL_ROWS
+    before = cv2.imread(str(Path(__file__).parent / "fixtures" / "mailbox_now.png"))
+    after = cv2.imread(str(Path(__file__).parent / "fixtures" / "mailbox_after.png"))
+    assert EventPrizes.marked_rows(before) == rows[:3]
+    assert EventPrizes.marked_rows(after) == rows[1:3]
+    empty = cv2.imread(str(Path(__file__).parent / "fixtures" / "mailbox_empty.png"))
+    assert EventPrizes.marked_rows(empty) == []

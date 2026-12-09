@@ -95,7 +95,8 @@ _CUR_GUARDIAN = re.compile(r'curGuardian\\*"\s*:\s*(\d+)')
 
 
 def run_guardian(text: str) -> int | None:
-    """The active guardian (0 Vermilion, 1 Grace, 2 Ankaa, 3 Azhar), from the same own data as run_stage."""
+    """The active guardian as the game numbers it (0 Grace, 1 Vermilion, 2 Ankaa, 3 Azhar: not the order of the
+    portraits), from the same own data as run_stage."""
     own = text.startswith("UpdateCharacter") or text.startswith('{"Function":"CharacterReplies","SubFunction":"CharacterLoad"')
     if not own or "curGuardian" not in text:
         return None
