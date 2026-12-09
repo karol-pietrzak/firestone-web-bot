@@ -121,9 +121,9 @@ class ScarabPlay(Task):
         spins = 0
         for _ in range(self.MAX_SPINS):
             img = game.shot()
-            coins = v.read_white_text(img, self.COINS, "0123456789")
+            coins = v.read_count(img, self.COINS)
             cost = v.read_white_text(img, self.PLAY_LABEL, "Play0123456789").removeprefix("Play")
-            if not (coins.isdigit() and cost.isdigit()) or int(coins) < int(cost) or not v.is_green(img, self.PLAY):
+            if coins is None or not cost.isdigit() or coins < int(cost) or not v.is_green(img, self.PLAY):
                 break
             since = time.time()
             x1, y1, x2, y2 = self.PLAY

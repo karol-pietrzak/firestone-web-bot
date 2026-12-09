@@ -19,10 +19,6 @@ from firebot_web.tasks.base import Task, report
 from firebot_web.vision import vision as v
 
 
-def _number(text: str) -> int | None:
-    return int(text) if text.isdigit() else None
-
-
 class ChaosRift(Task):
     name = "chaos_rift"
     MOONS = (925, 15, 1000, 38)             # free hits left
@@ -35,7 +31,7 @@ class ChaosRift(Task):
         hits = 0
         for _ in range(self.MAX_PRESSES):
             img = game.shot()
-            moons = _number(v.read_white_text(img, self.MOONS, "0123456789"))
+            moons = v.read_count(img, self.MOONS)
             if not moons or not v.is_green(img, self.HIT) or not v.has(img, "rift_free_hit", self.HIT_COST):
                 break
             since = time.time()

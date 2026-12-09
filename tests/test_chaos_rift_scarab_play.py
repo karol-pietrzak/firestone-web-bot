@@ -71,3 +71,9 @@ def test_spins_while_there_are_coins():
     game.screens = [SCARAB_10, SCARAB_5, zero]
     ScarabPlay().run(game)
     assert game.went == "scarab" and len(game.clicks) == 2 and game.said == ["[scarab] played 2 spin(s)"]
+
+
+def test_counts_read_even_a_single_digit():
+    assert v.read_count(load("rift_8"), ChaosRift.MOONS) == 8          # missed by the white-text read alone
+    assert v.read_count(RIFT_X1, ChaosRift.MOONS) == 10
+    assert v.read_count(SCARAB_10, ScarabPlay.COINS) == 10 and v.read_count(SCARAB_5, ScarabPlay.COINS) == 5
