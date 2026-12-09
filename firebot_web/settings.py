@@ -80,7 +80,7 @@ SECTIONS: list[Section] = [
         Field("switch_stage", "Switch away from Ankaa at stage", "int", 1300, min=1, max=100000,
               help="Where Ankaa stops killing the enemies in one hit."),
         Field("late_guardian", "Then use", "choice", "strongest",
-              options=[("strongest", "The one with the most damage"), (0, "Vermilion"), (1, "Grace"), (3, "Azhar")]),
+              options=[("strongest", "The one with the most damage"), (1, "Vermilion"), (0, "Grace"), (3, "Azhar")]),
     ], help="Ankaa's area attack clears whole waves early in a run. Below the stage above the bot makes Ankaa the "
             "active guardian, from it on the guardian with the most damage (Magic quarter, Main attributes); "
             "after each switch the new guardian is upgraded to max. Checked from the game's data, so it only "
