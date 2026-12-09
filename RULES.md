@@ -77,6 +77,16 @@ Terms:
    `ScarabGameDailyPharaohTokenClaimReply`. The deals after it cost money and are never pressed. The flag
    said it waits but there is no Free button: keep a screenshot (`scarab-token`).
 
+### Scarab's game: play the coins
+Every 3 hours: Town → Tavern → Scarab's game. While the coin count (top, middle) covers the Play button's cost
+and the button is green, press Play, confirmed by `ScarabGameRollReply`, and wait for the reels (about 3 s).
+The bet per spin (x5 button) stays as the player set it.
+
+### Chaos rift: free hits
+Once a day, 10 minutes after the daily reset: Town → Guild → Chaos rift. While there are free hits (the moon
+count) and the Hit button costs moons, press Hit, confirmed by `DarkGodHitReply` (the hit sent says how many
+were free). The button never asks for more moons than there are; rift tokens are never spent.
+
 ### Free pickaxes (guild shop)
 1. Open the guild shop, read the free pickaxe count.
 2. Claim only if count ≥ `pickaxe_claim_threshold` (default 30, range 1–30).

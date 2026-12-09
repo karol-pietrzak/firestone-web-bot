@@ -90,6 +90,12 @@ SECTIONS: list[Section] = [
                  "The offers paid with gems are never pressed."),
     Section("tasks.scarab_token", "Scarab's game: free Pharaoh's token", [_enabled(True)],
             help="Once a day after the reset: the free Pharaoh's token in the Scarab's game market (Daily deals)."),
+    Section("tasks.scarab_play", "Scarab's game: play the coins", [_enabled(True)],
+            help="Every 3 hours: spin the Scarab's game while there are coins for a spin. The bet per spin is "
+                 "left as you set it in the game."),
+    Section("tasks.chaos_rift", "Chaos rift: free hits", [_enabled(True)],
+            help="Once a day after the reset: the day's free hits on the guild's boss. Rift tokens are never "
+                 "spent."),
     Section("tasks.expeditions", "Guild expeditions", [_enabled(True)]),
     Section("tasks.free_pickaxes", "Free pickaxes", [
         _enabled(True),

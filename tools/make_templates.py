@@ -33,6 +33,8 @@ TEMPLATES = [
     ("screen_tavern_market", "tavern_market.png", (470, 160, 810, 207)),   # "Tavern's market" (beer -> tokens)
     ("screen_scarab", "scarab_game.png", (1160, 182, 1255, 224)),     # Scarab's game: "Pharaoh's vault" side button
     ("screen_scarab_market", "scarab_market_free.png", (858, 18, 908, 58)),  # its market: the scarab-shield currency icon
+    ("screen_chaos_rift", "chaos_rift.png", (1150, 390, 1272, 416)),  # Guild > Chaos rift: "Competition" side button
+    ("rift_free_hit", "chaos_rift.png", (603, 627, 637, 660)),      # the Hit button's cost: the free hits' moon
     ("screen_alchemist", "alchemist.png", (772, 122, 968, 158)),  # "Experiments"
     ("screen_oracle", "oracle.png", (78, 18, 232, 46)),           # "Oracle level"
     ("screen_engineer_menu", "engineer.png", (582, 143, 700, 176)),  # "Engineer" popup title
