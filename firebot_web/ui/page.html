@@ -53,11 +53,57 @@
   .state.locked { color: var(--warn); }
   .state.held { color: var(--warn); font-weight: 600; }
   .state.nothing { color: var(--off); }
-  td.pos { color: var(--muted); font-variant-numeric: tabular-nums; width: 1.6em; }
-  td.act { white-space: nowrap; }
-  td.act button { padding: 3px 7px; font-size: 12px; margin-left: 2px; }
-  td.next input[type=time] { width: 7.2em; padding: 2px 4px; font: inherit; color: inherit; }
-  #queue-note { margin: -4px 0 8px; }
+  /* --- queue ----------------------------------------------------------------------------------- */
+  .q-banner { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 8px; margin-bottom: 10px;
+              font-size: 13px; background: color-mix(in srgb, var(--warn) 12%, transparent); color: var(--warn); }
+  .q-banner[hidden] { display: none; }
+  .q-group { margin-top: 12px; }
+  .q-group:first-child { margin-top: 0; }
+  .q-head { display: flex; align-items: baseline; gap: 8px; font-size: 11.5px; text-transform: uppercase;
+            letter-spacing: .05em; color: var(--muted); margin: 0 0 6px 2px; }
+  .q-head b { font-weight: 600; color: var(--text); }
+  .q-list { display: grid; gap: 6px; min-height: 8px; border-radius: 10px; transition: background .15s; }
+  .q-list.drop-zone { border: 1.5px dashed var(--line); padding: 10px; color: var(--muted); font-size: 12.5px; text-align: center; }
+  .q-list.over { background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .q-item { display: grid; grid-template-columns: 14px 24px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+            padding: 7px 10px 7px 6px; min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+            position: relative; transition: transform .12s, box-shadow .12s, opacity .12s; }
+  .q-item::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px;
+                    background: var(--line); }
+  .q-item.running::before { background: var(--ok); }
+  .q-item.due::before { background: var(--accent); }
+  .q-item.held::before { background: var(--warn); }
+  .q-item.running { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+  .q-item.quiet { background: transparent; }
+  .q-item.quiet .q-title { color: var(--muted); font-weight: 500; }
+  .q-item[draggable=true] { cursor: grab; }
+  .q-item[draggable=true]:hover { box-shadow: 0 2px 10px rgba(0,0,0,.08); }
+  .q-item.dragging { opacity: .45; }
+  .q-item.drop-before { box-shadow: 0 -3px 0 0 var(--accent); }
+  .q-item.drop-after { box-shadow: 0 3px 0 0 var(--accent); }
+  .q-grip { color: var(--off); font-size: 14px; line-height: 1; text-align: center; user-select: none; letter-spacing: -2px; }
+  .q-pos { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px;
+           font-variant-numeric: tabular-nums; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+  .q-item.running .q-pos { background: var(--ok); color: var(--panel); border-color: var(--ok); }
+  .q-item.due .q-pos { color: var(--accent); border-color: var(--accent); }
+  .q-title { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .q-why { font-size: 12px; color: var(--muted); margin-top: 1px; }
+  .q-when { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13px; }
+  .q-when .t { font-weight: 600; }
+  .q-when .rel { color: var(--muted); margin-left: 6px; font-size: 12px; }
+  .q-acts { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: none; gap: 3px; align-items: center;
+            padding: 3px 0 3px 10px; background: linear-gradient(to right, transparent, var(--panel) 10px); }
+  .q-item:hover .q-acts, .q-item:focus-within .q-acts { display: flex; }
+  .q-acts button { padding: 3px 8px; font-size: 12px; border-radius: 6px; }
+  .q-acts input[type=time] { width: 6.6em; padding: 2px 4px; font: inherit; font-size: 12.5px; color: inherit;
+                             border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+  .q-bar { position: absolute; left: 10px; right: 10px; bottom: 3px; height: 2px; border-radius: 2px; background: var(--line); overflow: hidden; }
+  .q-bar > i { display: block; height: 100%; background: var(--accent); }
+  .q-running-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); margin-right: 6px;
+                   animation: qpulse 1.2s ease-in-out infinite; }
+  @keyframes qpulse { 50% { opacity: .25; } }
+  .q-fillers { display: flex; flex-wrap: wrap; gap: 6px; }
+  #queue-note { margin: -4px 0 10px; }
   pre { margin: 0; max-height: 260px; overflow: auto; font: 12px/1.5 ui-monospace, Menlo, monospace; color: var(--muted);
         white-space: pre-wrap; }
   details { border-top: 1px solid var(--line); }
@@ -170,9 +216,10 @@
     </section>
     <section class="card">
       <h2>Queue</h2>
-      <p class="help" id="queue-note">What the bot does next, in order. ↑ runs a task before the one above it; +15 / +1 h
-        put it back; pick a time to set when it runs; Hold keeps it out of the queue until you release it.</p>
-      <table id="tasks"></table>
+      <p class="help" id="queue-note">What the bot does next, in order. Drag a task to change when it runs; drop it on
+        Held to keep it out of the queue until you drag it back. Hover a task for more.</p>
+      <div class="q-banner" id="q-banner" hidden></div>
+      <div id="tasks"></div>
     </section>
     <section class="card">
       <h2>Activity</h2>
@@ -391,7 +438,8 @@ function renderStatus(view) {
   $('#stage').textContent = 'stage ' + (stg.stage ?? '–') + (stuck >= 30 ? ` · no progress for ${stuck} min` : '');
   $('#stage').classList.toggle('paused', stuck >= 30);
   // Don't redraw the queue while its time box is being edited.
-  if (!document.activeElement || !document.activeElement.closest('#tasks')) renderQueue((view.status || {}).tasks || []);
+  if (!dragName && (!document.activeElement || !document.activeElement.closest('#tasks')))
+    renderQueue((view.status || {}).tasks || [], view);
   const log = $('#log');
   const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
   log.textContent = (view.log || []).join('\n');
@@ -404,7 +452,7 @@ const edit = (name, action, value) =>
 
 function timeBox(t) {
   // When it runs, as a time of day: a time already past today means tomorrow.
-  const box = el('input', {type: 'time', title: 'Run at'});
+  const box = el('input', {type: 'time', title: 'Run at this time'});
   if (t.next) { const d = new Date(t.next); box.value = d.toTimeString().slice(0, 5); }
   box.addEventListener('change', () => {
     if (!box.value) return;
@@ -417,35 +465,152 @@ function timeBox(t) {
   return box;
 }
 
-function renderQueue(tasks) {
-  const active = tasks.filter(t => !t.filler && ['running', 'due', 'waiting'].includes(t.state));
-  const rows = tasks.map(t => {
-    const cls = t.state.startsWith('locked') ? 'locked' : t.state === 'between tasks' ? 'waiting'
-              : t.state === 'nothing to do' ? 'nothing' : t.state;
-    const off = (t.state === 'disabled' && !t.filler) || cls === 'locked';
-    const btn = (label, title, fn, disabled) => { const b = el('button', {title, onclick: fn}, label); b.disabled = !!disabled; return b; };
-    const acts = [btn('Run now', 'Run it as soon as the current task ends',
-                      () => fetch('/api/run/' + t.name, {method: 'POST'}), off || t.state === 'running')];
-    const at = active.indexOf(t);
-    let when = '';
-    if (!t.filler && !off) {
-      const above = at > 0 ? active[at - 1] : null;
-      acts.push(btn('↑', above ? 'Run it before ' + titleOf(above.name) : 'Already first',
-                    () => edit(t.name, 'before', above.name), !above || above.state === 'running' || t.state === 'running'));
-      acts.push(btn('+15', 'Put it back 15 minutes', () => edit(t.name, 'delay', 15), t.state === 'running'));
-      acts.push(btn('+1 h', 'Put it back an hour', () => edit(t.name, 'delay', 60), t.state === 'running'));
-      acts.push(t.state === 'held' ? btn('Release', 'Back into the queue', () => edit(t.name, 'release'))
-                                   : btn('Hold', 'Keep it out of the queue until you release it', () => edit(t.name, 'hold'), t.state === 'running'));
-      if (t.state !== 'running') when = el('span', {}, timeBox(t), ' ',
-        el('span', {}, t.state === 'due' ? 'now' : fmtTime(t.next).split(' · ')[1] || ''));
+const rel = iso => {
+  if (!iso) return '';
+  const mins = Math.round((new Date(iso) - Date.now()) / 60000);
+  if (mins <= 0) return 'now';
+  if (mins < 60) return `in ${mins} min`;
+  const h = Math.floor(mins / 60);
+  return h < 6 ? `in ${h} h ${mins % 60 ? (mins % 60) + ' min' : ''}`.trim() : `in ${h} h`;
+};
+const hhmm = iso => {
+  if (!iso) return '';
+  const d = new Date(iso), t = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  return d.toDateString() === new Date().toDateString() ? t : 'tomorrow ' + t;
+};
+
+function why(t) {
+  // Only what the time alone doesn't say.
+  if (t.state === 'held') return 'held by you · drag it back to release';
+  if (t.state === 'nothing to do') return 'starts by itself when the game\'s data shows work';
+  if (t.state === 'disabled') return 'off in Settings';
+  if (t.state.startsWith('locked')) return t.state.replace('locked until', 'unlocks at');
+  return '';
+}
+
+let dragName = null, queueState = {active: []};
+
+function queueItem(t, pos, opts = {}) {
+  const cls = t.state.startsWith('locked') ? 'locked' : t.state === 'nothing to do' ? 'nothing' : t.state;
+  const movable = !t.filler && ['due', 'waiting', 'held'].includes(t.state);
+  const quiet = ['nothing to do', 'disabled'].includes(t.state) || t.state.startsWith('locked');
+  const item = el('div', {class: `q-item ${cls}${quiet ? ' quiet' : ''}`, 'data-name': t.name});
+  if (movable) {
+    item.draggable = true;
+    item.addEventListener('dragstart', e => { dragName = t.name; item.classList.add('dragging');
+                                              e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', t.name); });
+    item.addEventListener('dragend', () => { dragName = null; item.classList.remove('dragging'); clearMarks(); });
+  }
+  if (opts.target) {
+    item.addEventListener('dragover', e => {
+      if (!dragName || dragName === t.name) return;
+      e.preventDefault();
+      const r = item.getBoundingClientRect(), after = e.clientY > r.top + r.height / 2;
+      clearMarks(); item.classList.add(after ? 'drop-after' : 'drop-before');
+    });
+    item.addEventListener('dragleave', () => item.classList.remove('drop-before', 'drop-after'));
+    item.addEventListener('drop', e => {
+      e.preventDefault();
+      const after = item.classList.contains('drop-after'), name = dragName;
+      clearMarks();
+      if (!name || name === t.name) return;
+      dropAt(name, t.name, after);
+    });
+  }
+  const btn = (label, title, fn, disabled) => { const b = el('button', {title, onclick: fn}, label); b.disabled = !!disabled; return b; };
+  const acts = el('div', {class: 'q-acts'});
+  const off = t.state === 'disabled' || t.state.startsWith('locked');
+  if (!t.filler) {
+    acts.append(btn('▶', 'Run it as soon as the bot is free', () => fetch('/api/run/' + t.name, {method: 'POST'}).then(() => setTimeout(poll, 400)),
+                    off || t.state === 'running'));
+    if (movable && t.state !== 'held') {
+      acts.prepend(timeBox(t));
+      acts.append(btn('+15', 'Put it back 15 minutes', () => edit(t.name, 'delay', 15)),
+                  btn('+1 h', 'Put it back an hour', () => edit(t.name, 'delay', 60)),
+                  btn('Hold', 'Keep it out of the queue until you release it', () => edit(t.name, 'hold')));
     }
-    return el('tr', {}, el('td', {class: 'pos'}, at >= 0 ? String(at + 1) : ''),
-              el('td', {class: 'name'}, titleOf(t.name)),
-              el('td', {}, el('span', {class: 'state ' + cls}, t.state)),
-              el('td', {class: 'next'}, when),
-              el('td', {class: 'act'}, ...acts));
-  });
-  $('#tasks').replaceChildren(...rows);
+    if (t.state === 'held') acts.append(btn('Release', 'Back into the queue', () => edit(t.name, 'release')));
+  }
+  let when = el('div', {class: 'q-when'});
+  if (t.state === 'running') when.append(el('span', {class: 't'}, el('span', {class: 'q-running-dot'}), 'running'));
+  else if (t.state === 'due') when.append(el('span', {class: 't', style: 'color:var(--accent)'}, 'ready'));
+  else if (t.state === 'waiting') when.append(el('span', {class: 't'}, hhmm(t.next)), el('span', {class: 'rel'}, rel(t.next)));
+  const item_ = item, reason = why(t);
+  item_.append(el('div', {class: 'q-grip', title: movable ? 'Drag to move' : ''}, movable ? '⋮⋮' : ''),
+               el('div', {class: 'q-pos'}, pos ? String(pos) : '·'),
+               el('div', {style: 'min-width:0'}, el('div', {class: 'q-title', title: titleOf(t.name)}, titleOf(t.name)),
+                  reason ? el('div', {class: 'q-why'}, reason) : null),
+               when, acts);
+  if (t.state === 'waiting' && t.next) {
+    // How close it is, over the next hour.
+    const left = (new Date(t.next) - Date.now()) / 3600000, pct = Math.max(2, Math.min(100, (1 - left) * 100));
+    if (left < 1) item_.append(el('div', {class: 'q-bar'}, el('i', {style: `width:${pct}%`})));
+  }
+  return item;
+}
+
+function clearMarks() {
+  document.querySelectorAll('.drop-before, .drop-after, .over').forEach(n => n.classList.remove('drop-before', 'drop-after', 'over'));
+}
+
+async function dropAt(name, target, after) {
+  // Dropped next to `target` in the queue: run just before or after it. Out of Held means released too.
+  const t = queueState.all.find(x => x.name === name);
+  if (t && t.state === 'held') await edit(name, 'release');
+  const active = queueState.active;
+  const ti = active.findIndex(x => x.name === target);
+  const tgt = active[ti];
+  if (tgt && tgt.state === 'running') return edit(name, 'after', target);
+  if (after) {
+    const next = active[ti + 1];
+    return next && next.name !== name ? edit(name, 'before', next.name) : edit(name, 'after', target);
+  }
+  return edit(name, 'before', target);
+}
+
+function dropZone(label, onDrop) {
+  const z = el('div', {class: 'q-list drop-zone'}, label);
+  z.addEventListener('dragover', e => { if (dragName) { e.preventDefault(); z.classList.add('over'); } });
+  z.addEventListener('dragleave', () => z.classList.remove('over'));
+  z.addEventListener('drop', e => { e.preventDefault(); const n = dragName; clearMarks(); if (n) onDrop(n); });
+  return z;
+}
+
+function group(title, count, ...children) {
+  return el('div', {class: 'q-group'}, el('div', {class: 'q-head'}, title, count != null ? el('b', {}, String(count)) : null),
+            ...children);
+}
+
+function renderQueue(tasks, view = {}) {
+  const jobs = tasks.filter(t => !t.filler);
+  const active = jobs.filter(t => ['running', 'due', 'waiting'].includes(t.state));
+  const held = jobs.filter(t => t.state === 'held');
+  const idle = jobs.filter(t => t.state === 'nothing to do');
+  const off = jobs.filter(t => t.state === 'disabled' || t.state.startsWith('locked'));
+  queueState = {active, all: jobs};
+  const now = active.filter(t => t.state !== 'waiting');
+  const soon = active.filter(t => t.state === 'waiting' && new Date(t.next) - Date.now() < 3600000);
+  const later = active.filter(t => t.state === 'waiting' && new Date(t.next) - Date.now() >= 3600000);
+  let pos = 0;
+  const list = rows => el('div', {class: 'q-list'}, ...rows.map(t => queueItem(t, ++pos, {target: true})));
+  const out = [];
+  if (now.length) out.push(group('Now', null, list(now)));
+  out.push(group('Next hour', soon.length, soon.length ? list(soon) : dropZone('Nothing in the next hour', n => edit(n, 'at', new Date(Date.now() + 30 * 60000).toISOString()))));
+  if (later.length) out.push(group('Later', later.length, list(later)));
+  out.push(group('Held', held.length, held.length ? el('div', {class: 'q-list'}, ...held.map(t => queueItem(t, 0))) : null,
+                 dropZone(held.length ? 'Drop here to hold' : 'Drop a task here to keep it out of the queue', n => edit(n, 'hold'))));
+  if (idle.length) out.push(group('Waiting for work', idle.length, el('div', {class: 'q-list'}, ...idle.map(t => queueItem(t, 0)))));
+  const fillers = tasks.filter(t => t.filler);
+  if (fillers.length) out.push(group('Between tasks', null, el('div', {class: 'q-fillers'}, ...fillers.map(f =>
+    el('button', {style: 'font-size:12.5px;padding:4px 10px', title: f.state === 'disabled' ? 'Off between tasks; run one round now' : 'Runs whenever nothing else is due; run one round now',
+                  onclick: () => fetch('/api/run/' + f.name, {method: 'POST'})},
+       (f.state === 'running' ? '● ' : '') + titleOf(f.name) + (f.state === 'disabled' ? ' (off)' : ''))))));
+  if (off.length) out.push(group('Not running', off.length, el('div', {class: 'q-list'}, ...off.map(t => queueItem(t, 0)))));
+  $('#tasks').replaceChildren(...out);
+  const banner = $('#q-banner');
+  banner.hidden = !(view.paused || view.player_active);
+  banner.textContent = view.paused ? '⏸ The bot is paused: the queue waits until you press Resume.'
+                     : view.player_active ? '🎮 You are playing: the bot waits until you have been idle for 10 minutes (or press Resume now).' : '';
 }
 
 async function poll() {
