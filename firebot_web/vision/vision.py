@@ -304,3 +304,12 @@ def read_magnitude(img: np.ndarray, rect: Rect) -> float | None:
         if best is None or (m.group(2) and not best[1]):
             best = (value, bool(m.group(2)))
     return None if best is None else best[0]
+
+
+def read_count(img: np.ndarray, rect: Rect) -> int | None:
+    """A small whole number such as a currency count. Both OCR ways: a single white digit on a dark field
+    (an "8" in the Chaos rift, 2026-12-09) is missed by one of them."""
+    for text in (read_white_text(img, rect, "0123456789"), read_text(img, rect, "0123456789")):
+        if text.strip().isdigit():
+            return int(text.strip())
+    return None
