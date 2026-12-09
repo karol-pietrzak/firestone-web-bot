@@ -194,61 +194,110 @@
   .chip { font-size: 12.5px; padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(127,127,127,.35); }
   .savebar { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 12px; }
   .savebar .msg { color: var(--muted); font-size: 13px; flex: 1; }
+  .hero-card { grid-column: 1 / -1; }
+  .cdot.big { width: 14px; height: 14px; box-shadow: 0 0 0 4px color-mix(in srgb, currentColor 0%, transparent); }
+  .cdot.big.ok { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent); }
+  .cdot.big.warn { box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 20%, transparent); }
+  .hero-card .ctitle { font-size: 18px; }
+  .glance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
+  .glance .g { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; min-width: 0; }
+  .glance .l { color: var(--muted); font-size: 12.5px; }
+  .glance .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
+               overflow: hidden; text-overflow: ellipsis; }
+  .glance .s { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; min-height: 1em; }
+  .glance .s.warn { color: var(--warn); }
+  @media (max-width: 820px) { .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .feed { max-height: 520px; overflow: auto; font-size: 13.5px; }
+  .feed .row { display: grid; grid-template-columns: 46px 1fr; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); }
+  .feed .row:first-child { border-top: 0; }
+  .feed .t { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; padding-top: 1px; }
+  .feed .routine { color: var(--muted); }
+  .feed .bad { color: var(--warn); }
+  .feed .tagname { font-size: 11.5px; border-radius: 999px; padding: 0 7px; margin-right: 6px;
+                   background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); white-space: nowrap; }
+  .feed .empty { color: var(--muted); }
+  .q-more { display: block; width: 100%; margin-top: 6px; font-size: 13px; color: var(--muted); border-style: dashed; }
+  .an.narrow { max-width: 760px; }
+  ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
 </style>
 </head>
 <body>
 <header>
   <h1 style="flex:none">Firestone Bot</h1>
-  <nav class="tabs"><button id="tab-bot" class="on">Bot</button><button id="tab-an">Analytics</button><button id="tab-msg">Messages</button></nav>
+  <nav class="tabs"><button id="tab-bot" class="on">Bot</button><button id="tab-an">Analytics</button><button id="tab-set">Settings</button><button id="tab-help">Help</button><button id="tab-msg" title="The raw messages between the game and its server, for debugging">Messages</button></nav>
   <span id="state" class="pill">connecting…</span>
-  <span id="level" class="pill">level –</span>
-  <span id="stage" class="pill" title="Stage of the current run, from the game's data">stage –</span>
   <button id="resume-now" hidden title="Act now, even while you play, until you stop playing for 10 minutes">Resume now</button>
   <button id="toggle">Pause</button>
 </header>
 <main>
-  <div style="display:grid;gap:20px;align-content:start">
-    <section class="card" id="conn">
-      <h2>Game</h2>
-      <div class="connrow"><span id="conn-dot" class="cdot"></span><div style="flex:1">
-        <div id="conn-title" class="ctitle">Starting…</div><div id="conn-help" class="help" style="margin:2px 0 0"></div></div>
-        <button class="primary" id="open-game" hidden>Open game</button></div>
-    </section>
-    <section class="card">
-      <h2>Queue</h2>
-      <p class="help" id="queue-note">What the bot does next, in order. Drag a task to change when it runs; drop it on
-        Held to keep it out of the queue until you drag it back. Hover a task for more.</p>
-      <div class="q-banner" id="q-banner" hidden></div>
-      <div id="tasks"></div>
-    </section>
-    <section class="card">
-      <h2>Activity</h2>
-      <pre id="log"></pre>
-    </section>
-    <section class="card" id="report-card">
-      <h2>Something wrong?</h2>
-      <p class="help">Make a report: a zip with the bot's log and error screenshots of the last 3 days, the
-        settings and the app version. Your name, portrait and the chat are blacked out on the screenshots, and
-        the game's network logs and your login are never included. It stays on this computer until you send it.</p>
-      <div class="connrow"><button id="report">Make a report</button>
-        <button id="issues" title="Opens GitHub in your browser">Report on GitHub</button>
-        <span class="help" id="report-msg" style="margin:0;flex:1"></span></div>
-    </section>
-  </div>
-  <div style="display:grid;gap:20px;align-content:start">
-    <section class="card">
-      <h2>Settings</h2>
-      <form id="settings"></form>
-      <div class="savebar"><span class="msg" id="msg">Changes apply within a few seconds of saving.</span>
-        <button class="primary" id="save" disabled>Save</button></div>
-    </section>
-  </div>
+  <section class="card hero-card" id="conn">
+    <div class="connrow"><span id="conn-dot" class="cdot big"></span><div style="flex:1">
+      <div id="conn-title" class="ctitle">Starting…</div><div id="conn-help" class="help" style="margin:2px 0 0"></div></div>
+      <button class="primary" id="open-game" hidden>Open game</button></div>
+    <div class="glance">
+      <div class="g"><div class="l">Doing now</div><div class="v" id="g-now">–</div></div>
+      <div class="g"><div class="l">Next</div><div class="v" id="g-next">–</div><div class="s" id="g-next-at"></div></div>
+      <div class="g"><div class="l">Level</div><div class="v" id="level">–</div></div>
+      <div class="g" title="Stage of the current run, from the game's data"><div class="l">Stage</div><div class="v" id="stage">–</div><div class="s" id="stage-note"></div></div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>Queue</h2>
+    <p class="help" id="queue-note">What the bot does next, in order. Drag a task to change when it runs; drop it on
+      Held to keep it out of the queue until you drag it back. Hover a task for more.</p>
+    <div class="q-banner" id="q-banner" hidden></div>
+    <div id="tasks"></div>
+  </section>
+  <section class="card">
+    <div class="connrow" style="margin-bottom:12px"><h2 style="flex:1;margin:0">Activity</h2>
+      <label class="help" style="margin:0"><input type="checkbox" id="log-all"> every step</label></div>
+    <div id="log" class="feed"></div>
+  </section>
   <section class="card" style="grid-column:1/-1">
     <h2>Runs</h2>
     <p class="help">One row per run, from one temple empowerment to the next (newest first). Click a row to see what the bot did in it.</p>
     <div class="scroll"><table class="t" id="runs"></table></div>
   </section>
 </main>
+<div class="an narrow" id="settings-tab" hidden>
+  <section class="card">
+    <h2>Settings</h2>
+    <p class="help">Switch tasks on or off and tune them. Click a task for what it does and its options.</p>
+    <form id="settings"></form>
+    <div class="savebar"><span class="msg" id="msg">Changes apply within a few seconds of saving.</span>
+      <button class="primary" id="save" disabled>Save</button></div>
+  </section>
+</div>
+<div class="an narrow" id="help" hidden>
+  <section class="card">
+    <h2>Getting started</h2>
+    <ol class="steps">
+      <li><b>Open the game.</b> On the Bot tab press <i>Open game</i>: a Chrome window opens on Armor Games.</li>
+      <li><b>Log in and start Firestone</b> in that window, once. The bot connects by itself; the window can then go
+        behind others (keep it open).</li>
+      <li><b>Press Resume.</b> The bot plays the routine for you: missions, expeditions, research, chests, upgrades and more.
+        Choose which in <i>Settings</i>.</li>
+      <li><b>Play whenever you like.</b> When you use the game yourself the bot waits, and carries on a few minutes after you stop.</li>
+    </ol>
+  </section>
+  <section class="card" id="report-card">
+    <h2>Something wrong?</h2>
+    <p class="help">Make a report: a zip with the bot's log and error screenshots of the last 3 days, the
+      settings and the app version. Your name, portrait and the chat are blacked out on the screenshots, and
+      the game's network logs and your login are never included. It stays on this computer until you send it.</p>
+    <div class="connrow"><button class="primary" id="report">Make a report</button>
+      <button id="issues" title="Opens GitHub in your browser">Report on GitHub</button></div>
+    <p class="help" id="report-msg" style="margin:10px 0 0"></p>
+  </section>
+  <section class="card">
+    <h2>Good to know</h2>
+    <ul class="help" style="margin:0;padding-left:18px">
+      <li>The bot never spends gems or real money.</li>
+      <li>It only clicks in the game like a player would; it never changes what the game sends.</li>
+      <li>Your data stays on this computer: settings, logs and screenshots are in the app's data folder.</li>
+    </ul>
+  </section>
+</div>
 <div class="an" id="messages" hidden>
   <section class="card">
     <div class="connrow" style="flex-wrap:wrap">
@@ -434,6 +483,38 @@ function renderConnection(state) {
   $('#open-game').hidden = !(state === 'no_chrome');
 }
 
+let lastLog = [];
+// "[12-09 19:30:35] text" -> a row; routine steps ("running x", "x next at", "x done") only with "every step".
+function renderLog() {
+  const feed = $('#log'), all = $('#log-all').checked;
+  const atTop = feed.scrollTop < 4;
+  const rows = [];
+  for (const line of lastLog) {
+    const m = line.match(/^\[(\d\d-\d\d) (\d\d:\d\d):\d\d\] (.*)$/);
+    if (!m) continue;
+    let text = m[3], cls = '';
+    const run = text.match(/^running ([a-z_]+)( \(requested\))?$/), nxt = text.match(/^([a-z_]+) (next at [\d:]+|done)$/);
+    const plain = /^(running|connected to the game|started.*|data refreshed|reloading the game.*)$/.test(text);
+    if (plain && !all) continue;
+    if (run || nxt) {
+      if (!all) continue;
+      cls = 'routine';
+      text = run ? `Started ${titleOf(run[1])}` + (run[2] ? ' (you asked)' : '') : `${titleOf(nxt[1])}: ${nxt[2]}`;
+    }
+    if (/ FAILED: |error|Traceback/i.test(text)) cls = 'bad';
+    const tag = text.match(/^\[([a-z_]+)\] (.*)$/);
+    const body = el('div', {class: cls});
+    const nice = n => { const t = titleOf(n); return t === n ? n[0].toUpperCase() + n.slice(1).replace(/_/g, ' ') : t.replace(/^.*: /, ''); };
+    text = text.replace(/\s*\([^)]*[\\/][^)]*\)/g, '').replace(/\s+\./g, '.');   // file paths
+    if (tag) body.append(el('span', {class: 'tagname'}, nice(tag[1])), tag[2]);
+    else body.textContent = text.replace(/^([a-z_]+) FAILED: /, (_, n) => nice(n) + ' failed: ');
+    rows.push(el('div', {class: 'row'}, el('div', {class: 't'}, m[2]), body));
+  }
+  rows.reverse();
+  feed.replaceChildren(...(rows.length ? rows : [el('div', {class: 'empty'}, 'Nothing yet.')]));
+  if (atTop) feed.scrollTop = 0;
+}
+
 function renderStatus(view) {
   renderConnection(view.connection);
   paused = view.paused;
@@ -442,17 +523,23 @@ function renderStatus(view) {
   st.className = 'pill ' + (paused || view.player_active ? 'paused' : 'running');
   $('#toggle').textContent = paused ? 'Resume' : 'Pause';
   $('#resume-now').hidden = paused || !view.player_active;
-  $('#level').textContent = 'level ' + ((view.status || {}).level ?? '–');
-  const stg = view.status || {}, stuck = stg.stuck_min || 0;
-  $('#stage').textContent = 'stage ' + (stg.stage ?? '–') + (stuck >= 30 ? ` · no progress for ${stuck} min` : '');
-  $('#stage').classList.toggle('paused', stuck >= 30);
+  const stg = view.status || {}, stuck = stg.stuck_min || 0, tasks = stg.tasks || [];
+  $('#level').textContent = stg.level ?? '–';
+  $('#stage').textContent = stg.stage ?? '–';
+  $('#stage-note').textContent = stuck >= 30 ? `no progress for ${stuck} min` : '';
+  $('#stage-note').classList.toggle('warn', stuck >= 30);
+  const running = tasks.find(t => t.state === 'running');
+  $('#g-now').textContent = running ? titleOf(running.name) : paused ? 'Paused' : view.player_active ? 'Waiting for you' : 'Idle';
+  const next = tasks.filter(t => t.next && ['due', 'waiting'].includes(t.state))
+                    .sort((a, b) => new Date(a.next) - new Date(b.next))[0];
+  $('#g-next').textContent = next ? titleOf(next.name) : '–';
+  $('#g-next').title = $('#g-next').textContent;
+  $('#g-next-at').textContent = next ? (new Date(next.next) <= new Date() ? 'as soon as it is free' : fmtTime(next.next)) : '';
   // Don't redraw the queue while its time box is being edited.
   if (!dragName && (!document.activeElement || !document.activeElement.closest('#tasks')))
     renderQueue((view.status || {}).tasks || [], view);
-  const log = $('#log');
-  const atBottom = log.scrollTop + log.clientHeight >= log.scrollHeight - 4;
-  log.textContent = (view.log || []).join('\n');
-  if (atBottom) log.scrollTop = log.scrollHeight;
+  lastLog = view.log || [];
+  renderLog();
 }
 
 const edit = (name, action, value) =>
@@ -590,6 +677,7 @@ function group(title, count, ...children) {
             ...children);
 }
 
+let showLater = false;
 function renderQueue(tasks, view = {}) {
   const jobs = tasks.filter(t => !t.filler);
   const active = jobs.filter(t => ['running', 'due', 'waiting'].includes(t.state));
@@ -605,7 +693,14 @@ function renderQueue(tasks, view = {}) {
   const out = [];
   if (now.length) out.push(group('Now', null, list(now)));
   out.push(group('Next hour', soon.length, soon.length ? list(soon) : dropZone('Nothing in the next hour', n => edit(n, 'at', new Date(Date.now() + 30 * 60000).toISOString()))));
-  if (later.length) out.push(group('Later', later.length, list(later)));
+  if (later.length) {
+    // The far end of the queue folds away: the first few show, the rest on demand.
+    const shown = showLater ? later : later.slice(0, 3), rest = later.length - shown.length;
+    const toggle = later.length > 3 ? el('button', {class: 'q-more', onclick: () => { showLater = !showLater; renderQueue(tasks, view); }},
+                                        showLater ? 'Show fewer' : `Show ${rest} more`) : null;
+    out.push(group('Later', later.length, list(shown), toggle));
+    pos += rest;
+  }
   out.push(group('Held', held.length, held.length ? el('div', {class: 'q-list'}, ...held.map(t => queueItem(t, 0))) : null,
                  dropZone(held.length ? 'Drop here to hold' : 'Drop a task here to keep it out of the queue', n => edit(n, 'hold'))));
   if (idle.length) out.push(group('Waiting for work', idle.length, el('div', {class: 'q-list'}, ...idle.map(t => queueItem(t, 0)))));
@@ -853,10 +948,13 @@ function showCrews(c) {
 }
 
 let tab = 'bot';
+const TABS = {bot: 'main', an: '#analytics', set: '#settings-tab', help: '#help', msg: '#messages'};
 function showTab(which) {
   tab = which;
-  $('main').hidden = which !== 'bot'; $('#analytics').hidden = which !== 'an'; $('#messages').hidden = which !== 'msg';
-  for (const t of ['bot', 'an', 'msg']) $('#tab-' + t).classList.toggle('on', which === t);
+  for (const [t, sel] of Object.entries(TABS)) {
+    $(sel).hidden = which !== t;
+    $('#tab-' + t).classList.toggle('on', which === t);
+  }
   if (which === 'an') loadAnalytics();
   if (which === 'msg') loadMessages();
 }
@@ -886,6 +984,9 @@ async function init() {
   $('#tab-bot').addEventListener('click', () => showTab('bot'));
   $('#tab-an').addEventListener('click', () => showTab('an'));
   $('#tab-msg').addEventListener('click', () => showTab('msg'));
+  $('#tab-set').addEventListener('click', () => showTab('set'));
+  $('#tab-help').addEventListener('click', () => showTab('help'));
+  $('#log-all').addEventListener('change', renderLog);
   let typing;
   $('#msg-q').addEventListener('input', () => { clearTimeout(typing); typing = setTimeout(loadMessages, 300); });
   $('#msg-dir').addEventListener('change', loadMessages);
