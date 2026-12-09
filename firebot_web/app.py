@@ -6,6 +6,8 @@ Windows) showing the same page as the command-line version; the bot itself runs 
 
 from __future__ import annotations
 
+import logging
+import os
 import socket
 import threading
 
@@ -47,13 +49,25 @@ def main() -> None:
     server.start(settings, control, port)
 
     runner = BotRunner(settings, control)
-    threading.Thread(target=runner.run, name="bot", daemon=True).start()
+    bot = threading.Thread(target=runner.run, name="bot", daemon=True)
+    bot.start()
 
     window = webview.create_window(TITLE, f"http://127.0.0.1:{port}/", width=1120, height=860,
                                    min_size=(420, 500))
-    window.events.closed += runner.stop.set   # closing the window stops the bot; Chrome keeps running
+    window.events.closing += lambda: _quit(runner, bot)   # the window closed or the app quit (Cmd-Q, Dock)
     webview.start()
+    _quit(runner, bot)
+
+
+def _quit(runner: BotRunner, bot: threading.Thread) -> None:
+    """Stop the bot and end the process at once; Chrome keeps running.
+
+    A normal exit runs the C++ libraries' cleanup (OpenCV, OpenSSL) while the bot thread may still be inside
+    OpenCV, which aborts the app with a crash report (seen 2026-12-09). os._exit skips that cleanup."""
     runner.stop.set()
+    bot.join(timeout=3)
+    logging.shutdown()
+    os._exit(0)
 
 
 if __name__ == "__main__":
