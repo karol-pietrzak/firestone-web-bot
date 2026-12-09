@@ -21,6 +21,27 @@ MODE_BUTTON = (1185, 660)            # cycles: Next milestone -> max -> x1 -> x1
 MODE_AREA = (1100, 600, 1280, 720)
 
 
+GUARDIAN_CARD = 5                    # the active guardian's card on the bottom bar
+MODES = ("milestone", "max", "x100")
+
+
+def upgrade_mode(img) -> str | None:
+    """The upgrade button's mode, if it is one of the three the bot knows."""
+    return next((m for m in MODES if v.has(img, f"upgrade_mode_{m}", MODE_AREA)), None)
+
+
+def ensure_mode(game: Game, mode: str) -> bool:
+    """Press the mode button until it shows `mode` ("milestone", "max" or "x100"); it cycles through five modes."""
+    for _ in range(6):
+        img = game.shot()
+        if v.recognise(img) != "main":
+            return False
+        if v.has(img, f"upgrade_mode_{mode}", MODE_AREA):
+            return True
+        game.click(MODE_BUTTON, wait=0.6)
+    return False
+
+
 def card_affordable(img, card: v.Rect) -> bool:
     """A hero card is orange when its upgrade can be paid, grey when not (the portrait is colourful either
     way, so only the card's own background corner is looked at)."""
@@ -144,15 +165,7 @@ class AutoUpgrade:
             game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=0.4)
 
     def _ensure_mode(self, game: Game, mode: str) -> bool:
-        """Press the mode button until it shows `mode` ("milestone", "max" or "x100"); it cycles through five modes."""
-        for _ in range(6):
-            img = game.shot()
-            if v.recognise(img) != "main":
-                return False
-            if v.has(img, f"upgrade_mode_{mode}", MODE_AREA):
-                return True
-            game.click(MODE_BUTTON, wait=0.6)
-        return False
+        return ensure_mode(game, mode)
 
     def _max_all(self, game: Game) -> int:
         """Early in a run: in "Upgrade max" mode, click every chosen card that can be paid. Returns how many."""

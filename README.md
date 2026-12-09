@@ -20,6 +20,7 @@ behind your other windows (or with the screen off), and has a settings page in y
 | War machines: daily missions | After the daily reset (10:00 in Poland) plays the campaign's daily liberation missions and takes their rewards; skipped when the server lists them all done; a lost one is tried again 3 hours later |
 | War machines: adjust crews | Puts the heroes on the war machines the crew advice recommends (Squad screen), checked by what the game saves. Off by default: the Analytics tab's **Apply best crews now** does it on request |
 | Guardian training | Trains the chosen guardian with the free Train button |
+| Guardian: Ankaa early in a run | Below a stage you set (1300) makes Ankaa the active guardian (area attack clears waves), from it on the guardian with the most damage; each new guardian is upgraded to max |
 | Guild expeditions | Claims and starts expeditions |
 | Free pickaxes | Claims them once at least N have built up |
 | Arcane crystal | Every hour hits the guild's arcane crystal with all your pickaxes, 20 per hit |
@@ -56,8 +57,8 @@ What the app shows:
 - **Bot:** the connection, your level and the run's stage (orange when it hasn't moved for 30 min), each
   task's state with a **Run now** button (also for Auto upgrade and Auto skill), the activity log, the
   settings, and **Runs**: one row per run, from one empowerment to the next (length, best stage, stages per
-  hour, time to stage 1000, longest time on one stage, firestones gained, level, peak gold; hover a row for
-  what was done in it). A line with the same summary goes to the log after every empowerment.
+  hour, time to stage 1000, longest time on one stage, firestones gained, level, peak gold; click a row for
+  what was done in it and what the chests the bot opened held). A line with the same summary goes to the log after every empowerment.
 - **Analytics:** your team as cards (level, next ×2 milestone, share of party damage, every gear piece by
   rarity and enchant level, and what its next enchant adds), a chart of the party's levels and the stage this
   run, and each gear change with what it did. It follows the game's own saves while it plays (every few

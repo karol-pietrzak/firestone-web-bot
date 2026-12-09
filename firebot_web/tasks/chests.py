@@ -12,10 +12,12 @@ and no X (seen 2026-12-08); nothing else closes it, so Equip is pressed: the gam
 from __future__ import annotations
 
 import time
+from collections import Counter
 from datetime import datetime, timedelta
 
 import numpy as np
 
+from firebot_web.analytics import loot
 from firebot_web.game import Game
 from firebot_web.tasks.base import Task, report
 from firebot_web.vision import vision as v
@@ -44,7 +46,7 @@ class OpenChests(Task):
 
     def run(self, game: Game) -> datetime:
         game.go("bag_chests")
-        opened, self.equipped = [], 0
+        opened, self.equipped, found = [], 0, Counter()
         for _ in range(self.MAX_OPENINGS):
             img = game.shot()
             cells = filled_cells(img) if v.recognise(img) == "bag_chests" else []
@@ -61,14 +63,17 @@ class OpenChests(Task):
             if reply is None:
                 game.save_shot("chest-no-reply")
                 break
-            opened.append(reply.removeprefix("Open").removesuffix("Reply"))
+            name, msg = reply
+            opened.append(name.removeprefix("Open").removesuffix("Reply"))
+            found += loot.contents(getattr(msg, "data", None))
             game.sleep(1.5)                          # the rewards' close button answers only after this
             if not self._close_rewards(game):
                 game.save_shot("chest-rewards-not-closed")
                 break
         if opened:
             equipped = f"; equipped {self.equipped} better gear item(s)" if self.equipped else ""
-            report(game, f"[open_chests] opened {len(opened)}: {', '.join(opened)}{equipped}")
+            got = f"; got {loot.describe(found)}" if found else ""
+            report(game, f"[open_chests] opened {len(opened)}: {', '.join(opened)}{got}{equipped}")
         return datetime.now() + self.EVERY
 
     BLANK = (640, 330)   # between the rewards and the chest: nothing to press there
@@ -108,11 +113,13 @@ class OpenChests(Task):
         return False
 
     @staticmethod
-    def _wait_for_reply(game: Game, since: float, timeout: float = 6.0) -> str | None:
+    def _wait_for_reply(game: Game, since: float, timeout: float = 6.0):
+        """(reply name, the message) once the server has answered the opening, else None."""
         end = time.time() + timeout
         while time.time() < end:
             for name in OPEN_REPLIES:
-                if game.socket.seen_since(since, name) is not None:
-                    return name
+                msg = game.socket.seen_since(since, name)
+                if msg is not None:
+                    return name, msg
             game.sleep(0.25)
         return None

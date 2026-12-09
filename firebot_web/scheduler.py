@@ -187,9 +187,20 @@ class Scheduler:
     def _level_allows(self, task: Task) -> bool:
         return task.min_level <= 1 or (self.level is not None and self.level >= task.min_level)
 
+    def _needed(self, task: Task) -> bool:
+        """A task with a `needed(game)` check (from the game's data, no screen) runs only when it says so."""
+        check = getattr(task, "needed", None)
+        if check is None:
+            return True
+        try:
+            return bool(check(self.game))
+        except Exception:
+            return False
+
     def due(self, now: datetime | None = None) -> Task | None:
         now = now or datetime.now()
-        ready = [t for t in self.tasks if self.is_allowed(t) and self.next_run.get(t.name, datetime.min) <= now]
+        ready = [t for t in self.tasks if self.is_allowed(t) and self.next_run.get(t.name, datetime.min) <= now
+                 and self._needed(t)]
         return min(ready, key=lambda t: self.next_run.get(t.name, datetime.min), default=None)
 
     def player_idle_for(self) -> float | None:
@@ -202,7 +213,8 @@ class Scheduler:
     def quiet_for(self, span: timedelta, now: datetime | None = None) -> bool:
         """No allowed task is due within `span`."""
         limit = (now or datetime.now()) + span
-        return all(self.next_run.get(t.name, datetime.min) > limit for t in self.tasks if self.is_allowed(t))
+        return all(self.next_run.get(t.name, datetime.min) > limit or not self._needed(t)
+                   for t in self.tasks if self.is_allowed(t))
 
     # --- running --------------------------------------------------------------------------------------------
 

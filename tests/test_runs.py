@@ -78,3 +78,22 @@ def test_old_summaries_are_made_again(tmp_path):
     rows = runs.load(path)
     assert rows[0]["version"] == runs.VERSION and rows[0]["firestones"]["gained"] == "4.23e250"
     assert rows[1] == {"end": "x"}
+
+
+def test_what_the_bots_chests_held(tmp_path):
+    """Only the chests the bot opened: the player's own opening (no "bot" mark) is left out."""
+    t0 = datetime(2026, 12, 9, 1, 0).timestamp()
+    reply = lambda t, sub, data: {"t": t, "dir": "in", "data": json.dumps(   # noqa: E731
+        {"Function": "PlayerInventoryReplies", "SubFunction": sub, "Data": data}, separators=(",", ":"))}
+    rows = [
+        _save(t0 + 1, stage=1, empowered=t0),
+        {"t": t0 + 100, "dir": "out", "bot": True, "data": "OpenGearChest|==|-|==|-|==|2|-+-|x|-+-|1"},
+        reply(t0 + 100.2, "OpenGearChestReply", ['{"gearsRaw":[{"h":1,"s":4,"r":4,"q":1}]}', "2", "0"]),
+        {"t": t0 + 200, "dir": "out", "data": "OpenMysteryBox|==|-|==|-|==|1|-+-|x|-+-|1"},
+        reply(t0 + 200.2, "OpenMysteryBoxReply", ['{"mysteryBoxRewardsRaw":[{"SKU":"CUR005","q":2}]}', 1]),
+        {"t": t0 + 300, "dir": "out", "bot": True, "data": "OpenOraclesGift|==|-|==|-|==|1|-+-|x|-+-|1"},
+        reply(t0 + 300.2, "OpenOraclesGiftReply", ['{"mysteryBoxRewardsRaw":[{"SKU":"CB003","q":2}]}', 1]),
+    ]
+    _write_day(tmp_path, rows)
+    s = runs.summarise(t0, t0 + 3600, tmp_path)
+    assert s["chest_loot"] == "1 epic gear, CB003 ×2"
