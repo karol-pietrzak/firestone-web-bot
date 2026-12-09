@@ -225,6 +225,15 @@
       <h2>Activity</h2>
       <pre id="log"></pre>
     </section>
+    <section class="card" id="report-card">
+      <h2>Something wrong?</h2>
+      <p class="help">Make a report: a zip with the bot's log and error screenshots of the last 3 days, the
+        settings and the app version. Your name, portrait and the chat are blacked out on the screenshots, and
+        the game's network logs and your login are never included. It stays on this computer until you send it.</p>
+      <div class="connrow"><button id="report">Make a report</button>
+        <button id="issues" title="Opens GitHub in your browser">Report on GitHub</button>
+        <span class="help" id="report-msg" style="margin:0;flex:1"></span></div>
+    </section>
   </div>
   <div style="display:grid;gap:20px;align-content:start">
     <section class="card">
@@ -898,6 +907,19 @@ async function init() {
   renderSettings();
   $('#settings').addEventListener('submit', save);
   $('#save').addEventListener('click', save);
+  $('#report').addEventListener('click', async () => {
+    const b = $('#report'), m = $('#report-msg');
+    b.disabled = true; m.textContent = 'Making the report…';
+    try {
+      const r = await (await fetch('/api/report', {method: 'POST'})).json();
+      if (r.error) throw new Error(r.error);
+      const shots = r.files.filter(f => f.name.startsWith('shots/')).length;
+      m.textContent = `Saved ${r.path} (${(r.size / 1048576).toFixed(1)} MB, ${shots} screenshot(s)). ` +
+        'It is shown in your file browser: look it over, then attach it to a GitHub issue.';
+    } catch (e) { m.textContent = 'Could not make the report: ' + e.message; }
+    b.disabled = false;
+  });
+  $('#issues').addEventListener('click', () => fetch('/api/open-issues', {method: 'POST'}));
   $('#open-game').addEventListener('click', async () => {
     $('#open-game').disabled = true;
     await fetch('/api/open-game', {method: 'POST'});

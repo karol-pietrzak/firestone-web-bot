@@ -12,6 +12,8 @@
   GET  /api/analytics    progress report, upgrade plan and war machine crews from the latest game data
   GET  /api/messages     newest messages to and from the game server (?limit=&q=&dir=in|out)
   POST /api/refresh-data reload the game once to get fresh data
+  POST /api/report       make a problem report zip (data folder/reports), show it in Finder/Explorer
+  POST /api/open-issues  open the project's GitHub issues in the default browser
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from firebot_web.settings import SECTIONS, Settings
 
 PAGE = Path(__file__).with_name("page.html")
 MAX_BODY = 64 * 1024
+ISSUES = "https://github.com/karol-pietrzak/firestone-web-bot/issues/new"
 
 
 def schema() -> list[dict]:
@@ -145,6 +148,20 @@ def make_handler(settings: Settings, control: Control):
                 if callable(control.open_game):
                     threading.Thread(target=control.open_game, daemon=True).start()
                 self._json({"opening": True})
+            elif self.path == "/api/report":
+                from firebot_web import report
+                try:
+                    path = report.make_report()
+                except Exception as e:   # a report must never take the page down
+                    self._json({"error": f"{type(e).__name__}: {e}"}, 500)
+                    return
+                report.reveal(path)
+                self._json({"path": report.scrub(str(path)), "files": report.contents(path),
+                            "size": path.stat().st_size})
+            elif self.path == "/api/open-issues":
+                import webbrowser
+                webbrowser.open(ISSUES)
+                self._json({"opened": True})
             elif self.path == "/api/queue":
                 try:
                     edit = json.loads(body or b"{}")
