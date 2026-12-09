@@ -19,11 +19,11 @@ jobs:
     env:
       FIREBOT_VERSION: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0          # git describe needs the tags
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.13"
           cache: pip
@@ -61,7 +61,7 @@ jobs:
       - name: Zip
         run: Compress-Archive -Path "dist\Firestone Bot" -DestinationPath FirestoneBot-windows.zip
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: FirestoneBot-windows
           path: FirestoneBot-windows.zip
