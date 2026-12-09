@@ -96,7 +96,7 @@ class Control:
             self.run_now.add(name)
 
     def request_edit(self, name: str, action: str, value=None) -> None:
-        """A change to the queue: at (ISO time), delay (minutes), before (another task), hold, release."""
+        """A change to the queue: at (ISO time), delay (minutes), before / after (another task), hold, release."""
         with self.lock:
             self.queue_edits.append((name, action, value))
 
@@ -184,6 +184,10 @@ class Scheduler:
                     other = max(self.next_run.get(str(value), now), datetime(2000, 1, 1))
                     self.next_run[name] = other - timedelta(seconds=1)
                     what = f"moved before {value}"
+                elif action == "after":
+                    other = max(self.next_run.get(str(value), now), now)
+                    self.next_run[name] = other + timedelta(seconds=1)
+                    what = f"moved after {value}"
                 elif action == "hold":
                     self.held.add(name)
                     what = "held (won't run until released)"

@@ -411,3 +411,12 @@ def test_queue_is_in_running_order(setup):
     s.publish()
     names = [r["name"] for r in s.control.status["tasks"] if not r.get("filler")]
     assert names[:2] == ["b", "a"] and names[-1] == "c"           # due, waiting, …, disabled last
+
+
+def test_queue_drop_after_another(setup):
+    s = setup()
+    now = datetime.now()
+    s.next_run.update({"a": now + timedelta(minutes=10), "b": now + timedelta(minutes=1)})
+    s.control.request_edit("b", "after", "a")
+    s.apply_edits()
+    assert s.next_run["a"] < s.next_run["b"] <= s.next_run["a"] + timedelta(seconds=1)

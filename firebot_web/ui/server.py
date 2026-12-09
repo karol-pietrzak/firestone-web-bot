@@ -7,7 +7,7 @@
   GET  /api/status       task table, level, paused, recent log lines
   POST /api/pause        POST /api/resume
   POST /api/run/<task>   run a task as soon as possible
-  POST /api/queue        {name, action: at|delay|before|hold|release, value}: change when a task runs
+  POST /api/queue        {name, action: at|delay|before|after|hold|release, value}: change when a task runs
   POST /api/open-game    open the bot's Chrome on the game page
   GET  /api/analytics    progress report, upgrade plan and war machine crews from the latest game data
   GET  /api/messages     newest messages to and from the game server (?limit=&q=&dir=in|out)
@@ -152,7 +152,7 @@ def make_handler(settings: Settings, control: Control):
                 except (ValueError, KeyError, TypeError):
                     self._json({"error": "expected {name, action, value}"}, 400)
                     return
-                if action not in ("at", "delay", "before", "hold", "release"):
+                if action not in ("at", "delay", "before", "after", "hold", "release"):
                     self._json({"error": "unknown action"}, 400)
                     return
                 control.request_edit(name, action, edit.get("value"))
