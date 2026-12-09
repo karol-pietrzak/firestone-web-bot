@@ -185,9 +185,11 @@ class Game:
                     route = route[i:]
                     break
         for expected, point in route:
-            if not self.wait_for(expected, timeout=4):
+            # A screen can take a few seconds to open while the game is busy; check once more after the wait
+            # (the town showed just after it on 2026-12-09: "expected 'town' ... saw 'town'").
+            if not self.wait_for(expected, timeout=6) and (seen := self.screen()) != expected:
                 raise NavigationError(f"Expected screen '{expected}' on the way to '{target}', "
-                                      f"saw '{self.screen()}' ({self.save_shot('route')}).")
+                                      f"saw '{seen}' ({self.save_shot('route')}).")
             self.click(point)
         if not self._arrive(target, timeout=8):
             raise NavigationError(f"Screen '{target}' did not open ({self.save_shot('route')}).")
