@@ -157,8 +157,11 @@ Claim the loot. `next_run` = the loot timer.
 2. Campaign -> Daily missions -> Liberation "Open". Press each green Liberate (the battle plays by itself,
    confirmed by StartCampaignBattleReply), then the rewards popup's green OK. Cards whose Liberate is still
    there afterwards were lost and are not retried this run. Drag the cards left once for the fifth.
-3. `next_run` = next reset + 5 min, or 3 h if a battle was lost. The Dungeon missions (70 stars) are not
-   automated.
+3. Dungeon (once a day, after Liberation): Daily missions -> Dungeon "Open" (green from 70 campaign stars;
+   locked: nothing to do). Press each green button under the dungeon cards (DM0, DM1 at 120 stars) and the
+   rewards popup's OK, as for Liberation; "Dungeon has been cleared" cards have none. No button although the
+   server lists no dungeon done today: screenshot `war-missions-dungeon-no-button`.
+4. `next_run` = next reset + 5 min, or 3 h if a battle was lost.
 
 ### War machine crews (map -> campaign -> Battle formation)
 Off by default: then it runs only when asked (the Analytics tab's "Apply best crews now"). On: every hour.

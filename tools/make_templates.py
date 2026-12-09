@@ -47,6 +47,7 @@ TEMPLATES = [
     ("screen_wm_crew", "wm_crew.png", (540, 12, 740, 48)),          # a machine's "Select crew" window
     ("screen_arcane_crystal", "arcane_crystal.png", (498, 48, 696, 90)),  # guild: "Crystal level" (number left out)
     ("screen_wm_liberation", "wm_liberation_done.png", (522, 30, 758, 64)),  # "Liberation mission" title
+    ("screen_wm_dungeon", "wm_dungeon.png", (560, 28, 720, 64)),     # "Dungeon" title (war machines)
     ("screen_oracle_market", "oracle_market.png", (30, 308, 215, 346)),  # "Celestial chests" tab (Oracle's shop)
     ("screen_store", "market.png", (560, 40, 740, 95)),           # chest and backpack tabs: same on every store tab
     ("screen_bag_chests", "bag_chests.png", (1075, 38, 1160, 64)),  # "Chests" title of the bag (B)

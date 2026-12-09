@@ -17,7 +17,7 @@ behind your other windows (or with the screen off), and has a settings page in y
 | Daily rewards | Free mystery box, daily check-in and the Oracle's gift |
 | Engineer tools | Claims the tools when ready |
 | Warfront loot | Claims the campaign loot when ready |
-| War machines: daily missions | After the daily reset (10:00 in Poland) plays the campaign's daily liberation missions and takes their rewards; skipped when the server lists them all done; a lost one is tried again 3 hours later |
+| War machines: daily missions | After the daily reset (10:00 in Poland) plays the campaign's daily liberation missions and the dungeon (once it is unlocked at 70 stars) and takes their rewards; skipped when the server lists them all done; a lost one is tried again 3 hours later |
 | War machines: adjust crews | Puts the heroes on the war machines the crew advice recommends (Squad screen), checked by what the game saves. Off by default: the Analytics tab's **Apply best crews now** does it on request |
 | Guardian training | Trains the chosen guardian with the free Train button |
 | Guardian: Ankaa early in a run | Below a stage you set (1300) makes Ankaa the active guardian (area attack clears waves), from it on the guardian with the most damage; each new guardian is upgraded to max |
