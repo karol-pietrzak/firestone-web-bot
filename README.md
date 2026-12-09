@@ -4,6 +4,13 @@ Automates the routine parts of **Firestone Idle RPG** played in the browser on A
 daily rewards, research, guardian training, and more. It runs in a Chrome window of its own, which can stay
 behind your other windows (or with the screen off), and has a settings page in your browser.
 
+<p align="center">
+  <img src="docs/screenshots/bot-light.png" alt="The Bot tab: what the bot does now and next, the queue and the activity" width="860">
+</p>
+
+**[Download for Mac or Windows](https://github.com/karol-pietrzak/firestone-web-bot/releases/latest)** ·
+[What it does](#what-it-does) · [Screenshots](#screenshots) · [Something wrong?](#reporting-a-problem)
+
 > **Unofficial and at your own risk.** This project is not affiliated with Holyday Studios or Armor Games.
 > Automating a game may be against its terms of service and could get an account restricted. The bot never
 > spends gems or real money (it only presses the game's green "free" buttons and a few known free buttons),
@@ -32,6 +39,10 @@ behind your other windows (or with the screen off), and has a settings page in y
 | Alchemist | Starts experiments with the resources you choose, only when you can afford them |
 | Oracle rituals | Claims and starts rituals |
 | Temple: new run (prestige) | Empowers the temple when the game's own popup shows at least the gold gain you set and the run has lasted long enough (off by default) |
+| Tavern: beer for game tokens | Trades beer for Tavern game tokens whenever there is enough |
+| Scarab's game: free Pharaoh's token | Claims the daily free token in the Scarab's game market (never the paid offers) |
+| Scarab's game: play the coins | Spins the Scarab's game with the coins you have |
+| Chaos rift: free hits | Uses the day's free hits in the guild's Chaos rift |
 | Auto upgrade | Between tasks: spends the gold on the hero cards you choose, cheapest first, 100 levels at a time and then milestone by milestone; for the first minutes after an empowerment it uses "Upgrade max". Retries a boss the run is stuck below every few minutes (off by default) |
 | Auto skill | Between tasks: presses the hero skills in the order you set (off by default) |
 
@@ -42,11 +53,37 @@ just a boss that is too strong. The full behaviour is
 specified in [RULES.md](RULES.md). Not automated yet: choosing
 research talents by priority, and the start screen after the game reloads.
 
-## The app (macOS)
+## Screenshots
 
-Open `FirestoneBot-mac.dmg`, drag **Firestone Bot** to Applications, and open it. The first time, macOS
-may say the app can't be checked: right-click it → **Open** → **Open** (it isn't signed with a paid Apple
-certificate yet). Then, in the app window:
+| | |
+|---|---|
+| ![Dark mode](docs/screenshots/bot-dark.png) | ![Help tab: getting started and problem reports](docs/screenshots/help.png) |
+| **Bot**, in dark mode: the queue can be reordered by dragging | **Help**: getting started, and a privacy-safe problem report |
+
+![Team: each party hero's level, next milestone, share of party damage and gear](docs/screenshots/team.png)
+**Analytics → Team**: levels, the next ×2 milestone, each hero's share of party damage, and every gear piece
+with what its next enchant adds.
+
+![Levels and stage over the last runs](docs/screenshots/levels.png)
+**Analytics → Levels**: the party's levels and the stage, run after run.
+
+![Runs: one row per run](docs/screenshots/runs.png)
+**Runs**: how each run went: its length, best stage, speed and firestones gained.
+
+## The app (macOS and Windows)
+
+Download the latest release from the
+[Releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases/latest).
+
+- **macOS:** open `FirestoneBot-mac.dmg`, drag **Firestone Bot** to Applications, and open it. The first
+  time, macOS may say the app can't be checked: right-click it → **Open** → **Open** (it isn't signed with
+  a paid Apple certificate yet).
+- **Windows:** unzip `FirestoneBot-windows.zip` anywhere and run `Firestone Bot\Firestone Bot.exe`. The
+  first time, Windows may say "Windows protected your PC": **More info** → **Run anyway** (the app isn't
+  signed yet). Google Chrome or Microsoft Edge is used for the game. The Windows version is new: please
+  report anything odd (Help → Make a report).
+
+Then, in the app window:
 
 1. Press **Open game**. Chrome opens on the game; log in on Armor Games and start the game.
 2. The app connects by itself and shows **Playing**. Put the Chrome window anywhere (it can be behind other
@@ -54,9 +91,9 @@ certificate yet). Then, in the app window:
 
 What the app shows:
 
-- **Bot:** the connection, your level and the run's stage (orange when it hasn't moved for 30 min), each
-  task's state with a **Run now** button (also for Auto upgrade and Auto skill), the activity log, the
-  settings, and **Runs**: one row per run, from one empowerment to the next (length, best stage, stages per
+- **Bot:** the connection, what the bot is doing now and next, your level and the run's stage (with a note
+  when it hasn't moved for 30 min), the queue (drag a task to change when it runs, or onto **Held**), the
+  activity (the routine steps only with **every step**), and **Runs**: one row per run, from one empowerment to the next (length, best stage, stages per
   hour, time to stage 1000, longest time on one stage, firestones gained, level, peak gold; click a row for
   what was done in it and what the chests the bot opened held). A line with the same summary goes to the log after every empowerment.
 - **Analytics:** your team as cards (level, next ×2 milestone, share of party damage, every gear piece by
@@ -66,18 +103,22 @@ What the app shows:
   (**Refresh data** reloads the game for everything else). Also the upgrade plan, and the best **war machine crews** for your jewels: Thunderclap the strongest,
   Goliath the toughest. It follows the jewels you enchant and the crews you save; when better crews exist,
   the activity log says who to move, and **Apply best crews now** has the bot move them.
+- **Settings:** switch each task on or off and tune it.
+- **Help:** getting started, and **Make a report** for when something goes wrong.
 - **Messages:** the newest messages between the game and its server, live, with a filter and sent/received
   choice; click one to see all of it.
 
 **Pause** and the activity log survive a restart of the app.
 
-You need Google Chrome installed. Settings and logs are kept in `~/Library/Application Support/FirestoneBot`.
+You need Google Chrome installed (on Windows, Microsoft Edge works too). Settings and logs are kept in
+`~/Library/Application Support/FirestoneBot` (macOS) or `%APPDATA%\FirestoneBot` (Windows).
 
-Build it yourself with `sh packaging/build_mac.sh` (needs the setup below plus `brew install tesseract`).
+Build it yourself with `sh packaging/build_mac.sh` (needs the setup below plus `brew install tesseract`), or on
+Windows with `packaging\build_windows.ps1`; see [PACKAGING.md](PACKAGING.md).
 
 ## Reporting a problem
 
-On the Bot tab, **Something wrong? → Make a report** saves a zip in the data folder's `reports/` and shows it
+On the Help tab, **Something wrong? → Make a report** saves a zip in the data folder's `reports/` and shows it
 in Finder/Explorer: the bot's log and error screenshots of the last 3 days, the settings, the queue, a summary
 per task, the app version, the OS and the app's crash reports. Your home folder's name and e-mail addresses
 are removed, and your portrait, name and the chat are blacked out on the screenshots. The game's network logs,
