@@ -75,3 +75,26 @@ def test_mails_with_rewards_are_found_by_their_mark():
     assert EventPrizes.marked_rows(after) == rows[1:3]
     empty = cv2.imread(str(Path(__file__).parent / "fixtures" / "mailbox_empty.png"))
     assert EventPrizes.marked_rows(empty) == []
+
+
+class MailGame:
+    """The mailbox of 2026-12-09: a claim shows the rewards window, whose OK brings the list back."""
+
+    def __init__(self):
+        self.screens = [img("mailbox_after"), img("mailbox_reward_popup"), img("mailbox_after")]
+        self.i, self.clicks = 0, []
+
+    def shot(self):
+        return self.screens[self.i]
+
+    def click(self, point, wait=None):
+        self.clicks.append(point)
+        if self.i == 1:
+            self.i = 2
+
+
+def test_the_rewards_window_after_a_claim_is_closed_with_ok():
+    game = MailGame()
+    game.i = 1
+    EventPrizes()._close_reward(game)
+    assert game.clicks == [(790, 479)] and v.recognise(game.shot()) == "mailbox"
