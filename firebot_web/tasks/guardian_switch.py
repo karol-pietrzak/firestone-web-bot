@@ -7,8 +7,9 @@ card on the bottom bar is bought in "Upgrade max" mode, so it catches up with th
 
 The game's own data (saved every few seconds) says the stage and the active guardian, so the bot goes to the
 Magic quarter only when a switch is due. There every guardian has a portrait along the bottom; the one shown
-has its damage under "Main attributes", and a green "Set active" button unless it is already the active one
-(seen 2026-12-09; the attributes panel then sits 37 px left and 20 px lower).
+has its damage under "Main attributes" (after a sword icon), and a green "Set active" button unless it is
+already the active one. The attributes panel is laid out differently by evolution (seen 2026-12-09: wider,
+with Biography inside it, at Evolution 5), so the damage is found next to the sword wherever it is.
 """
 
 from __future__ import annotations
@@ -25,33 +26,25 @@ from firebot_web.vision import vision as v
 ANKAA = 2
 NAMES = {0: "Vermilion", 1: "Grace", 2: "Ankaa", 3: "Azhar"}
 PORTRAITS = {0: (477, 665), 1: (590, 665), 2: (690, 665), 3: (790, 665)}
-HEADING = (757, 428)                  # top left of "Strengthen guardian attributes" when not the active one
-DAMAGE = (650, 314, 790, 348)         # "Main attributes": the damage, e.g. 3.01e165 (same layout)
+DAMAGE_AREA = (450, 230, 950, 460)    # where the attributes panel's "Main attributes" can be
+DAMAGE_TEXT = (42, -2, 182, 32)       # the damage, e.g. 3.01e165, from the sword icon's top left
 SET_ACTIVE = (180, 488, 352, 542)
 
 
-def panel_offset(img: np.ndarray) -> tuple[int, int] | None:
-    """How far the attributes panel sits from where it is for a guardian that isn't active; None if unseen."""
-    score, (cx, cy) = v.match(img, "screen_magic_quarter")
-    if score < 0.8:
-        return None
-    h, w = v.template("screen_magic_quarter").shape[:2]
-    return cx - w // 2 - HEADING[0], cy - h // 2 - HEADING[1]
-
-
 def shown_is_active(img: np.ndarray) -> bool:
-    offset = panel_offset(img)
-    return offset is not None and offset != (0, 0)
+    """The guardian shown is the active one: its screen, without the green "Set active" button."""
+    return v.recognise(img) == "magic_quarter" and not v.is_green(img, SET_ACTIVE)
 
 
 def read_damage(img: np.ndarray) -> float | None:
-    """log10 of the shown guardian's damage."""
-    offset = panel_offset(img)
-    if offset is None:
+    """log10 of the shown guardian's damage; None if the sword before it isn't seen."""
+    score, (cx, cy) = v.match(img, "guardian_damage_icon", DAMAGE_AREA)
+    if score < 0.85:
         return None
-    dx, dy = offset
-    x1, y1, x2, y2 = DAMAGE
-    return v.read_magnitude(img, (x1 + dx, y1 + dy, x2 + dx, y2 + dy))
+    h, w = v.template("guardian_damage_icon").shape[:2]
+    x, y = cx - w // 2, cy - h // 2
+    dx1, dy1, dx2, dy2 = DAMAGE_TEXT
+    return v.read_magnitude(img, (x + dx1, y + dy1, x + dx2, y + dy2))
 
 
 class GuardianSwitch(Task):

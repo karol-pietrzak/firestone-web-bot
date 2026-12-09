@@ -11,6 +11,8 @@ from firebot_web.tasks.guardian_switch import ANKAA, GuardianSwitch
 from firebot_web.vision import vision as v
 
 GRACE = cv2.imread(str(Path(__file__).parent / "fixtures" / "magic_grace.png"))
+# Evolution 5: a wider panel with Biography inside it, everything moved (the bot couldn't read it, 2026-12-09)
+GRACE_WIDE = cv2.imread(str(Path(__file__).parent / "fixtures" / "magic_grace_wide.png"))
 
 
 def test_active_guardian_from_own_saves_only():
@@ -22,9 +24,10 @@ def test_active_guardian_from_own_saves_only():
 
 
 def test_magic_quarter_reading():
-    assert gs.panel_offset(GRACE) == (0, 0) and not gs.shown_is_active(GRACE)
+    assert not gs.shown_is_active(GRACE) and not gs.shown_is_active(GRACE_WIDE)
     assert abs(gs.read_damage(GRACE) - 165.4786) < 0.001          # 3.01e165
-    assert v.is_green(GRACE, gs.SET_ACTIVE)
+    assert abs(gs.read_damage(GRACE_WIDE) - 264.6314) < 0.001     # 4.28e264
+    assert v.is_green(GRACE, gs.SET_ACTIVE) and v.is_green(GRACE_WIDE, gs.SET_ACTIVE)
 
 
 def _game(stage, active, empowered=1.0):

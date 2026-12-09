@@ -71,6 +71,9 @@ TEMPLATES = [
     ("new_hero", "new_hero.png", (555, 82, 728, 122)),
     # A gear chest that brought a better item: "New items" with an Equip button and no X of its own.
     ("gear_new_items", "gear_new_items.png", (482, 120, 640, 180)),
+    # The sword before a guardian's damage under "Main attributes": the panel's layout changes with the
+    # guardian's evolution and with whether it is the active one, so the damage is found next to this.
+    ("guardian_damage_icon", "magic_grace.png", (610, 316, 640, 346)),
     # Close buttons, large (full screens) and small (popups).
     ("close_large", "town.png", (1203, 15, 1250, 62)),
     ("close_small", "engineer.png", (995, 137, 1042, 183)),
