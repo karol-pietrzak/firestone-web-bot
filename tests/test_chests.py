@@ -155,9 +155,33 @@ def test_equips_better_gear_then_closes():
 
 
 def test_new_items_seen_with_and_without_a_tooltip():
-    for name in ("gear_new_items", "gear_new_items_tooltip"):
+    for name in ("gear_new_items", "gear_new_items_tooltip", "gear_new_items_hover"):
         img = load(name)
         assert v.match(img, "gear_new_items", OpenChests.NEW_ITEMS)[0] >= 0.85
         assert v.find_green_buttons(img, OpenChests.EQUIP_AREA) == [(639, 592)]
     for name in ("gear_chest_opened", "chest_opened", "chest_window", "bag_chests_one"):
         assert v.match(load(name), "gear_new_items", OpenChests.NEW_ITEMS)[0] < 0.85, name
+
+
+class LateUpgradeGame(UpgradeGame):
+    """2026-12-09: the gear rewards show first; "New items" comes only after them (here: after Escape)."""
+
+    def click(self, point, wait=None):
+        FakeGame.click(self, point, wait)
+        if self.img is OPENED:
+            self.img = GEAR_OPENED
+        elif self.img is NEW_ITEMS and point == (639, 592):        # Equip
+            self.img = load("bag_chests_empty")
+
+    def press(self, key):
+        self.pressed.append(key)
+        if self.img is GEAR_OPENED:
+            self.img = NEW_ITEMS
+
+
+def test_equips_better_gear_that_shows_late():
+    game = LateUpgradeGame()
+    game.img = BAG_ONE
+    OpenChests().run(game)
+    assert (639, 592) in game.clicks and game.shots == []
+    assert game.said == ["[open_chests] opened 1: GearChest; equipped 1 better gear item(s)"]

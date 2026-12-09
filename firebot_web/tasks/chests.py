@@ -94,16 +94,17 @@ class OpenChests(Task):
 
     def _close_rewards(self, game: Game) -> bool:
         """Back to the bag. Most rewards have a close X; a gear chest's (seen 2026-12-07) has none, so then
-        Escape, then a tap on an empty spot. Better gear ("New items") is equipped first, as it has no other
-        way out. If that closes the bag too, it is opened again."""
-        for _ in range(3):                       # one window per hero that got better gear
-            if not self._equip_new_items(game):
-                break
-        if game.back_to("bag_chests"):
-            return True
-        for act in (lambda: game.press("Escape"), lambda: game.click(self.BLANK)):
-            act()
-            game.sleep(1.0)
+        Escape, then a tap on an empty spot. Better gear ("New items") is equipped, as it has no other way
+        out; that window can come only after the rewards (2026-12-09), so it is looked for after every step.
+        If the bag closes too, it is opened again."""
+        steps = [None, lambda: game.press("Escape"), lambda: game.click(self.BLANK)]
+        for step in steps:
+            if step is not None:
+                step()
+                game.sleep(1.0)
+            for _ in range(3):                   # one window per hero that got better gear
+                if not self._equip_new_items(game):
+                    break
             screen = v.recognise(game.shot())
             if screen == "bag_chests" or game.back_to("bag_chests"):
                 return True

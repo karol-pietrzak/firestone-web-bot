@@ -185,6 +185,7 @@ class EventPrizes(Task):
     MAIL_ROWS = [(205, int(135 + 101.5 * i)) for i in range(6)]   # the list on the left, top to bottom
     MAIL_MARK = (342, -35, 354, 5)       # a row's yellow "!" (unclaimed rewards), from its centre's y
     MAIL_BODY = (385, 80, 1245, 690)
+    MAIL_REWARD_OK = (600, 430, 980, 525)   # "Here are your rewards!" after a claim: a green OK, no X
     EVENTS_ICON = (1238, 465)
     BANNERS = [(640, 240), (640, 363), (640, 486)]   # active events, top to bottom
     BANNER_BELL = (978, -42)                         # bell offset from a banner's centre: top right
@@ -235,9 +236,21 @@ class EventPrizes(Task):
             if not claim_greens(game, self.MAIL_BODY, "ClaimSystemMailReply", "mailbox", limit=1):
                 break
             claimed += 1
+            self._close_reward(game)
         if claimed:
             report(game, f"[mailbox] claimed the rewards of {claimed} mail(s)")
         game.home()
+
+    def _close_reward(self, game: Game) -> None:
+        """Press OK on the rewards window a claim opens, so the list (and its marks) shows again."""
+        for _ in range(3):
+            img = game.shot()
+            if v.recognise(img) == "mailbox":
+                return
+            buttons = v.find_green_buttons(img, self.MAIL_REWARD_OK)
+            if not buttons:
+                return
+            game.click(buttons[0], wait=1.0)
 
     def _events(self, game: Game) -> None:
         game.home()
