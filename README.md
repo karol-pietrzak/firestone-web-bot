@@ -9,7 +9,8 @@ behind your other windows (or with the screen off), and has a settings page in y
 </p>
 
 **[Download for Mac or Windows](https://github.com/karol-pietrzak/firestone-web-bot/releases/latest)** ·
-[What it does](#what-it-does) · [Screenshots](#screenshots) · [Something wrong?](#reporting-a-problem)
+[What it does](#what-it-does) · [Screenshots](#screenshots) · [Something wrong?](#reporting-a-problem) ·
+[Privacy](#privacy) · [Code signing policy](#code-signing-policy)
 
 > **Unofficial and at your own risk.** This project is not affiliated with Holyday Studios or Armor Games.
 > Automating a game may be against its terms of service and could get an account restricted. The bot never
@@ -131,6 +132,45 @@ per task, the app version, the OS and the app's crash reports. Your home folder'
 are removed, and your portrait, name and the chat are blacked out on the screenshots. The game's network logs,
 game data and the browser profile are never included. Look it over, then attach it to a GitHub issue
 (**Report on GitHub**).
+
+## Privacy
+
+The app collects no personal data and has no analytics or tracking. Everything it keeps (settings, logs,
+screenshots, the queue, the bot's Chrome profile with your game login) stays in its data folder on your
+computer.
+
+It goes online only for these:
+
+- **The game.** The bot's Chrome window opens Firestone on Armor Games and talks to the game like a browser
+  does when you play. That is between you, Armor Games and the game's servers; their own privacy policies apply.
+- **Update checks.** Every 6 hours the app asks GitHub's public API for the latest release of this project
+  (one anonymous request: no account and nothing about you, apart from what any web request shows, such as
+  your IP address). Turn it off in Settings → General → *Check for new versions*. Downloading an update happens
+  only when you press **Update now**, from GitHub. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)
+  applies to those requests.
+- **Links you click** (Report on GitHub, Release notes) open in your own browser.
+
+A problem report (Help → Make a report) is a zip made on your computer, with your name, portrait, chat and home
+folder removed; it is only sent if you attach it to an issue yourself.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
+[SignPath Foundation](https://signpath.org/) *(applied for: until it is approved, the Windows app is not
+signed)*.
+
+The Windows app is built from this repository's source by GitHub Actions
+([build.yml](.github/workflows/build.yml)) for every release tag; only those builds are signed, and each
+signing is approved by hand.
+
+Team roles:
+
+- **Authors** (committers): [Karol Pietrzak](https://github.com/karol-pietrzak)
+- **Reviewers** (review every change from others, e.g. pull requests): [Karol Pietrzak](https://github.com/karol-pietrzak)
+- **Approvers** (approve each signing): [Karol Pietrzak](https://github.com/karol-pietrzak)
+
+Privacy: see [Privacy](#privacy). In short, this program does not send any information to other networked
+systems unless the user asks for it, apart from the update check described there, which can be turned off.
 
 ## Setup from source (macOS, for now)
 
