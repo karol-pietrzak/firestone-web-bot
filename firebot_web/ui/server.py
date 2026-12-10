@@ -14,6 +14,9 @@
   POST /api/refresh-data reload the game once to get fresh data
   POST /api/report       make a problem report zip (data folder/reports), show it in Finder/Explorer
   POST /api/open-issues  open the project's GitHub issues in the default browser
+  GET  /api/update       this version, the latest release, whether it can install itself
+  POST /api/update/check ask GitHub now     POST /api/update/install  download, swap in and restart
+  POST /api/update/dismiss  hide the "updated" note     POST /api/open-release  release page in the browser
 """
 
 from __future__ import annotations
@@ -26,6 +29,7 @@ from pathlib import Path
 
 from firebot_web.scheduler import Control
 from firebot_web.settings import SECTIONS, Settings
+from firebot_web.updater import Updater, dismiss_updated
 
 PAGE = Path(__file__).with_name("page.html")
 MAX_BODY = 64 * 1024
@@ -37,7 +41,9 @@ def schema() -> list[dict]:
             for s in SECTIONS]
 
 
-def make_handler(settings: Settings, control: Control):
+def make_handler(settings: Settings, control: Control, updater: Updater | None = None):
+    updater = updater or Updater()
+
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args) -> None:  # keep the console for the bot's own log
             pass
@@ -79,6 +85,8 @@ def make_handler(settings: Settings, control: Control):
                 self._json(settings.snapshot())
             elif self.path == "/api/status":
                 self._json(control.view())
+            elif self.path == "/api/update":
+                self._json(updater.view())
             elif self.path == "/api/runs":
                 from firebot_web.analytics import runs
                 self._json(list(reversed(runs.load()[-30:])))
@@ -162,6 +170,17 @@ def make_handler(settings: Settings, control: Control):
                 import webbrowser
                 webbrowser.open(ISSUES)
                 self._json({"opened": True})
+            elif self.path == "/api/update/check":
+                self._json(updater.check())
+            elif self.path == "/api/update/install":
+                self._json(updater.start_install())
+            elif self.path == "/api/update/dismiss":
+                dismiss_updated()
+                self._json(updater.view())
+            elif self.path == "/api/open-release":
+                import webbrowser
+                webbrowser.open(updater.view().get("url") or ISSUES)
+                self._json({"opened": True})
             elif self.path == "/api/queue":
                 try:
                     edit = json.loads(body or b"{}")
@@ -184,7 +203,8 @@ def make_handler(settings: Settings, control: Control):
     return Handler
 
 
-def start(settings: Settings, control: Control, port: int) -> ThreadingHTTPServer:
-    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(settings, control))
+def start(settings: Settings, control: Control, port: int, updater: Updater | None = None) -> ThreadingHTTPServer:
+    """Serve the page. `updater` (with its checks started by the caller) answers /api/update*."""
+    server = ThreadingHTTPServer(("127.0.0.1", port), make_handler(settings, control, updater))
     threading.Thread(target=server.serve_forever, name="settings-page", daemon=True).start()
     return server

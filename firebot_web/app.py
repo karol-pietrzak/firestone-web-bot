@@ -19,6 +19,7 @@ from firebot_web.config import ROOT
 from firebot_web.scheduler import Control
 from firebot_web.settings import Settings
 from firebot_web.ui import server
+from firebot_web.updater import Updater
 
 TITLE = "Firestone Bot"
 
@@ -46,10 +47,12 @@ def main() -> None:
     settings, control = Settings(), Control(log_file=ROOT / "logs" / "bot.log",
                                           pause_file=ROOT / "data" / "paused")
     port = _free_port(int(settings.section("bot")["ui_port"]))
-    server.start(settings, control, port)
-
     runner = BotRunner(settings, control)
     bot = threading.Thread(target=runner.run, name="bot", daemon=True)
+    # Installing an update quits the app: the current task may finish first (up to a minute).
+    updater = Updater(enabled=lambda: bool(settings.section("bot").get("check_updates", True)),
+                      quit_app=lambda: _quit(runner, bot, wait=60), say=control.say).start_checks()
+    server.start(settings, control, port, updater)
     bot.start()
 
     window = webview.create_window(TITLE, f"http://127.0.0.1:{port}/", width=1120, height=860,
@@ -59,13 +62,13 @@ def main() -> None:
     _quit(runner, bot)
 
 
-def _quit(runner: BotRunner, bot: threading.Thread) -> None:
+def _quit(runner: BotRunner, bot: threading.Thread, wait: float = 3) -> None:
     """Stop the bot and end the process at once; Chrome keeps running.
 
     A normal exit runs the C++ libraries' cleanup (OpenCV, OpenSSL) while the bot thread may still be inside
     OpenCV, which aborts the app with a crash report (seen 2026-12-09). os._exit skips that cleanup."""
     runner.stop.set()
-    bot.join(timeout=3)
+    bot.join(timeout=wait)
     logging.shutdown()
     os._exit(0)
 

@@ -20,6 +20,7 @@ from firebot_web.config import ROOT
 from firebot_web.scheduler import Control, Scheduler
 from firebot_web.settings import Settings
 from firebot_web.ui import server
+from firebot_web.updater import Updater
 
 
 def run_once(names: list[str], settings: Settings, control: Control) -> None:
@@ -53,7 +54,8 @@ def main() -> None:
 
     port = int(settings.section("bot")["ui_port"])
     try:
-        server.start(settings, control, port)
+        server.start(settings, control, port, Updater(
+            enabled=lambda: bool(settings.section("bot").get("check_updates", True))).start_checks())
     except OSError:
         sys.exit(f"Port {port} is already in use. Change 'ui_port' in config.yaml.")
     url = f"http://127.0.0.1:{port}/"
