@@ -37,7 +37,7 @@ a = Analysis(
     pathex=[str(ROOT)],
     binaries=binaries,
     datas=datas,
-    hiddenimports=["firebot_web.app", "firebot_web._version"],
+    hiddenimports=["firebot_web.app", "firebot_web._version", "certifi"],
     excludes=["tkinter", "pytest"],
 )
 pyz = PYZ(a.pure)

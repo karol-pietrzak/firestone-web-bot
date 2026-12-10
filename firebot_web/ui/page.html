@@ -221,17 +221,35 @@
   .q-more { display: block; width: 100%; margin-top: 6px; font-size: 13px; color: var(--muted); border-style: dashed; }
   .an.narrow { max-width: 760px; }
   ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
+  .ver { font-size: 12px; color: var(--muted); cursor: pointer; }
+  .pill.upd { cursor: pointer; color: var(--accent); border-color: var(--accent); background: none; font: inherit; font-size: 13px; }
+  .upd-card { grid-column: 1 / -1; border-color: var(--accent); }
+  .upd-card .connrow { flex-wrap: wrap; }
+  .notes { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
+  .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 10px; }
+  .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
 </style>
 </head>
 <body>
 <header>
   <h1 style="flex:none">Firestone Bot</h1>
+  <span id="ver" class="ver" title="App version: see Help for updates"></span>
   <nav class="tabs"><button id="tab-bot" class="on">Bot</button><button id="tab-an">Analytics</button><button id="tab-set">Settings</button><button id="tab-help">Help</button><button id="tab-msg" title="The raw messages between the game and its server, for debugging">Messages</button></nav>
+  <button id="upd-pill" class="pill upd" hidden title="A newer version is out"></button>
   <span id="state" class="pill">connecting…</span>
   <button id="resume-now" hidden title="Act now, even while you play, until you stop playing for 10 minutes">Resume now</button>
   <button id="toggle">Pause</button>
 </header>
 <main>
+  <section class="card upd-card" id="upd-banner" hidden>
+    <div class="connrow"><div style="flex:1;min-width:240px"><div class="ctitle" id="upd-title"></div>
+      <div class="help" id="upd-text" style="margin:2px 0 0"></div></div>
+      <button id="upd-notes-btn">What's new</button>
+      <button class="primary" id="upd-install">Update now</button>
+      <button id="upd-close" title="Hide">✕</button></div>
+    <div class="bar" id="upd-bar" hidden><div></div></div>
+    <ul class="notes" id="upd-notes" hidden></ul>
+  </section>
   <section class="card hero-card" id="conn">
     <div class="connrow"><span id="conn-dot" class="cdot big"></span><div style="flex:1">
       <div id="conn-title" class="ctitle">Starting…</div><div id="conn-help" class="help" style="margin:2px 0 0"></div></div>
@@ -281,6 +299,17 @@
         Choose which in <i>Settings</i>.</li>
       <li><b>Play whenever you like.</b> When you use the game yourself the bot waits, and carries on a few minutes after you stop.</li>
     </ol>
+  </section>
+  <section class="card" id="version-card">
+    <h2>App version</h2>
+    <p id="ver-line" style="margin:0 0 6px"></p>
+    <p class="help" id="ver-help"></p>
+    <div class="connrow"><button id="ver-check">Check now</button><button id="ver-release">Release notes</button>
+      <button class="primary" id="ver-install" hidden>Update now</button></div>
+    <ul class="notes" id="ver-notes" hidden></ul>
+    <p class="help" style="margin:10px 0 0">Checking asks GitHub once every 6 hours (turn it off in Settings → General).
+      Updating downloads the new version, checks it, swaps it in and restarts the app; your settings, logs and
+      queue stay as they are.</p>
   </section>
   <section class="card" id="report-card">
     <h2>Something wrong?</h2>
@@ -1036,6 +1065,102 @@ async function init() {
   });
   poll(); setInterval(poll, 2000);
   loadRuns(); setInterval(loadRuns, 60000);
+  initUpdates();
+}
+
+// ---- New versions ----
+let upd = null, updHidden = '', updTimer = null;
+function noteLines(md) {
+  // GitHub's generated notes: "* <PR title> by @user in <url>" lines; keep the titles.
+  return (md || '').split(/\r?\n/).map(l => l.trim()).filter(l => /^[*-] /.test(l))
+    .map(l => l.replace(/^[*-] /, '').replace(/ by @[\w-]+ in https?:\/\/\S+$/, '').replace(/\*\*/g, ''))
+    .filter(l => !/^Full Changelog/i.test(l)).slice(0, 15);
+}
+function fillNotes(ul, md) {
+  ul.replaceChildren(...noteLines(md).map(t => el('li', {}, t)));
+  if (!ul.children.length) ul.replaceChildren(el('li', {}, 'See the release page for the details.'));
+}
+function renderUpdate(u) {
+  upd = u;
+  const cur = u.current || 'dev';
+  $('#ver').textContent = cur;
+  const busy = u.installing, avail = u.available && u.latest;
+  $('#upd-pill').hidden = !avail || busy;
+  $('#upd-pill').textContent = avail ? `Update to ${u.latest}` : '';
+  // Banner: installing, an update to offer, or "just updated".
+  const b = $('#upd-banner');
+  let show = false;
+  $('#upd-bar').hidden = !busy;
+  $('#upd-install').hidden = true; $('#upd-notes-btn').hidden = false; $('#upd-close').hidden = false;
+  if (busy) {
+    show = true;
+    $('#upd-title').textContent = `Updating to ${u.latest}…`;
+    $('#upd-text').textContent = (u.step || '') + (u.progress != null ? ` ${u.progress}%` : '') +
+      (u.step === 'Restarting' ? ': the app closes and opens again in a moment.' : '');
+    $('#upd-bar').firstElementChild.style.width = (u.progress ?? (u.step === 'Downloading' ? 0 : 100)) + '%';
+    $('#upd-close').hidden = true;
+  } else if (avail && updHidden !== u.latest) {
+    show = true;
+    $('#upd-title').textContent = `Version ${u.latest} is out`;
+    $('#upd-install').hidden = !(u.can_install && u.asset_ready);
+    $('#upd-text').textContent = `You have ${cur}. ` + (u.error ? u.error + ' ' : '') +
+      (!u.can_install ? (u.blocker || '') + ' Get it from the release page.'
+        : !u.asset_ready ? 'The download for this computer is still being built: try again in a few minutes.'
+        : 'Updating takes a minute; the bot carries on after the restart.');
+  } else if (u.updated) {
+    show = true;
+    $('#upd-title').textContent = `Updated to ${u.updated.to}`;
+    $('#upd-text').textContent = `From ${u.updated.from}. Everything else stays as it was.`;
+  }
+  b.hidden = !show;
+  // Help → App version
+  const when = u.checked ? new Date(u.checked * 1000).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit'}) : null;
+  $('#ver-line').innerHTML = '';
+  $('#ver-line').append(el('b', {}, cur), ' — ',
+    u.error ? u.error : !when ? 'not checked yet' : avail ? `${u.latest} is out (checked ${when})` : `the newest (checked ${when})`);
+  $('#ver-help').textContent = avail && !u.can_install ? (u.blocker || '') : '';
+  $('#ver-install').hidden = !(avail && u.can_install && u.asset_ready) || busy;
+  $('#ver-notes').hidden = !avail;
+  if (avail) fillNotes($('#ver-notes'), u.notes);
+  clearTimeout(updTimer);
+  updTimer = setTimeout(loadUpdate, busy ? 1000 : 60000);
+}
+async function loadUpdate() {
+  try { renderUpdate(await (await fetch('/api/update')).json()); }
+  catch (e) { clearTimeout(updTimer); updTimer = setTimeout(loadUpdate, upd && upd.installing ? 2000 : 60000); }
+}
+async function installUpdate() {
+  if (!upd) return;
+  if (!confirmUpdate.armed) {   // two clicks, no browser dialog: the first one asks
+    confirmUpdate.armed = true;
+    for (const b of [$('#upd-install'), $('#ver-install')]) b.textContent = 'Click again to restart and update';
+    setTimeout(() => { confirmUpdate.armed = false; for (const b of [$('#upd-install'), $('#ver-install')]) b.textContent = 'Update now'; }, 6000);
+    return;
+  }
+  confirmUpdate.armed = false;
+  renderUpdate(await (await fetch('/api/update/install', {method: 'POST'})).json());
+}
+const confirmUpdate = {armed: false};
+function initUpdates() {
+  $('#ver').addEventListener('click', () => showTab('help'));
+  $('#upd-pill').addEventListener('click', () => { updHidden = ''; showTab('bot'); if (upd) renderUpdate(upd); });
+  $('#upd-install').addEventListener('click', installUpdate);
+  $('#ver-install').addEventListener('click', installUpdate);
+  $('#upd-notes-btn').addEventListener('click', () => {
+    const ul = $('#upd-notes');
+    if (ul.hidden) fillNotes(ul, upd && upd.notes);
+    ul.hidden = !ul.hidden;
+  });
+  $('#upd-close').addEventListener('click', async () => {
+    if (upd && upd.available) { updHidden = upd.latest; renderUpdate(upd); }
+    else renderUpdate(await (await fetch('/api/update/dismiss', {method: 'POST'})).json());
+  });
+  $('#ver-release').addEventListener('click', () => fetch('/api/open-release', {method: 'POST'}));
+  $('#ver-check').addEventListener('click', async () => {
+    $('#ver-check').disabled = true; $('#ver-line').textContent = 'Checking…';
+    try { renderUpdate(await (await fetch('/api/update/check', {method: 'POST'})).json()); } finally { $('#ver-check').disabled = false; }
+  });
+  loadUpdate();
 }
 init();
 </script>

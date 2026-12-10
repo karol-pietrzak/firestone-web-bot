@@ -83,6 +83,13 @@ Download the latest release from the
   signed yet). Google Chrome or Microsoft Edge is used for the game. The Windows version is new: please
   report anything odd (Help → Make a report).
 
+**Updates:** the app checks GitHub for a new version every 6 hours (one anonymous request; turn it off in
+Settings → General). When one is out it says so at the top, with what's new and an **Update now** button: the
+app downloads the new version, checks it against GitHub's checksum, puts it in place of the old one and
+restarts. Settings, logs and the queue stay. The version you have is shown next to the app's name and under
+Help → App version. (On a Mac it works once the app is in Applications or another folder of yours, not run
+straight from the disk image.)
+
 Then, in the app window:
 
 1. Press **Open game**. Chrome opens on the game; log in on Armor Games and start the game.

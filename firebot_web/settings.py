@@ -53,6 +53,9 @@ SECTIONS: list[Section] = [
               help="Timers under this many seconds can be finished for free; the bot comes back that early."),
         Field("ui_port", "Settings page port", "int", 8787, min=1024, max=65535,
               help="Takes effect after a restart."),
+        Field("check_updates", "Check for new versions", "bool", True,
+              help="Asks GitHub every 6 hours whether a newer version is out (one anonymous request; nothing "
+                   "about you is sent). The app shows it; installing waits for your click."),
     ]),
     Section("tasks.map_missions", "Map missions", [
         _enabled(True),

@@ -27,6 +27,10 @@ def self_test(out: str) -> int:
         import webview  # noqa: F401
         import playwright.sync_api  # noqa: F401
         lines.append("imports ok")
+        import certifi                       # HTTPS to GitHub for updates needs its certificates
+        from pathlib import Path
+        ok = ok and Path(certifi.where()).is_file()
+        lines.append(f"certificates {'ok' if Path(certifi.where()).is_file() else 'missing'}")
     except Exception as e:  # report everything, the CI log is the only place to see it
         lines.append(f"error {type(e).__name__}: {e}")
         ok = False
