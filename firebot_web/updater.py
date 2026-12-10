@@ -92,7 +92,7 @@ def install_blocker(location: Path | None = None) -> str | None:
     location = location or app_location()
     if location is None:
         return "Couldn't find where the app is installed."
-    text = str(location)
+    text = location.as_posix()
     if text.startswith("/Volumes/"):
         return "The app runs from the disk image: drag it to Applications first, then open it from there."
     if "AppTranslocation" in text:
