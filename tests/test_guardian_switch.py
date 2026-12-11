@@ -4,6 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import cv2
+import pytest
 
 from firebot_web.net.socket import run_guardian
 from firebot_web.tasks import guardian_switch as gs
@@ -13,6 +14,11 @@ from firebot_web.vision import vision as v
 GRACE = cv2.imread(str(Path(__file__).parent / "fixtures" / "magic_grace.png"))
 # Evolution 5: a wider panel with Biography inside it, everything moved (the bot couldn't read it, 2026-12-09)
 GRACE_WIDE = cv2.imread(str(Path(__file__).parent / "fixtures" / "magic_grace_wide.png"))
+
+
+@pytest.fixture(autouse=True)
+def _no_real_locked_file(monkeypatch, tmp_path):
+    monkeypatch.setattr(gs, "LOCKED_FILE", tmp_path / "guardians.json")
 
 
 def test_active_guardian_from_own_saves_only():
@@ -51,6 +57,8 @@ class FakeGame:
         self.damage, self.clicks, self.said, self.shots = damage, [], [], []
         self.shown, self.active = None, active
         self.say = self.said.append
+        import tempfile
+        self.tmp = tempfile.mkdtemp()
 
     def go(self, target):
         assert target == "magic_quarter"
@@ -78,6 +86,8 @@ class FakeGame:
 
 
 def _patch(monkeypatch, game, gold=True):
+    monkeypatch.setattr(gs, "LOCKED_FILE", Path(game.tmp) / "guardians.json")
+    monkeypatch.setattr(gs, "locked_guardians", lambda img: set())
     monkeypatch.setattr(gs, "shown_is_active", lambda img: game.shown == game.active)
     monkeypatch.setattr(gs, "read_damage", lambda img: game.damage.get(game.shown))
     modes = []
@@ -117,3 +127,32 @@ def test_gives_up_for_the_run_when_ankaa_cannot_be_chosen(monkeypatch):
     assert game.shots == ["guardian"] and not task.needed(game)
     game.socket.last_empowerment = 2.0                 # a new run: tries again
     assert task.needed(game)
+
+
+AZHAR_LOCKED = cv2.imread(str(Path(__file__).parent / "fixtures" / "magic_azhar_locked.png"))
+
+
+def test_locked_portraits_are_grey():
+    assert gs.locked_guardians(AZHAR_LOCKED) == {gs.AZHAR}           # 2026-12-11: three guardians, no Azhar
+    assert gs.locked_guardians(GRACE) == {ANKAA, gs.AZHAR}           # 2026-12-09, before Ankaa
+    assert gs.locked_guardians(GRACE_WIDE) == {gs.AZHAR}
+
+
+def test_without_ankaa_no_trip_and_the_strongest_skips_locked(monkeypatch, tmp_path):
+    monkeypatch.setattr(gs, "LOCKED_FILE", tmp_path / "guardians.json")
+    task = GuardianSwitch({"switch_stage": 1300, "late_guardian": "strongest"})
+    assert task.needed(_game(50, 0))                                 # nothing known yet: go and look
+    game = FakeGame(50, 0, {gs.VERMILION: 160.0, gs.GRACE: 165.5})
+    _patch(monkeypatch, game)
+    monkeypatch.setattr(gs, "locked_guardians", lambda img: {ANKAA, gs.AZHAR})
+    task.run(game)
+    assert game.active == 0 and not game.said and game.clicks == []   # Ankaa locked: Grace stays, no clicks
+    assert not task.needed(_game(50, 0))                             # remembered: no more trips
+    fixed = GuardianSwitch({"switch_stage": 1300, "late_guardian": gs.AZHAR})
+    assert not fixed.needed(_game(1400, 0))                          # Azhar locked: not wanted either
+
+    game = FakeGame(1350, ANKAA, {gs.VERMILION: 160.0, gs.GRACE: 150.0, gs.AZHAR: 999.0})
+    _patch(monkeypatch, game)
+    monkeypatch.setattr(gs, "locked_guardians", lambda img: {gs.AZHAR})
+    task.run(game)
+    assert game.active == gs.VERMILION and gs.PORTRAITS[gs.AZHAR] not in game.clicks

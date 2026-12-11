@@ -86,7 +86,9 @@ SECTIONS: list[Section] = [
               options=[("strongest", "The one with the most damage"), (1, "Vermilion"), (0, "Grace"), (3, "Azhar")]),
     ], help="Ankaa's area attack clears whole waves early in a run. Below the stage above the bot makes Ankaa the "
             "active guardian, from it on the guardian with the most damage (Magic quarter, Main attributes); "
-            "after each switch the new guardian is upgraded to max. Checked from the game's data, so it only "
+            "after each switch the new guardian is upgraded to max. Guardians you haven't unlocked (grey portrait) are "
+            "never picked; without Ankaa the active guardian is left as it is early in a run. Checked from the "
+            "game's data, so it only "
             "opens the Magic quarter when a switch is due."),
     Section("tasks.tavern_beer", "Tavern: beer for game tokens", [_enabled(True)],
             help="Every 4 hours: Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. "
