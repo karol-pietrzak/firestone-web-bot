@@ -129,6 +129,28 @@ class GameSession:
         self._canvas = best
         return best
 
+    _shrunk_reload_at = 0.0
+
+    def _reload_if_shrunk(self) -> bool:
+        """The page laid out far smaller than its window (2026-12-11: a 1340x949 window, a 640x360 page, which
+        stayed so with the window restored and the bot restarted; a reload fixed it). Reload once, at most every
+        10 minutes, and wait for the game. Returns whether it reloaded."""
+        import time
+        inner_w, inner_h, outer_w, outer_h = self.page.evaluate("[innerWidth, innerHeight, outerWidth, outerHeight]")
+        if inner_w * inner_h > 0.6 * outer_w * outer_h or time.time() - self._shrunk_reload_at < 600:
+            return False
+        self._shrunk_reload_at = time.time()
+        print(f"[session] the page is {inner_w}x{inner_h} in a {outer_w}x{outer_h} window: reloading it")
+        self.page.reload(wait_until="domcontentloaded")
+        self._canvas = None
+        for _ in range(30):
+            self.page.wait_for_timeout(2000)
+            self.press_play()
+            if self.find_canvas() is not None:
+                self.page.wait_for_timeout(3000)
+                return True
+        return True
+
     def _fits(self, c: CanvasBox) -> bool:
         width, height = self.page.evaluate("[innerWidth, innerHeight]")
         return c.x >= 0 and c.y >= 0 and c.x + c.width <= width + 1 and c.y + c.height <= height + 1
@@ -160,6 +182,10 @@ class GameSession:
             c = self.find_canvas()
             if c is None:
                 raise RuntimeError("Game canvas not found on the page.")
+            if not self._fits(c) and self._reload_if_shrunk():
+                c = self.find_canvas()
+                if c is None:
+                    raise RuntimeError("Game canvas not found on the page.")
             if not self._fits(c):
                 raise RuntimeError("The game does not fit in the browser window; make the window larger.")
         if not self._is_game_size(c):
