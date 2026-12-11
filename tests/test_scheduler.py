@@ -420,3 +420,41 @@ def test_queue_drop_after_another(setup):
     s.control.request_edit("b", "after", "a")
     s.apply_edits()
     assert s.next_run["a"] < s.next_run["b"] <= s.next_run["a"] + timedelta(seconds=1)
+
+
+def test_player_actions_replan_their_tasks(setup, monkeypatch):
+    """What the player does themselves makes that task due (it runs once they stop) or, for map missions,
+    re-plans it from the server's data."""
+    from collections import deque
+    from types import SimpleNamespace
+
+    monkeypatch.setitem(sched.PLAYER_COMMAND_TASKS, "StartThing", "a")
+    monkeypatch.setitem(sched.PLAYER_COMMAND_TASKS, "StartOther", "b")
+    game = FakeGame()
+    game.socket = SimpleNamespace(player_commands=deque(["StartThing", "UpgradeHero", "StartOther"]))
+    b = FakeTask("b")
+    planned = datetime.now() + timedelta(minutes=42)
+    seen = []
+    b.plan_from_data = lambda g, commands: seen.append(commands) or planned
+    s = setup(game, [FakeTask("a"), b])
+    s.level = 232
+    far = datetime.now() + timedelta(hours=2)
+    s.next_run = {"a": far, "b": far}
+    s.follow_player()
+    assert s.next_run["a"] <= datetime.now() and s.next_run["b"] == planned and seen == [{"StartOther"}]
+    assert not game.socket.player_commands
+    assert any("after what you did in the game" in line for line in s.control.log)
+
+
+def test_map_plan_from_data():
+    import time
+    from types import SimpleNamespace
+    from firebot_web.tasks.map_missions import MapMissions
+
+    game = SimpleNamespace(socket=SimpleNamespace(map=SimpleNamespace(ends={1: time.time() + 3600})))
+    t = MapMissions({"free_speedup_seconds": 170})
+    nxt = t.plan_from_data(game, {"StartMapMission"})
+    assert abs((nxt - datetime.now()).total_seconds() - (3600 - 170)) < 5
+    assert t.plan_from_data(game, {"StartMapMission", "CompleteMapMission"}) is None   # a squad may be free
+    game.socket.map.ends = None
+    assert t.plan_from_data(game, {"StartMapMission"}) is None

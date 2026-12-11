@@ -440,6 +440,17 @@ class MapMissions(Task):
             save_pins(pins)
         return mission
 
+    def plan_from_data(self, game: Game, commands: set[str] | None = None) -> datetime | None:
+        """When to come back after the player's own map actions, from the server's end times alone (no
+        screen). Only missions started: the first end's free window. A mission claimed, finished or cancelled
+        may have freed a squad: None (look once the player stops). None too when the end times aren't known."""
+        if commands and commands - {"StartMapMission"}:
+            return None
+        ends = getattr(getattr(game.socket, "map", None), "ends", None)
+        if not ends:
+            return None
+        return after_timer(timedelta(seconds=max(30.0, min(ends.values()) - time.time())), self.settings)
+
     def _next_run(self, game: Game) -> datetime:
         state = getattr(game.socket, "map", None)
         ends = getattr(state, "ends", None)

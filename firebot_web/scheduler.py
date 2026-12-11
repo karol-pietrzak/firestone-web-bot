@@ -25,6 +25,20 @@ PRUNE_EVERY = 3600.0                          # seconds between clean-ups of old
 LEVEL_REFRESH = timedelta(hours=1)
 FILLER_QUIET = timedelta(seconds=30)
 PLAYER_IDLE = 600   # seconds without player actions before the bot acts again
+# What the player did themselves (their own commands to the server) and the task whose timers that changes.
+# The server's messages give no duration for these, so the task is made due: it runs once the player has
+# stopped playing, reads the new timers and plans from them. Map missions need no visit: their end times come
+# from the server's messages, so only their plan is redone.
+PLAYER_COMMAND_TASKS = {
+    "StartFirestoneResearch": "firestone_research", "CompleteFirestoneResearch": "firestone_research",
+    "DoFirestoneResearchSpeedUp": "firestone_research",
+    "StartAlchemyExperiment": "alchemist", "CompleteAlchemyExperiment": "alchemist", "DoExperimentSpeedUp": "alchemist",
+    "StartRitual": "oracle_rituals", "ClaimRitual": "oracle_rituals",
+    "StartExpedition": "expeditions", "ClaimExpedition": "expeditions",
+    "ClaimFreePickaxes": "free_pickaxes",
+    "StartMapMission": "map_missions", "CompleteMapMission": "map_missions", "DoMapMissionSpeedUp": "map_missions",
+    "CancelMapMission": "map_missions",
+}
 STALL = 30 * 60     # seconds on one stage before the run counts as stuck
 STALL_RELOAD_GAP = 2 * 3600   # at most one reload for a stuck run in this time
 
@@ -261,6 +275,30 @@ class Scheduler:
                  and self.next_run.get(t.name, datetime.min) <= now and self._needed(t)]
         return min(ready, key=lambda t: self.next_run.get(t.name, datetime.min), default=None)
 
+    def follow_player(self) -> None:
+        """Re-plan the tasks whose timers the player changed by playing (see PLAYER_COMMAND_TASKS)."""
+        commands = getattr(getattr(self.game, "socket", None), "player_commands", None)
+        if not commands:
+            return
+        done = [c for c in list(commands) if c in PLAYER_COMMAND_TASKS]
+        commands.clear()
+        if not done:
+            return
+        names = {PLAYER_COMMAND_TASKS[c] for c in done}
+        now = datetime.now()
+        for task in self.tasks:
+            if task.name not in names or not self.is_allowed(task):
+                continue
+            plan = getattr(task, "plan_from_data", None)
+            planned = plan(self.game, {c for c in done if PLAYER_COMMAND_TASKS[c] == task.name}) if plan else None
+            if planned is None:
+                planned = now             # due: runs when the player has stopped, and reads the new timers
+            if planned != self.next_run.get(task.name):
+                self.next_run[task.name] = planned
+                self.control.say(f"{task.name} next at {planned:%H:%M:%S} (after what you did in the game)")
+        self._save()
+        self.publish()
+
     def player_idle_for(self) -> float | None:
         """Seconds since the player last did something in the game themselves, or None if never seen."""
         import time
@@ -445,6 +483,7 @@ class Scheduler:
             for filler in forced_fillers:
                 self.run_filler_now(filler)
             return
+        self.follow_player()
         idle = self.player_idle_for()
         if idle is None or idle >= PLAYER_IDLE:
             self.control.ignore_player = False      # the player stopped: "Resume now" has done its job
