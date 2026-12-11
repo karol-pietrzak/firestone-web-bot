@@ -366,6 +366,7 @@ class GameSocket:
         self._seen: deque[tuple] = deque(maxlen=200)   # DevTools can report one frame more than once
         self.bot_busy = False            # set by the scheduler while a task or filler is acting
         self.last_player_action = 0.0    # time of the last action command sent while the bot was idle
+        self.player_commands: deque[str] = deque(maxlen=200)   # names of those commands, for the scheduler
         self.character_level: int | None = None   # from the game's own data, see visual_level
         self.stage: int | None = None             # current run's stage, see run_stage
         self.stage_since = time.time()            # when the stage last changed (or the bot started)
@@ -416,6 +417,7 @@ class GameSocket:
         if not incoming and not self.bot_busy and msg.name not in AUTOMATIC_COMMANDS:
             # An action the bot didn't make: someone is playing.
             self.last_player_action = now
+            self.player_commands.append(msg.name)
         self.recent.append(msg)
         self.map.on_message(msg)
         self.warfront.on_message(msg)
