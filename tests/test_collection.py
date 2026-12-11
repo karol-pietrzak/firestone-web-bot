@@ -59,7 +59,7 @@ def test_catalog_learns_icons_and_ranks_heroes(tmp_path):
     gold = cat.add_icon(beast[y1:y2, x1:x2], "Raining gold", "Increases gold earned")
     cat.put_item("beasts", 3, 2, 10, "Golden monkey", "Uncommon",
                  [{"icon": gold, "value": "2,022%"}, {"icon": icon, "value": "2,494%"}])
-    cat.save_picture("beast-3", beast[:10, :10])
+    cat.save_picture("beast-3-art", beast[:10, :10])
     for h in ({"name": "Boris", "class": "warrior", "attack_style": "melee", "specialization": "tank", "resource": "rage"},
               {"name": "Talia", "class": "warrior", "attack_style": "melee", "specialization": "damage", "resource": "rage"}):
         cat.put_hero(h)
@@ -81,29 +81,28 @@ def test_task_runs_only_for_something_new(monkeypatch, tmp_path):
     game = SimpleNamespace(socket=SimpleNamespace(collection=owned))
     assert task.needed(game)
     task.catalog.put_item("beasts", 3, 2, 10, "Golden monkey", "Uncommon", [])
-    task.catalog.save_picture("beast-3", img("beasts")[:10, :10])
+    task.catalog.save_picture("beast-3-art", img("beasts")[:10, :10])
     for name in ("Boris", "Talia"):
         task.catalog.put_hero({"name": name, "class": "warrior", "attack_style": "melee", "specialization": "x",
                                "resource": "rage"})
         assert task.needed(game)                                      # a hero without a picture: look again
-        task.catalog.save_picture(f"hero-{name}", img("beasts")[:10, :10])
+        task.catalog.save_picture(f"hero-{name}-art", img("beasts")[:10, :10])
     assert not task.needed(game)
     owned.beasts[3] = (2, 11)                                         # levelled up: read again
     assert task.needed(game)
 
 
-def test_pictures_from_the_screens(tmp_path):
+def test_pictures_are_the_clean_card_art(tmp_path):
     beast = img("beasts")
-    pic = c.circle_picture(beast, c.grid_point("beasts", 0))
-    assert pic.shape == (104, 104, 4) and pic[0, 0, 3] == 0 and pic[52, 52, 3] == 255   # round, corners clear
-    assert c.profile_tile(0) == (450, 484, 512, 546) and c.profile_tile(13) == (674, 558, 736, 620)
-    assert c.profile_tile(20) is None
+    pic = c.art(beast, c.ART["beasts"])
+    assert pic.shape == (250, 250, 3)
+    assert c.art(img("hero_detail"), c.HERO_ART).shape == (320, 220, 3)
     cat = c.Catalog(tmp_path)
     cat.put_item("beasts", 3, 2, 10, "Golden monkey", "Uncommon", [])
     assert cat.stale("beasts", {3: (2, 10)}) == [3]                 # read, but no picture yet
-    cat.save_picture("beast-3", pic)
+    cat.save_picture("beast-3-art", pic)
     assert cat.stale("beasts", {3: (2, 10)}) == []
-    assert c.report(cat)["items"][0]["picture"] == "/catalog/pictures/beast-3.png"
+    assert c.report(cat)["items"][0]["picture"] == "/catalog/pictures/beast-3-art.png"
 
 
 def test_server_serves_catalog_pictures_only(tmp_path, monkeypatch):

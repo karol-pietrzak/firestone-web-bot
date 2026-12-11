@@ -47,8 +47,8 @@ class Collection(Task):
                     todo[kind] = stale
         heroes = getattr(owned, "heroes", None)
         known = self.catalog.data["heroes"]
-        unpictured = [n for n in known if not self.catalog.picture_path(f"hero-{n}").exists()]
-        if heroes and (len(heroes) > len(known) or (unpictured and len(heroes) <= 20)) \
+        unpictured = [n for n in known if not self.catalog.picture_path(f"hero-{n}-art").exists()]
+        if heroes and (len(heroes) > len(known) or unpictured) \
                 and now - self._failed.get("heroes", 0) > RETRY_FAILED:
             todo["heroes"] = sorted(heroes)
         return todo
@@ -82,7 +82,7 @@ class Collection(Task):
             img = game.shot()
             if game.screen() != kind:
                 break
-            cat.save_picture(f"{kind[:-1]}-{code}", c.circle_picture(img, point))
+            cat.save_picture(f"{kind[:-1]}-{code}-art", c.art(img, c.ART[kind]))
             name = c.read_words(img, card.name)
             rarity = c.read_words(img, card.rarity)
             bonuses = [self._bonus(game, kind, img, icon, value) for icon, value in card.slots]
@@ -118,12 +118,11 @@ class Collection(Task):
 
     def _read_heroes(self, game: Game, count: int) -> None:
         game.go("profile")
-        portraits = game.shot()                      # "My heroes": the order the arrow goes through
         game.click(c.PROFILE_FIRST_HERO, wait=1.5)
         seen: set[str] = set()
         from firebot_web.analytics.model import HERO_NAMES
         known = set(HERO_NAMES.values()) | set(self.catalog.data["heroes"])
-        for index in range(count + 2):
+        for _ in range(count + 2):
             img = game.shot()
             if game.screen() != "hero":
                 break
@@ -133,10 +132,7 @@ class Collection(Task):
             elif hero["name"] in seen:
                 break                                # round the list once
             else:
-                tile = c.profile_tile(index)
-                if tile:
-                    x1, y1, x2, y2 = tile
-                    self.catalog.save_picture(f"hero-{hero['name']}", portraits[y1:y2, x1:x2])
+                self.catalog.save_picture(f"hero-{hero['name']}-art", c.art(img, c.HERO_ART))
                 seen.add(hero["name"])
                 self.catalog.put_hero(hero)
             game.click(c.HERO_NEXT, wait=1.2)

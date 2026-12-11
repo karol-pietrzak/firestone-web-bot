@@ -158,24 +158,15 @@ def grid_point(kind: str, index: int) -> tuple[int, int] | None:
     return xs[col], top + row * step
 
 
-def circle_picture(img: np.ndarray, centre: tuple[int, int], radius: int = 52) -> np.ndarray:
-    """An item's round portrait from the list, with transparent corners (BGRA)."""
-    x, y = centre
-    crop = img[y - radius:y + radius, x - radius:x + radius]
-    out = cv2.cvtColor(crop, cv2.COLOR_BGR2BGRA)
-    mask = np.zeros(crop.shape[:2], np.uint8)
-    cv2.circle(mask, (radius, radius), radius - 2, 255, -1, lineType=cv2.LINE_AA)
-    out[..., 3] = mask
-    return out
+# The large art on each card: no rarity background, level or enchant number on it (those change; the page draws
+# them from the game's data instead). Square for beasts and artifacts; a hero stands between the two arrows.
+ART = {"beasts": (765, 150, 1015, 400), "artifacts": (775, 95, 1005, 325)}
+HERO_ART = (205, 150, 425, 470)
 
 
-# "My heroes" on the character window: 10 portraits a row (2026-12-11; centres 74.7 px apart)
-def profile_tile(index: int) -> tuple[int, int, int, int] | None:
-    row, col = divmod(index, 10)
-    if row > 1:
-        return None                      # a third row may be cut off by the window: no picture for it
-    x, y = round(481 + 74.7 * col), 515 + 74 * row
-    return x - 31, y - 31, x + 31, y + 31
+def art(img: np.ndarray, rect: Rect) -> np.ndarray:
+    x1, y1, x2, y2 = rect
+    return img[y1:y2, x1:x2].copy()
 
 
 HERO_NAME = (225, 80, 455, 112)
@@ -304,7 +295,7 @@ class Catalog:
         known = self.data[kind]
         return sorted(c for c, (r, lvl) in owned.items()
                       if str(c) not in known or (known[str(c)].get("r"), known[str(c)].get("l")) != (r, lvl)
-                      or not self.picture_path(f"{kind[:-1]}-{c}").exists())
+                      or not self.picture_path(f"{kind[:-1]}-{c}-art").exists())
 
     def put_item(self, kind: str, code: int, r: int, lvl: int, name: str, rarity: str, bonuses: list) -> None:
         self.data[kind][str(code)] = {"name": name, "rarity": rarity, "r": r, "l": lvl, "bonuses": bonuses,
@@ -363,11 +354,11 @@ def report(catalog: Catalog, owned_beasts=None, owned_artifacts=None, party: set
                                            "value": b.get("value")})
             items.append({"kind": kind[:-1], "code": int(code), "name": entry.get("name"), "rarity": entry.get("rarity"),
                           "level": entry.get("l"), "bonuses": bonuses,
-                          "picture": catalog.picture_url(f"{kind[:-1]}-{code}")})
+                          "picture": catalog.picture_url(f"{kind[:-1]}-{code}-art")})
     ranking = sorted(({"hero": h["name"], "class": h.get("class"), "attack_style": h.get("attack_style"),
                        "specialization": h.get("specialization"), "resource": h.get("resource"),
                        "in_party": bool(party and h["name"] in party), "boosts": per_hero[h["name"]],
-                       "picture": catalog.picture_url(f"hero-{h['name']}")}
+                       "picture": catalog.picture_url(f"hero-{h['name']}-art")}
                       for h in heroes),
                      key=lambda r: (-len(r["boosts"]), -sum(value_number(b["value"]) or 0 for b in r["boosts"]),
                                     r["hero"]))
