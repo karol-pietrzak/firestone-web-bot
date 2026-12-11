@@ -151,7 +151,7 @@
      common beast's frame, a mythic artifact's frame. Titan and above weren't on screen yet: placeholders. */
   .r0 { background: #8a8a8a; } .r1 { background: #a18459; } .r2 { background: #439f3a; } .r3 { background: #013fc7; }
   .r4 { background: #8016f3; } .r5 { background: #f57316; } .r6 { background: #81d7e0; color: #10303a; }
-  .r7 { background: #b8952a; }
+  .r7 { background: #b8952a; } .r8 { background: #d9c9f0; color: #2a2140; } .r9 { background: #f3e6a8; color: #3a3010; }
   .scroll { overflow-x: auto; }
   :root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --bar: #257de0; }
   @media (prefers-color-scheme: dark) { :root { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --bar: #338ced; } }
@@ -175,6 +175,10 @@
   .tile .meter > i { background: #fff; }
   .tile.best { outline: 2px solid var(--text); outline-offset: 1px; }
   .tile.empty { background: var(--line); color: var(--muted); }
+  .tile .seals { position: absolute; top: 4px; right: 4px; display: flex; gap: 2px; }
+  .tile .seal { font-size: 9.5px; font-weight: 700; line-height: 14px; min-width: 14px; text-align: center; border-radius: 7px;
+                padding: 0 2px; color: #fff; border: 1px solid rgba(255,255,255,.8); box-shadow: 0 0 2px rgba(0,0,0,.5); }
+  .tile .seal.ready { background: #2f9e44; }
   .tile .gearpic { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; margin-bottom: 2px; }
   .gain { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 1px; font-variant-numeric: tabular-nums; min-height: 13px; }
   .bench { display: grid; gap: 6px; }
@@ -370,7 +374,8 @@
     <h3 class="sub">Bench</h3>
     <div class="bench" id="team-bench"></div>
     <p class="help" style="margin-top:10px">Tiles: gear in slot order, colour = rarity, bar = enchant level out of its maximum.
-      Under a tile: what its next enchant adds to party damage, and its void-crystal cost. The outlined tile is the best next enchant.</p>
+      Under a tile: what its next enchant adds to party damage, and its void-crystal cost. The outlined tile is the best next enchant.
+      A green +L / +M: a legendary / mythic seal can be applied to that item now.</p>
   </section>
   <section class="card"><h2>Levels this run</h2>
     <p class="help" id="lv-note"></p>
@@ -846,7 +851,7 @@ async function loadAnalytics() {
   showCollection(r.collection || {items: [], heroes: [], known_heroes: 0});
 }
 
-const RARITY_CLASS = {Common: 1, Uncommon: 2, Rare: 3, Epic: 4, Legendary: 5, Mythic: 6, Titan: 7};
+const RARITY_CLASS = {Common: 1, Uncommon: 2, Rare: 3, Epic: 4, Legendary: 5, Mythic: 6, Titan: 7, Angel: 8, Celestial: 9};
 const SLOT_SHORT = {Weapon: 'Weapon', Chest: 'Chest', Boots: 'Boots', Wrist: 'Wrist', Shoulder: 'Shoulder', Belt: 'Belt', Ring: 'Ring', Relic: 'Relic'};
 const heroColour = i => `var(--s${i + 1})`;
 const ago = t => { const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 90 ? s + ' s ago' : Math.round(s / 60) + ' min ago'; };
@@ -857,6 +862,8 @@ function gearTiles(h, best) {
     const isBest = best && best.hero === h.name && best.slot === g.slot;
     const tile = el('div', {class: 'tile ' + (n ? 'r' + n : 'empty') + (isBest ? ' best' : '') + (g.picture ? ' pic' : '')},
       g.picture ? el('img', {src: g.picture, alt: '', class: 'gearpic'}) : '',
+      g.seal_ready ? el('div', {class: 'seals'}, el('span', {class: 'seal ready',
+        title: `A ${g.seal_ready.toLowerCase()} seal can be applied now (enchant level reached)`}, '+' + g.seal_ready[0])) : '',
       el('div', {}, SLOT_SHORT[g.slot] || g.slot),
       el('b', {}, g.cap ? `${g.level}/${g.cap}` : '–'),
       el('div', {class: 'meter'}, el('i', {style: `width:${g.cap ? Math.round(100 * g.level / g.cap) : 0}%`})));

@@ -153,3 +153,30 @@ def test_gear_pictures_lose_their_enchant_number():
         assert pic.shape == (58, 58, 3)
         corner = cv2.cvtColor(pic[24:, 24:], cv2.COLOR_BGR2HSV)
         assert ((corner[..., 2] > 200) & (corner[..., 1] < 70)).mean() < 0.02     # no white digits left
+
+
+def test_heroes_matched_to_codes_by_gear_colours(tmp_path):
+    hero = img("hero_detail")                     # Talia's window, 2026-12-09
+    sig = c.gear_signature(hero)
+    assert sig == {0: 4, 1: 5, 2: 4, 3: 4, 4: 4, 5: 5, 6: 4, 7: 4}
+    heroes = [{"code": 2, "gearsRaw": [{"s": s, "r": r} for s, r in sig.items()]},
+              {"code": 12, "gearsRaw": [{"s": s, "r": 3} for s in range(8)]}]
+    assert c.match_hero_code(sig, heroes, set()) == 2
+    assert c.match_hero_code(sig, heroes, {2}) is None                    # taken
+    assert c.match_hero_code(sig, heroes + [dict(heroes[0], code=40)], set()) is None   # two fit: unsure
+    cat = c.Catalog(tmp_path)
+    base = {"class": "warrior", "attack_style": "melee", "specialization": "tank", "resource": "rage"}
+    cat.put_hero({"name": "Danysa", "code": 13, **base})
+    cat.put_hero({"name": "Danysa", **base})                              # a later read without a match
+    assert cat.data["heroes"]["Danysa"]["code"] == 13
+
+
+def test_report_names_learned_heroes(tmp_path, monkeypatch):
+    from firebot_web.analytics import model
+    monkeypatch.setattr(c, "CATALOG_DIR", tmp_path)
+    cat = c.Catalog(tmp_path)
+    cat.put_hero({"name": "Danysa", "code": 13, "class": "warrior", "attack_style": "melee",
+                  "specialization": "tank", "resource": "rage"})
+    cat.save()
+    assert model.hero_name(13) == "Danysa" and model.hero_name(0) == "Boris" and model.hero_name(99) == "Hero 99"
+    assert model.hero_info("Danysa")[:2] == ("Warrior", "Tank")
