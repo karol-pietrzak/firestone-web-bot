@@ -196,6 +196,16 @@
   .facts { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 8px; font-size: 13px; }
   .facts .k { color: var(--muted); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .item { display: flex; gap: 14px; align-items: flex-start; margin: 12px 0; }
+  .portrait { width: 64px; height: 64px; border-radius: 50%; flex: none; padding: 3px; background: var(--line); }
+  .portrait img, .portrait .nopic { width: 64px; height: 64px; border-radius: 50%; display: block; }
+  .ring1 { background: #a18459; } .ring2 { background: #439f3a; } .ring3 { background: #013fc7; }
+  .ring4 { background: #8016f3; } .ring5 { background: #f57316; } .ring6 { background: #81d7e0; } .ring7 { background: #b8952a; }
+  .who { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  .face, .who .nopic { width: 34px; height: 34px; border-radius: 7px; flex: none; }
+  .nopic { background: rgba(127,127,127,.2); display: inline-block; }
+  .chip.bonus { display: inline-flex; align-items: center; gap: 5px; }
+  .chip.bonus img { width: 20px; height: 20px; border-radius: 4px; }
   .chip { font-size: 12.5px; padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(127,127,127,.35); }
   .savebar { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 12px; }
   .savebar .msg { color: var(--muted); font-size: 13px; flex: 1; }
@@ -977,19 +987,24 @@ function showCollection(c) {
       'artifacts and heroes"), each once and again when it levels up.'
     : 'Heroes boosted by the most of your beast and artifact bonuses first: developing them gets the most from what ' +
       'you already own. Party heroes are marked. ' + (c.error ? 'Problem: ' + c.error : '');
+  const pic = (src, cls) => src ? el('img', {src, class: cls, alt: ''}) : el('span', {class: cls + ' nopic'});
   $('#col-heroes').replaceChildren(row(['Hero', 'Class · style · role · resource', 'Boosts', 'From'], true),
-    ...heroes.map(h => row([h.in_party ? el('b', {}, h.hero + ' ★') : h.hero,
+    ...heroes.map(h => row([el('span', {class: 'who'}, pic(h.picture, 'face'),
+        h.in_party ? el('b', {}, h.hero + ' ★') : h.hero),
       [h.class, h.attack_style, h.specialization, h.resource].map(cap).join(' · '),
       String(h.boosts.length),
       el('span', {class: 'help'}, h.boosts.map(b => `${b.item}: ${b.title} ${b.value || ''}`).join('; ') || '–')])));
   $('#col-items').replaceChildren(...(items.length ? items.map(it => {
     const n = RARITY_BY_NAME[(it.rarity || '').toLowerCase()] || 0;
-    return el('div', {style: 'margin:10px 0'},
-      el('div', {}, el('span', {class: 'chip ' + (n ? 'r' + n : ''), style: n ? 'color:#fff;border:0' : ''}, it.rarity || '?'),
-        ' ', el('b', {}, it.name || '?'), el('span', {class: 'help'}, ` ${it.kind} · level ${it.level ?? '?'}`)),
-      el('div', {class: 'chips', style: 'margin-top:6px'}, ...it.bonuses.map(b => el('span',
-        {class: 'chip', title: b.text || ''}, b.heroes.length ? el('b', {}, b.title) : b.title, ' ',
-        b.value || '?', b.heroes.length ? el('span', {class: 'help'}, ' → ' + b.heroes.join(', ')) : ''))));
+    return el('div', {class: 'item'},
+      el('div', {class: 'portrait ' + (n ? 'ring' + n : '')}, pic(it.picture, 'round')),
+      el('div', {style: 'flex:1;min-width:0'},
+        el('div', {}, el('span', {class: 'chip ' + (n ? 'r' + n : ''), style: n ? 'color:#fff;border:0' : ''}, it.rarity || '?'),
+          ' ', el('b', {}, it.name || '?'), el('span', {class: 'help'}, ` ${it.kind} · level ${it.level ?? '?'}`)),
+        el('div', {class: 'chips', style: 'margin-top:6px'}, ...it.bonuses.map(b => el('span',
+          {class: 'chip bonus', title: b.text || ''}, b.icon ? el('img', {src: b.icon, alt: ''}) : '',
+          b.heroes.length ? el('b', {}, b.title) : b.title, ' ', b.value || '?',
+          b.heroes.length ? el('span', {class: 'help'}, ' → ' + b.heroes.join(', ')) : '')))));
   }) : [el('div', {class: 'help'}, 'None read yet.')]));
 }
 
