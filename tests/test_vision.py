@@ -434,3 +434,19 @@ def test_pins_under_bars_are_not_clear():
     from firebot_web.tasks.map_missions import is_clear
 
     assert is_clear((770, 480)) and not is_clear((770, 680)) and not is_clear((600, 40)) and not is_clear((180, 400))
+
+
+def test_weak_matches_are_kept_for_a_warning_and_lost_screens_say_what_they_were_close_to():
+    v.take_weak()
+    shifted = img("main_shifted")
+    assert v.recognise(shifted) == "main" and "main" not in v.take_weak()     # the alternate matches fully
+    old = v.ALTERNATES.pop("main")
+    try:
+        assert v.recognise(shifted) is None                                   # 0.846 alone: not recognised
+        assert v.nearest(shifted)[0] == "main" and 0.84 < v.nearest(shifted)[1] < 0.85
+        v.WEAK_SCORE, weak_before = 0.99, v.WEAK_SCORE
+        assert v.recognise(img("main_desert")) == "main"                      # 0.981: recognised, but weak
+        assert "main" in v.take_weak() and v.take_weak() == {}
+    finally:
+        v.ALTERNATES["main"] = old
+        v.WEAK_SCORE = weak_before

@@ -49,6 +49,10 @@ SCREEN_ORDER = [
 MATCH_THRESHOLD = 0.85
 # Other looks of a screen's anchor, any of which recognises it.
 ALTERNATES = {"main": ("main_alt",)}
+# A screen recognised below this is still recognised, but its anchor is close to failing (the main screen
+# drifted from 0.98 to 0.846 on 2026-12-10 and the bot got "lost"): such matches are kept for a warning.
+WEAK_SCORE = 0.88
+_weak: dict[str, tuple[float, np.ndarray]] = {}
 
 
 @lru_cache(maxsize=None)
@@ -96,9 +100,25 @@ PREVIEW_CLOSE = (1023, 148)   # a mission preview's X
 def recognise(img: np.ndarray) -> str | None:
     """Which known screen is showing, or None."""
     for screen in SCREEN_ORDER:
-        if any(has(img, f"screen_{name}") for name in (screen, *ALTERNATES.get(screen, ()))):
+        best = max(match(img, f"screen_{name}")[0] for name in (screen, *ALTERNATES.get(screen, ())))
+        if best >= MATCH_THRESHOLD:
+            if best < WEAK_SCORE and screen not in _weak:
+                _weak[screen] = (best, img.copy())
             return _popup_over_map(img) if screen == "map" else screen
     return None
+
+
+def nearest(img: np.ndarray) -> tuple[str, float]:
+    """The screen whose anchor matches best, and how well: says what a screen not recognised came close to."""
+    return max(((screen, max(match(img, f"screen_{name}")[0] for name in (screen, *ALTERNATES.get(screen, ()))))
+                for screen in SCREEN_ORDER), key=lambda sc: sc[1])
+
+
+def take_weak() -> dict[str, tuple[float, np.ndarray]]:
+    """Screens recognised only just (score, screenshot) since the last call."""
+    weak = dict(_weak)
+    _weak.clear()
+    return weak
 
 
 def _near(a: tuple[int, int], b: tuple[int, int], d: int = 15) -> bool:

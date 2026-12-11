@@ -131,6 +131,7 @@ class Game:
 
     def home(self, attempts: int = 10, quiet: bool = False) -> None:
         """Close windows until the main battle screen shows. Raises if it can't get there."""
+        self.report_weak_screens()
         for _ in range(attempts):
             img = self.shot()
             if v.recognise(img) == "main":
@@ -154,8 +155,26 @@ class Game:
                 continue
             self.session.page.keyboard.press("Escape")
             self.sleep(self.delay)
-        path = "not kept" if quiet else self.save_shot("lost")
-        raise NavigationError(f"Could not get back to the main screen (screenshot {path}).")
+        img = self.shot()
+        path = "not kept" if quiet else self.save_shot("lost", img)
+        screen, score = v.nearest(img)
+        raise NavigationError(f"Could not get back to the main screen (closest: {screen} {score:.3f}; "
+                              f"screenshot {path}).")
+
+    WEAK_EVERY = 24 * 3600      # one warning a day per screen
+
+    def report_weak_screens(self) -> None:
+        """Warn when a screen was recognised only just: the game's look is drifting away from the bot's
+        reference picture, and that screen will soon not be recognised at all."""
+        said = self.__dict__.setdefault("_weak_said", {})
+        for screen, (score, img) in v.take_weak().items():
+            if time.time() - said.get(screen, 0) < self.WEAK_EVERY:
+                continue
+            said[screen] = time.time()
+            getattr(self, "say", print)(
+                f"[vision] the {screen} screen was recognised at only {score:.3f} (it needs {v.MATCH_THRESHOLD}): "
+                f"the game may have changed how it looks; please report it (screenshot "
+                f"{self.save_shot(f'weak-{screen}', img)})")
 
     def press(self, key: str) -> None:
         self.session.page.keyboard.press(key)
