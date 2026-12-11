@@ -169,6 +169,25 @@ def art(img: np.ndarray, rect: Rect) -> np.ndarray:
     return img[y1:y2, x1:x2].copy()
 
 
+# A hero's gear in the hero window, by the game's slot number (0 weapon, 1 chest, 2 boots, 3 wrist, 4 shoulder,
+# 5 belt, 6 ring, 7 relic): the ring and relic on top, then two rows of three (2026-12-11).
+GEAR_ICONS = {6: (602, 363), 7: (673, 363), 3: (571, 445), 4: (637, 445), 5: (704, 445),
+              0: (571, 533), 1: (637, 533), 2: (704, 533)}
+GEAR_HALF = 29
+
+
+def gear_picture(img: np.ndarray, slot: int) -> np.ndarray:
+    """A gear icon as the game draws it (its rarity's background, which is the item's real look) with the
+    enchant number painted out: the page draws the current level from the game's data instead."""
+    x, y = GEAR_ICONS[slot]
+    crop = img[y - GEAR_HALF:y + GEAR_HALF, x - GEAR_HALF:x + GEAR_HALF].copy()
+    corner = cv2.cvtColor(crop[24:, 24:], cv2.COLOR_BGR2HSV)
+    mask = np.zeros(crop.shape[:2], np.uint8)
+    mask[24:, 24:] = ((corner[..., 2] > 200) & (corner[..., 1] < 70)).astype(np.uint8) * 255
+    mask = cv2.dilate(mask, np.ones((3, 3), np.uint8), iterations=2)
+    return cv2.inpaint(crop, mask, 4, cv2.INPAINT_TELEA)
+
+
 HERO_NAME = (225, 80, 455, 112)
 HERO_FIELDS = {"class": (935, 47, 1100, 76), "attack_style": (935, 79, 1100, 108),
                "specialization": (935, 111, 1100, 140), "resource": (935, 143, 1100, 172)}
@@ -324,7 +343,8 @@ class Catalog:
                                       "read": time.time()}
 
     def put_hero(self, hero: dict) -> None:
-        self.data["heroes"][hero["name"]] = {k: hero[k] for k in HERO_FIELDS} | {"read": time.time()}
+        self.data["heroes"][hero["name"]] = {k: hero[k] for k in HERO_FIELDS} | {"read": time.time(),
+                                                                               "gear": hero.get("gear", {})}
 
 
 def slug(name: str) -> str:

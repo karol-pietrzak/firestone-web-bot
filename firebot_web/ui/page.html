@@ -175,6 +175,7 @@
   .tile .meter > i { background: #fff; }
   .tile.best { outline: 2px solid var(--text); outline-offset: 1px; }
   .tile.empty { background: var(--line); color: var(--muted); }
+  .tile .gearpic { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; margin-bottom: 2px; }
   .gain { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 1px; font-variant-numeric: tabular-nums; min-height: 13px; }
   .bench { display: grid; gap: 6px; }
   .bench .row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 10px; }
@@ -854,7 +855,8 @@ function gearTiles(h, best) {
   return el('div', {class: 'gear'}, ...h.gear.map(g => {
     const n = RARITY_CLASS[g.rarity] || 0;
     const isBest = best && best.hero === h.name && best.slot === g.slot;
-    const tile = el('div', {class: 'tile ' + (n ? 'r' + n : 'empty') + (isBest ? ' best' : '')},
+    const tile = el('div', {class: 'tile ' + (n ? 'r' + n : 'empty') + (isBest ? ' best' : '') + (g.picture ? ' pic' : '')},
+      g.picture ? el('img', {src: g.picture, alt: '', class: 'gearpic'}) : '',
       el('div', {}, SLOT_SHORT[g.slot] || g.slot),
       el('b', {}, g.cap ? `${g.level}/${g.cap}` : '–'),
       el('div', {class: 'meter'}, el('i', {style: `width:${g.cap ? Math.round(100 * g.level / g.cap) : 0}%`})));

@@ -48,7 +48,9 @@ class Collection(Task):
         heroes = getattr(owned, "heroes", None)
         known = self.catalog.data["heroes"]
         unpictured = [n for n in known if not self.catalog.picture_path(f"hero-{n}-art").exists()]
-        if heroes and (len(heroes) > len(known) or unpictured) \
+        regeared = [n for n in known if self._gear_now(game, n) not in (None, {int(k): v for k, v in
+                                                                         known[n].get("gear", {}).items()})]
+        if heroes and (len(heroes) > len(known) or unpictured or regeared) \
                 and now - self._failed.get("heroes", 0) > RETRY_FAILED:
             todo["heroes"] = sorted(heroes)
         return todo
@@ -116,6 +118,21 @@ class Collection(Task):
 
     # --- heroes ---------------------------------------------------------------------------------------------
 
+    @staticmethod
+    def _gear_now(game, name: str) -> dict[int, int] | None:
+        """{slot: rarity} of a hero's gear in the game's latest data, for heroes whose code the bot knows; a
+        changed rarity means a new picture (the background is the rarity's colour). None: not known."""
+        from firebot_web.analytics.model import HERO_NAMES
+        store = getattr(game, "snapshot", None)
+        data = store.get("SetHeroesReply") if store is not None else None
+        code = next((c for c, n in HERO_NAMES.items() if n == name), None)
+        if not data or code is None or not isinstance(data[0], dict):
+            return None
+        hero = next((h for h in data[0].get("list", []) if isinstance(h, dict) and h.get("code") == code), None)
+        if hero is None:
+            return None
+        return {int(g["s"]): int(g.get("r", 0)) for g in hero.get("gearsRaw", []) if isinstance(g, dict) and "s" in g}
+
     def _read_heroes(self, game: Game, count: int) -> None:
         game.go("profile")
         game.click(c.PROFILE_FIRST_HERO, wait=1.5)
@@ -133,6 +150,10 @@ class Collection(Task):
                 break                                # round the list once
             else:
                 self.catalog.save_picture(f"hero-{hero['name']}-art", c.art(img, c.HERO_ART))
+                gear = self._gear_now(game, hero["name"])
+                for slot in (gear or c.GEAR_ICONS):
+                    self.catalog.save_picture(f"gear-{hero['name']}-{slot}", c.gear_picture(img, slot))
+                hero["gear"] = {str(k): v for k, v in (gear or {}).items()}
                 seen.add(hero["name"])
                 self.catalog.put_hero(hero)
             game.click(c.HERO_NEXT, wait=1.2)
