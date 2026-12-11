@@ -189,6 +189,54 @@ class MapState:
             self.running.pop(mission, None)
 
 
+class TimerState:
+    """Timers and facts the server states, so tasks need not read them off the screen.
+
+    `guardians`: codes of the guardians the player owns (SetGuardiansReply lists only those, each with
+    "unlocked"). `research` / `alchemy`: {slot: end time} of running Firestone research and alchemy
+    experiments, local unix time; a slot absent is empty. All None until the game sends its list (at login and
+    whenever that screen loads). Ends arrive in server time: `offset` (server minus local clock) comes from
+    AskServerTimeReply.
+    """
+
+    def __init__(self) -> None:
+        self.guardians: set[int] | None = None
+        self.research: dict[int, float] | None = None
+        self.alchemy: dict[int, float] | None = None
+        self.offset = 0.0
+
+    SLOTS = {   # list reply: (attribute, key of the slots list); start / complete replies per attribute
+        "LoadFirestoneResearchReply": ("research", "firestoneResearchesSlots"),
+        "LoadAlchemistReply": ("alchemy", "alchemyExperimentSlots"),
+    }
+    STARTS = {"StartFirestoneResearchReply": "research", "StartAlchemyExperimentReply": "alchemy"}
+    ENDS = {"CompleteFirestoneResearchReply": "research", "DoFirestoneResearchSpeedUpReply": "research",
+            "CompleteAlchemyExperimentReply": "alchemy", "DoExperimentSpeedUpReply": "alchemy"}
+
+    def on_message(self, msg: Message) -> None:
+        if not msg.incoming:
+            return
+        data = msg.data or []
+        try:
+            if msg.name == "AskServerTimeReply":
+                self.offset = float(data[0]) - msg.t
+            elif msg.name == "SetGuardiansReply" and isinstance(data[0], dict):
+                self.guardians = {int(g["code"]) for g in data[0].get("list", [])
+                                  if isinstance(g, dict) and g.get("unlocked", True)}
+            elif msg.name in self.SLOTS:
+                attr, key = self.SLOTS[msg.name]
+                slots = next((d[key] for d in data if isinstance(d, dict) and key in d), None)
+                if slots is not None:
+                    setattr(self, attr, {i: float(sl["t"]) - self.offset for i, sl in enumerate(slots)
+                                         if isinstance(sl, dict) and int(sl.get("c", -1)) >= 0 and sl.get("t")})
+            elif msg.name in self.STARTS and getattr(self, self.STARTS[msg.name]) is not None:
+                getattr(self, self.STARTS[msg.name])[int(data[0])] = float(data[2]) - self.offset
+            elif msg.name in self.ENDS and getattr(self, self.ENDS[msg.name]) is not None:
+                getattr(self, self.ENDS[msg.name]).pop(int(data[0]), None)
+        except (IndexError, KeyError, TypeError, ValueError):
+            pass
+
+
 def _first_int(data) -> int | None:
     try:
         return int(data[0])
@@ -326,6 +374,7 @@ class GameSocket:
         self.mail = MailState()
         self.warfront = WarfrontState()
         self.daily = DailyClaims()
+        self.timers = TimerState()
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -370,6 +419,7 @@ class GameSocket:
         self.map.on_message(msg)
         self.warfront.on_message(msg)
         self.daily.on_message(msg)
+        self.timers.on_message(msg)
         if msg.name == "GetSystemMailsReply":
             try:
                 self.mail.on_message(msg, json.loads(text))

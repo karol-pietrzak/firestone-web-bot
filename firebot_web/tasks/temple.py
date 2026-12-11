@@ -37,6 +37,11 @@ class Temple(Task):
         return timedelta(hours=float(self.settings.get("min_run_hours", 1)))
 
     def run(self, game: Game) -> datetime:
+        # The run's start is in the game's data: too early in a run, wait for the minimum without opening the
+        # temple (it was opened every 30 minutes all run long until 2026-12-11).
+        known = self._run_time(game, None)
+        if known is not None and known < self.min_run:
+            return datetime.now() + self.min_run - known + timedelta(minutes=1)
         img = game.go("temple")
         run_time = self._run_time(game, img)
         if run_time is None:
@@ -74,7 +79,7 @@ class Temple(Task):
         last = getattr(game.socket, "last_empowerment", None)
         if last:
             return timedelta(seconds=max(0.0, time.time() - last))
-        return v.read_duration(img, RUN_TIME)
+        return None if img is None else v.read_duration(img, RUN_TIME)
 
 
 def popup_gain(img) -> float | None:
