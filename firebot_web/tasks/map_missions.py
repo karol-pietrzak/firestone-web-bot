@@ -12,13 +12,14 @@ import numpy as np
 from firebot_web.config import ROOT
 from firebot_web.game import Game
 from firebot_web.tasks.base import Task, now_plus, report
-from firebot_web.tasks.more import click_green
+from firebot_web.tasks.more import after_timer, click_green, free_window
 from firebot_web.vision import vision as v
 
 PANEL_TOP, PANEL_STEP, PANEL_MAX = 150, 100, 6     # running-mission list on the left
 PREVIEW_TIME = (660, 527, 810, 555)                # "Real time" in the mission preview
 PREVIEW_START = (640, 572, 815, 628)               # green "Start mission" (never the orange paid button)
 NEW_MISSIONS = (40, 684, 275, 710)                 # "New missions in" timer, bottom left
+PREVIEW_SPEEDUP = (840, 500, 1018, 560)            # running mission: orange "Speed up" (gems) or "Free"
 REWARDS_POPUP = (255, 135, 1025, 485)              # "Mission Rewards" popup with a green Okay
 PANEL_AREA = (10, 140, 195, 700)                   # running/finished missions list (green = Claim)
 CLAIM_MIN_HEIGHT = 35   # a Claim is ~39 px tall; a running mission's green bar joined to its icon is ~31
@@ -243,6 +244,7 @@ class MapMissions(Task):
     def run(self, game: Game) -> datetime:
         game.go("map")
         self._collect_finished(game)
+        self._free_speedups(game)
         framed = frame_map(game)
         if not framed:
             game.save_shot("map-not-framed")
@@ -258,6 +260,29 @@ class MapMissions(Task):
     # A finished mission shows a green Claim button in the left list instead of its timer. Claiming opens
     # "Mission Rewards" with a green Okay. Only green buttons are pressed: a running mission's card opens a
     # preview with a red Cancel and an orange gem Speed up, and neither may ever be clicked.
+    def _free_speedups(self, game: Game) -> None:
+        """Finish for free the running missions in their last minutes: the preview's Speed up then says "Free"
+        and costs nothing (v.is_free_speedup: the word and no gem, both). The server's reply confirms it."""
+        window = free_window(self.settings).total_seconds()
+        for _ in range(PANEL_MAX):
+            due = [top for top, left in read_panel(game) if left is not None and left.total_seconds() <= window]
+            if not due:
+                return
+            game.click((100, due[0] + 30), wait=1.5)
+            preview = game.shot()
+            if v.recognise(preview) != "mission_preview" or not v.is_free_speedup(preview, PREVIEW_SPEEDUP):
+                game.back_to("map")
+                return   # not free (yet): the mission is collected when it ends
+            x1, y1, x2, y2 = PREVIEW_SPEEDUP
+            sent = time.time()
+            game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=2.0)
+            reply = game.wait_for_message("DoMapMissionSpeedUpReply", since=sent)
+            report(game, "[map_missions] finished a mission with the free speed-up" if reply else
+                         f"[map_missions] the free speed-up got no reply ({game.save_shot('map-free-no-reply')})")
+            click_green(game, REWARDS_POPUP, limit=1)
+            if not game.back_to("map") or not reply:
+                return
+
     def _collect_finished(self, game: Game) -> None:
         for _ in range(PANEL_MAX):
             claims = v.find_green_buttons(game.shot(), PANEL_AREA, min_height=CLAIM_MIN_HEIGHT)
@@ -425,8 +450,10 @@ class MapMissions(Task):
                 state.running.pop(mission, None)
             ends = state.ends
         if ends:
-            # The server's own end times: no timer to misread.
-            return datetime.fromtimestamp(max(min(ends.values()), time.time() + 30))
+            # The server's own end times: no timer to misread. Back when the first one can be finished for
+            # free (its last minutes), or when it ends if that window has already passed.
+            left = timedelta(seconds=max(30.0, min(ends.values()) - time.time()))
+            return after_timer(left, self.settings)
         remaining = [r for _, r in read_panel(game) if r is not None]
         img = game.shot()
         if remaining:

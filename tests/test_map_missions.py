@@ -137,7 +137,8 @@ def test_a_stale_end_time_is_forgotten(tmp_path):
     state.running = {1: (now - 7200, 3600), 2: (now - 600, 1800)}      # ended an hour ago; ends in 20 minutes
     game = SimpleNamespace(socket=SimpleNamespace(map=state))
     nxt = MapMissions()._next_run(game)
-    assert 1 not in state.running and abs((nxt - datetime.now()).total_seconds() - 1200) < 5
+    # back 170 s (the default free window) before the 20 minutes are up, to finish it for free
+    assert 1 not in state.running and abs((nxt - datetime.now()).total_seconds() - (1200 - 170)) < 5
 
 
 def test_a_wrong_saved_pin_is_forgotten_and_the_mission_found_by_looking(monkeypatch, tmp_path):
@@ -150,3 +151,41 @@ def test_a_wrong_saved_pin_is_forgotten_and_the_mission_found_by_looking(monkeyp
     t._start_idle(game, framed=True)
     assert game.started == [26] and game.clicks[0] == (333, 275)
     assert mm.load_pins() == {26: (613, 411), 5: (400, 300)}
+
+
+def test_free_speedup_only_on_the_free_button():
+    import cv2
+    from pathlib import Path
+    fx = Path(__file__).parent / "fixtures"
+    free = cv2.imread(str(fx / "map_preview_free.png"))
+    paid = cv2.imread(str(fx / "mission_preview_running_tooltip.png"))     # "Speed up" with 25 gems
+    assert mm.v.is_free_speedup(free, mm.PREVIEW_SPEEDUP)
+    assert not mm.v.is_free_speedup(paid, mm.PREVIEW_SPEEDUP)
+
+
+def test_free_speedups_press_free_and_stop_at_paid(monkeypatch):
+    from datetime import timedelta
+    pressed, panel = [], [[(150, timedelta(seconds=100)), (250, timedelta(seconds=900))]]
+    free = {"yes": True}
+
+    class G:
+        socket = None
+        def click(self, p, wait=None): pressed.append(p)
+        def shot(self): return np.zeros((720, 1280, 3), np.uint8)
+        def wait_for_message(self, name, since):
+            if name == "DoMapMissionSpeedUpReply":
+                panel[0] = panel[0][1:]          # finished: gone from the list
+                return object()
+        def back_to(self, s): return True
+        def save_shot(self, *a): return "x"
+        say = staticmethod(lambda line: None)
+
+    monkeypatch.setattr(mm, "read_panel", lambda game: panel[0])
+    monkeypatch.setattr(mm.v, "recognise", lambda img: "mission_preview")
+    monkeypatch.setattr(mm.v, "is_free_speedup", lambda img, rect: free["yes"])
+    monkeypatch.setattr(mm, "click_green", lambda *a, **k: 1)
+    MapMissions({"free_speedup_seconds": 170})._free_speedups(G())
+    assert pressed == [(100, 180), (929, 530)]           # the card, then Free; the 15-minute one is left
+    pressed.clear(); panel[0] = [(150, timedelta(seconds=100))]; free["yes"] = False
+    MapMissions({"free_speedup_seconds": 170})._free_speedups(G())
+    assert pressed == [(100, 180)]                       # not free: opened, nothing pressed

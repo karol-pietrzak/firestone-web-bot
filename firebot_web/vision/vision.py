@@ -170,6 +170,16 @@ def is_free_button(img: np.ndarray, rect: Rect) -> bool:
     return float(orange.mean()) < 0.1 and float(gem.mean()) < 0.02 and float(free.mean()) >= 0.25
 
 
+def is_free_speedup(img: np.ndarray, rect: Rect) -> bool:
+    """A running map mission's Speed up in its last minutes: the same orange as the paid one, but it says
+    "Free" and shows no gem (2026-12-11). Both are checked; colour alone would also accept the paid one."""
+    x1, y1, x2, y2 = rect
+    hsv = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)
+    h, sat, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    gem = (sat > 90) & (val > 80) & (h >= 140) & (h <= 170)
+    return float(gem.mean()) < 0.01 and has(img, "map_free_word", rect, threshold=0.9)
+
+
 def brightness(img: np.ndarray, rect: Rect) -> float:
     """Mean brightness (0-255) of an area: the game darkens buttons that are cooling down."""
     x1, y1, x2, y2 = rect
