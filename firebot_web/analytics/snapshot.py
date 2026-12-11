@@ -21,7 +21,7 @@ KEEP = {
     "SetHeroesReply", "CharacterLoad", "CurrenciesLoadReply", "SetGuardiansReply", "LoadFirestoneResearchReply",
     "LoadAlchemistReply", "LoadOracleReply", "LoadScarabGameReply", "LoadMapMissionsReply", "GetExpeditionsReply",
     "LoadWarfrontReply", "GetToLPersonalUpgradesReply", "GetToLGuildUpgradesReply", "LoadInventoryItemsReply",
-    "AccountDataLoad", "LoadAchievementsReply", "StartCampaignBattleReply",
+    "AccountDataLoad", "LoadAchievementsReply", "StartCampaignBattleReply", "TavernLoadReply",
 }
 
 

@@ -22,6 +22,7 @@
 from __future__ import annotations
 
 import json
+import re
 import threading
 from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -101,6 +102,20 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                     limit = 200
                 direction = args.get("dir", "") if args.get("dir") in ("in", "out") else ""
                 self._json(messages.recent(limit, args.get("q", ""), direction))
+            elif re.fullmatch(r"/catalog/(icons|pictures)/[A-Za-z0-9_.~-]+\.png", self.path):
+                # Pictures the bot took from the player's own game screens (data/catalog), for Analytics.
+                from firebot_web.collection import CATALOG_DIR
+                path = CATALOG_DIR / self.path[len("/catalog/"):]
+                if path.is_file():
+                    body = path.read_bytes()
+                    self.send_response(200)
+                    self.send_header("Content-Type", "image/png")
+                    self.send_header("Content-Length", str(len(body)))
+                    self.send_header("Cache-Control", "max-age=300")
+                    self.end_headers()
+                    self.wfile.write(body)
+                else:
+                    self._json({"error": "not found"}, 404)
             elif self.path == "/api/analytics":
                 from firebot_web.analytics import crews
                 from firebot_web.analytics.model import build_report

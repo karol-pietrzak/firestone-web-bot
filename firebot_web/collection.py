@@ -158,6 +158,26 @@ def grid_point(kind: str, index: int) -> tuple[int, int] | None:
     return xs[col], top + row * step
 
 
+def circle_picture(img: np.ndarray, centre: tuple[int, int], radius: int = 52) -> np.ndarray:
+    """An item's round portrait from the list, with transparent corners (BGRA)."""
+    x, y = centre
+    crop = img[y - radius:y + radius, x - radius:x + radius]
+    out = cv2.cvtColor(crop, cv2.COLOR_BGR2BGRA)
+    mask = np.zeros(crop.shape[:2], np.uint8)
+    cv2.circle(mask, (radius, radius), radius - 2, 255, -1, lineType=cv2.LINE_AA)
+    out[..., 3] = mask
+    return out
+
+
+# "My heroes" on the character window: 10 portraits a row (2026-12-11; centres 74.7 px apart)
+def profile_tile(index: int) -> tuple[int, int, int, int] | None:
+    row, col = divmod(index, 10)
+    if row > 1:
+        return None                      # a third row may be cut off by the window: no picture for it
+    x, y = round(481 + 74.7 * col), 515 + 74 * row
+    return x - 31, y - 31, x + 31, y + 31
+
+
 HERO_NAME = (225, 80, 455, 112)
 HERO_FIELDS = {"class": (935, 47, 1100, 76), "attack_style": (935, 79, 1100, 108),
                "specialization": (935, 111, 1100, 140), "resource": (935, 143, 1100, 172)}
@@ -265,12 +285,26 @@ class Catalog:
         self._pictures.pop(icon, None)
         return icon
 
+    # pictures: taken from the player's own screens, kept only in the data folder
+    def picture_path(self, name: str) -> Path:
+        return self.folder / "pictures" / f"{slug(name)}.png"
+
+    def save_picture(self, name: str, img: np.ndarray) -> None:
+        path = self.picture_path(name)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        cv2.imwrite(str(path), img)
+
+    def picture_url(self, name: str) -> str | None:
+        path = self.picture_path(name)
+        return f"/catalog/pictures/{path.name}" if path.exists() else None
+
     # items
     def stale(self, kind: str, owned: dict[int, tuple[int, int]]) -> list[int]:
-        """Owned codes not read yet, or read at another rarity or level."""
+        """Owned codes not read yet, read at another rarity or level, or without a picture yet."""
         known = self.data[kind]
         return sorted(c for c, (r, lvl) in owned.items()
-                      if str(c) not in known or (known[str(c)].get("r"), known[str(c)].get("l")) != (r, lvl))
+                      if str(c) not in known or (known[str(c)].get("r"), known[str(c)].get("l")) != (r, lvl)
+                      or not self.picture_path(f"{kind[:-1]}-{c}").exists())
 
     def put_item(self, kind: str, code: int, r: int, lvl: int, name: str, rarity: str, bonuses: list) -> None:
         self.data[kind][str(code)] = {"name": name, "rarity": rarity, "r": r, "l": lvl, "bonuses": bonuses,
@@ -278,6 +312,10 @@ class Catalog:
 
     def put_hero(self, hero: dict) -> None:
         self.data["heroes"][hero["name"]] = {k: hero[k] for k in HERO_FIELDS} | {"read": time.time()}
+
+
+def slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "x"
 
 
 # --- who a bonus helps ---------------------------------------------------------------------------------------
@@ -318,15 +356,18 @@ def report(catalog: Catalog, owned_beasts=None, owned_artifacts=None, party: set
                 icon = icons.get(b.get("icon") or "", {})
                 who = [h["name"] for h in heroes if icon and helps(icon, h)]
                 bonuses.append({"title": icon.get("title") or "unknown bonus", "text": icon.get("text", ""),
-                                "value": b.get("value"), "heroes": who})
+                                "value": b.get("value"), "heroes": who,
+                                "icon": f"/catalog/icons/{b['icon']}.png" if b.get("icon") else None})
                 for name in who:
                     per_hero[name].append({"item": entry.get("name"), "kind": kind[:-1], "title": icon["title"],
                                            "value": b.get("value")})
             items.append({"kind": kind[:-1], "code": int(code), "name": entry.get("name"), "rarity": entry.get("rarity"),
-                          "level": entry.get("l"), "bonuses": bonuses})
+                          "level": entry.get("l"), "bonuses": bonuses,
+                          "picture": catalog.picture_url(f"{kind[:-1]}-{code}")})
     ranking = sorted(({"hero": h["name"], "class": h.get("class"), "attack_style": h.get("attack_style"),
                        "specialization": h.get("specialization"), "resource": h.get("resource"),
-                       "in_party": bool(party and h["name"] in party), "boosts": per_hero[h["name"]]}
+                       "in_party": bool(party and h["name"] in party), "boosts": per_hero[h["name"]],
+                       "picture": catalog.picture_url(f"hero-{h['name']}")}
                       for h in heroes),
                      key=lambda r: (-len(r["boosts"]), -sum(value_number(b["value"]) or 0 for b in r["boosts"]),
                                     r["hero"]))

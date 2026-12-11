@@ -14,6 +14,7 @@ import traceback
 from firebot_web.analytics import crews
 from firebot_web.analytics.live import Live
 from firebot_web.analytics.snapshot import SnapshotStore
+from firebot_web.net.protocol import Message
 from firebot_web.browser.chrome import port_open, start_chrome
 from firebot_web.browser.session import open_game
 from firebot_web.config import load_browser_config
@@ -139,6 +140,11 @@ class BotRunner:
             # Until the game sends its own data again, the last saved snapshot knows the level.
             socket.character_level = visual_level(json.dumps(self.snapshot.get("CharacterLoad") or []))
             socket.stage = stage_in_data(self.snapshot.get("CharacterLoad"))
+            # What the player owns (beasts, artifacts, heroes), until the game sends it again.
+            for name in ("SetHeroesReply", "LoadScarabGameReply", "TavernLoadReply"):
+                entry = self.snapshot.messages.get(name)
+                if entry:
+                    socket.collection.on_message(Message(entry.get("t", 0.0), True, name, "", entry["data"]))
             game = Game(session, socket)
             game.snapshot = self.snapshot      # the crew task reads the crew advice from it
             scheduler = Scheduler(game, self.tasks, self.settings, self.control, self.fillers)
