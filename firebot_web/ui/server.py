@@ -125,6 +125,10 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                 try:
                     from firebot_web import collection
                     report["collection"] = collection.report(collection.Catalog(), party=set(report.get("party") or []))
+                    pictures = collection.Catalog()
+                    for hero in report.get("heroes", []):
+                        for g in hero.get("gear", []):
+                            g["picture"] = pictures.picture_url(f"gear-{hero.get('name')}-{g.get('s')}")
                 except Exception as e:   # extra view only: the rest of the report still shows
                     report["collection"] = {"items": [], "heroes": [], "known_heroes": 0, "error": str(e)}
                 try:

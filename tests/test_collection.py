@@ -144,3 +144,12 @@ def test_misread_hero_names_are_corrected(tmp_path):
                       "resource": "energy"})
     cat.save()
     assert set(c.Catalog(tmp_path).data["heroes"]) == {"Ina", "Fini"}
+
+
+def test_gear_pictures_lose_their_enchant_number():
+    hero = img("hero_detail")
+    for slot in range(8):
+        pic = c.gear_picture(hero, slot)
+        assert pic.shape == (58, 58, 3)
+        corner = cv2.cvtColor(pic[24:, 24:], cv2.COLOR_BGR2HSV)
+        assert ((corner[..., 2] > 200) & (corner[..., 1] < 70)).mean() < 0.02     # no white digits left
