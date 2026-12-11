@@ -202,12 +202,22 @@ def read_name(img: np.ndarray, rect: Rect, known: set[str] | None = None) -> str
     readings = [r for r in readings if len(r) >= 2]
     if not readings:
         return ""
-    for r in readings:                     # a reading that is a hero's known name wins
-        if known and r in known:
-            return r
+    for r in readings:                     # a reading that is (one letter from) a hero's known name wins
+        name = canonical_name(r, known)
+        if known and name in known:
+            return name
     counts = Counter(readings)
     top = max(counts.values())
     return next(r for r in readings if counts[r] == top)
+
+
+def canonical_name(name: str, known: set[str] | None) -> str:
+    """A known hero's name if `name` is it, or it with one letter misread (Tesseract mixes I, l and t: "tna" for
+    Ina, "Fint" for Fini, 2026-12-11); otherwise `name` as read."""
+    for k in known or ():
+        if len(k) == len(name) and sum(a != b for a, b in zip(k.lower(), name.lower())) <= (1 if len(k) >= 3 else 0):
+            return k
+    return name
 
 
 def read_hero(img: np.ndarray, known: set[str] | None = None) -> dict | None:
@@ -232,7 +242,19 @@ class Catalog:
             self.data = {}
         for key in ("icons", "beasts", "artifacts", "heroes"):
             self.data.setdefault(key, {})
+        self._tidy_heroes()
         self._pictures: dict[str, np.ndarray] = {}
+
+    def _tidy_heroes(self) -> None:
+        """Rename heroes kept under a misread name (one letter from a known one), and drop their pictures."""
+        from firebot_web.analytics.model import HERO_NAMES
+        known = set(HERO_NAMES.values())
+        for name in list(self.data["heroes"]):
+            right = canonical_name(name, known)
+            if right != name:
+                entry = self.data["heroes"].pop(name)
+                self.data["heroes"].setdefault(right, entry)
+                self.picture_path(f"hero-{name}-art").unlink(missing_ok=True)
 
     def save(self) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)

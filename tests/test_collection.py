@@ -132,3 +132,15 @@ def test_server_serves_catalog_pictures_only(tmp_path, monkeypatch):
                 assert e.code == 404
     finally:
         srv.shutdown()
+
+
+def test_misread_hero_names_are_corrected(tmp_path):
+    known = {"Ina", "Fini", "Talia"}
+    assert c.canonical_name("tna", known) == "Ina" and c.canonical_name("Fint", known) == "Fini"
+    assert c.canonical_name("Yamanoth", known) == "Yamanoth"          # a hero the bot didn't know: kept
+    cat = c.Catalog(tmp_path)
+    for name in ("tna", "Fint"):
+        cat.put_hero({"name": name, "class": "rogue", "attack_style": "ranged", "specialization": "damage",
+                      "resource": "energy"})
+    cat.save()
+    assert set(c.Catalog(tmp_path).data["heroes"]) == {"Ina", "Fini"}
