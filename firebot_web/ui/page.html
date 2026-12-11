@@ -175,10 +175,14 @@
   .tile .meter > i { background: #fff; }
   .tile.best { outline: 2px solid var(--text); outline-offset: 1px; }
   .tile.empty { background: var(--line); color: var(--muted); }
-  .tile .seals { position: absolute; top: 4px; right: 4px; display: flex; gap: 2px; }
-  .tile .seal { font-size: 9.5px; font-weight: 700; line-height: 14px; min-width: 14px; text-align: center; border-radius: 7px;
-                padding: 0 2px; color: #fff; border: 1px solid rgba(255,255,255,.8); box-shadow: 0 0 2px rgba(0,0,0,.5); }
-  .tile .seal.ready { background: #2f9e44; }
+  /* A seal that can be applied now: a wax-seal badge in the colour of the rarity it raises the item to. */
+  .tile .sealmark { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%;
+                    display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff;
+                    border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.5);
+                    text-shadow: 0 1px 1px rgba(0,0,0,.45); }
+  .sealline { font-size: 10px; line-height: 1.2; text-align: center; font-weight: 600; color: var(--text);
+              margin-top: 1px; }
+  .sealline .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 3px; vertical-align: 0; }
   .tile .gearpic { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; margin-bottom: 2px; }
   .gain { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 1px; font-variant-numeric: tabular-nums; min-height: 13px; }
   .bench { display: grid; gap: 6px; }
@@ -375,7 +379,7 @@
     <div class="bench" id="team-bench"></div>
     <p class="help" style="margin-top:10px">Tiles: gear in slot order, colour = rarity, bar = enchant level out of its maximum.
       Under a tile: what its next enchant adds to party damage, and its void-crystal cost. The outlined tile is the best next enchant.
-      A green +L / +M: a legendary / mythic seal can be applied to that item now.</p>
+      A round badge and "Legendary seal" / "Mythic seal" under a tile: that seal can be applied to the item now.</p>
   </section>
   <section class="card"><h2>Levels this run</h2>
     <p class="help" id="lv-note"></p>
@@ -862,15 +866,17 @@ function gearTiles(h, best) {
     const isBest = best && best.hero === h.name && best.slot === g.slot;
     const tile = el('div', {class: 'tile ' + (n ? 'r' + n : 'empty') + (isBest ? ' best' : '') + (g.picture ? ' pic' : '')},
       g.picture ? el('img', {src: g.picture, alt: '', class: 'gearpic'}) : '',
-      g.seal_ready ? el('div', {class: 'seals'}, el('span', {class: 'seal ready',
-        title: `A ${g.seal_ready.toLowerCase()} seal can be applied now (enchant level reached)`}, '+' + g.seal_ready[0])) : '',
+      g.seal_ready ? el('span', {class: 'sealmark r' + (RARITY_CLASS[g.seal_ready] || 0),
+        title: `A ${g.seal_ready.toLowerCase()} seal can be applied now: it raises this item to ${g.seal_ready}`}, '⬆') : '',
       el('div', {}, SLOT_SHORT[g.slot] || g.slot),
       el('b', {}, g.cap ? `${g.level}/${g.cap}` : '–'),
       el('div', {class: 'meter'}, el('i', {style: `width:${g.cap ? Math.round(100 * g.level / g.cap) : 0}%`})));
     const nx = g.next;
     const gain = !nx ? (g.cap && g.level >= g.cap ? 'max' : '')
       : (nx.party_damage_pct > 0 ? `+${nx.party_damage_pct}% · ${fmt(nx.cost)}` : `×${nx.multiplier} ${g.attribute.split('+')[0]}`);
-    return el('div', {}, tile, el('div', {class: 'gain'}, gain));
+    return el('div', {}, tile, el('div', {class: 'gain'}, gain),
+      g.seal_ready ? el('div', {class: 'sealline'}, el('span', {class: 'dot r' + (RARITY_CLASS[g.seal_ready] || 0)}),
+        `${g.seal_ready} seal`) : '');
   }));
 }
 
@@ -1012,7 +1018,7 @@ function showCollection(c) {
         pic(it.picture, 'round'), el('span', {class: 'lvl'}, String(it.level ?? '?'))),
       el('div', {style: 'flex:1;min-width:0'},
         el('div', {}, el('span', {class: 'chip ' + (n ? 'r' + n : ''), style: n ? 'color:#fff;border:0' : ''}, it.rarity || '?'),
-          ' ', el('b', {}, it.name || '?'), el('span', {class: 'help'}, ` ${it.kind} · level ${it.level ?? '?'}`)),
+          ' ', el('b', {}, cap(it.name) || '?'), el('span', {class: 'help'}, ` ${it.kind} · level ${it.level ?? '?'}`)),
         el('div', {class: 'chips', style: 'margin-top:6px'}, ...it.bonuses.map(b => el('span',
           {class: 'chip bonus', title: b.text || ''}, b.icon ? el('img', {src: b.icon, alt: ''}) : '',
           b.heroes.length ? el('b', {}, b.title) : b.title, ' ', b.value || '?',
