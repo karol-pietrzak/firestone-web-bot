@@ -78,9 +78,46 @@ HERO_INFO = {
 AVERAGE_BASE_DAMAGE = 68
 
 
+_learned: tuple[float, dict] = (0.0, {})
+
+
+def _catalog_heroes() -> dict[str, dict]:
+    """Heroes as the bot read them in the game (firebot_web/collection.py), with the code it matched each to."""
+    global _learned
+    from firebot_web.collection import CATALOG_DIR
+    path = CATALOG_DIR / "catalog.json"
+    try:
+        mtime = path.stat().st_mtime
+        if mtime != _learned[0]:
+            import json
+            _learned = (mtime, json.loads(path.read_text()).get("heroes", {}))
+    except (OSError, ValueError):
+        return {}
+    return _learned[1]
+
+
+def hero_name(code: int, default: str | None = None) -> str:
+    """A hero's name: the built-in table, else the name the bot read in the game for this code (new heroes)."""
+    if code in HERO_NAMES:
+        return HERO_NAMES[code]
+    learned = next((n for n, h in _catalog_heroes().items() if h.get("code") == code), None)
+    return learned or (default if default is not None else f"Hero {code}")
+
+
+def hero_info(name: str) -> tuple:
+    """(class, role, base damage): the built-in table, else class and specialization as read in the game."""
+    if name in HERO_INFO:
+        return HERO_INFO[name]
+    h = _catalog_heroes().get(name)
+    if h:
+        return (str(h.get("class", "")).title() or None, str(h.get("specialization", "")).title() or None,
+                AVERAGE_BASE_DAMAGE)
+    return (None, None, AVERAGE_BASE_DAMAGE)
+
+
 def damage_weight(name: str, gears: list[dict]) -> float:
     """How much of the party's damage this hero deals, relative to the others: base damage x weapon."""
-    base = HERO_INFO.get(name, (None, None, AVERAGE_BASE_DAMAGE))[2]
+    base = hero_info(name)[2]
     weapon = next((g for g in gears if g["s"] == 0), None)
     if not weapon or not weapon.get("r"):
         return float(base)
@@ -165,7 +202,7 @@ def _apply_changes(heroes: list[dict], changes: list[dict], shares: dict) -> lis
                 gain = (ratio - 1) * shares[hero["code"]] * 100
             else:
                 gain = 0.0
-        out.append({"t": c["t"], "hero": HERO_NAMES.get(hero["code"], f"Hero {hero['code']}"), "slot": name,
+        out.append({"t": c["t"], "hero": hero_name(hero["code"]), "slot": name,
                     "what": what, "boosts": ("all heroes: " if scope == "all" else "this hero: ") + attr,
                     "multiplier": round(ratio, 2) if ratio else None,
                     "party_damage_pct": round(gain, 1) if gain is not None else None})
@@ -199,7 +236,7 @@ def build_report(store, live=None) -> dict:
     crystals = next((c["q"] for c in currencies if c["c"] == VOID_CRYSTALS), 0)
 
     def party_shares() -> dict:
-        weights = {h["code"]: damage_weight(HERO_NAMES.get(h["code"], ""), h.get("gearsRaw", []))
+        weights = {h["code"]: damage_weight(hero_name(h["code"], ""), h.get("gearsRaw", []))
                    for h in heroes if h["code"] in party}
         total = sum(weights.values()) or 1.0
         return {code: w / total for code, w in weights.items()}
@@ -213,7 +250,7 @@ def build_report(store, live=None) -> dict:
     hero_rows, options, seals = [], [], []
     for h in heroes:
         code = h["code"]
-        name = HERO_NAMES.get(code, f"Hero {code}")
+        name = hero_name(code)
         in_party = code in party
         gear = []
         for g in sorted(h.get("gearsRaw", []), key=lambda g: g["s"]):
@@ -226,6 +263,7 @@ def build_report(store, live=None) -> dict:
             for need_rarity, need_level, to, seal in ((4, 6, "Legendary", "legendary seal"),
                                                       (5, 9, "Mythic", "mythic seal")):
                 if rarity == need_rarity and level >= need_level:
+                    gear[-1]["seal_ready"] = to
                     now, after = rarity_mult(rarity, g["s"]), rarity_mult(rarity + 1, g["s"])
                     seals.append({"hero": name, "in_party": in_party, "slot": slot_name, "scope": scope,
                                   "attribute": attr, "from": RARITY[rarity], "to": to, "seal": seal,
@@ -256,7 +294,7 @@ def build_report(store, live=None) -> dict:
             })
         hero_rows.append({
             "code": code, "name": name, "in_party": in_party, "leader": code == leader,
-            "class": HERO_INFO.get(name, (None,))[0], "role": HERO_INFO.get(name, (None, None))[1],
+            "class": hero_info(name)[0], "role": hero_info(name)[1],
             "damage_share_pct": round(shares[code] * 100, 1) if code in shares else None,
             "gold_level": gold_levels.get(code, 1),
             "milestone": milestone_info(gold_levels.get(code, 1)) if in_party else None,
@@ -278,7 +316,7 @@ def build_report(store, live=None) -> dict:
         firestones = f"{10 ** (live_now['firestones_log10'] - exp):.2f}e{exp}"
     samples = live.samples if live is not None else []
     history = {"t": [x["t"] for x in samples], "stage": [x.get("stage") for x in samples],
-               "heroes": {HERO_NAMES.get(c, f"Hero {c}"): [x["levels"].get(c) for x in samples] for c in party}}
+               "heroes": {hero_name(c): [x["levels"].get(c) for x in samples] for c in party}}
     return {
         "ready": True,
         "updated": store.updated,
@@ -291,7 +329,7 @@ def build_report(store, live=None) -> dict:
         "temple_firestones": firestones,
         "max_stage": live_now.get("max_stage") or (round(10 ** stats["STA002"]) if "STA002" in stats else None),
         "empowerments": round(10 ** stats["STA007"]) if "STA007" in stats else None,
-        "party": [HERO_NAMES.get(c, str(c)) for c in party], "leader": HERO_NAMES.get(leader, str(leader)),
+        "party": [hero_name(c, str(c)) for c in party], "leader": hero_name(leader, str(leader)),
         "heroes": sorted(hero_rows, key=lambda r: (not r["in_party"], r["name"])),
         "damage_plan": damage_plan[:15],
         "other_enchants": other[:15],

@@ -22,7 +22,7 @@ import itertools
 import json
 import math
 
-from firebot_web.analytics.model import HERO_INFO, HERO_NAMES
+from firebot_web.analytics.model import hero_info, hero_name as _hero_name
 
 GOLIATH, THUNDERCLAP = 0, 2
 MACHINE_NAMES = {0: "Goliath", 2: "Thunderclap", 4: "Golden horned", 7: "Healer (green crystal)", 11: "Cloudfist"}
@@ -52,7 +52,7 @@ def jewel_value(rarity: int, level: int) -> float:
 
 
 def hero_name(code: int) -> str:
-    return HERO_NAMES.get(code, f"Hero {code}")
+    return _hero_name(code)
 
 
 def hero_bonuses(heroes: list[dict]) -> dict[int, tuple[float, float, float]]:
@@ -60,7 +60,7 @@ def hero_bonuses(heroes: list[dict]) -> dict[int, tuple[float, float, float]]:
     out = {}
     for h in heroes:
         values = {j["s"]: jewel_value(j.get("r", 0), j.get("e", 0)) for j in h.get("jewelsRaw", [])}
-        role = ROLE_STAT.get(HERO_INFO.get(HERO_NAMES.get(h["code"], ""), (None, None))[1])
+        role = ROLE_STAT.get(hero_info(_hero_name(h["code"], ""))[1])
         out[h["code"]] = tuple(sum(values.get(s, 0) for s in STAT_SLOTS[stat]) * (ROLE_BONUS if role == stat else 1)
                                for stat in (DAMAGE, HEALTH, ARMOUR))
     return out

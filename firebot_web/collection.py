@@ -188,6 +188,33 @@ def gear_picture(img: np.ndarray, slot: int) -> np.ndarray:
     return cv2.inpaint(crop, mask, 4, cv2.INPAINT_TELEA)
 
 
+# The game's gear backgrounds by rarity (RGB, sampled 2026-12-11; the same colours as Analytics' tiles).
+GEAR_COLOURS = {1: (0xa1, 0x84, 0x59), 2: (0x43, 0x9f, 0x3a), 3: (0x01, 0x3f, 0xc7), 4: (0x80, 0x16, 0xf3),
+                5: (0xf5, 0x73, 0x16), 6: (0x81, 0xd7, 0xe0)}
+
+
+def gear_rarity(img: np.ndarray, slot: int) -> int | None:
+    """An item's rarity from its icon's background colour; None for an empty slot (no colour there)."""
+    x, y = GEAR_ICONS[slot]
+    patch = img[y - 22:y - 14, x - 22:x - 14].reshape(-1, 3)
+    b, g, r = (float(v) for v in np.median(patch, axis=0))
+    if max(r, g, b) - min(r, g, b) < 40:
+        return None
+    return min(GEAR_COLOURS, key=lambda k: sum((a - c) ** 2 for a, c in zip(GEAR_COLOURS[k], (r, g, b))))
+
+
+def gear_signature(img: np.ndarray) -> dict[int, int]:
+    return {s: r for s in GEAR_ICONS if (r := gear_rarity(img, s)) is not None}
+
+
+def match_hero_code(signature: dict[int, int], heroes: list[dict], taken: set[int]) -> int | None:
+    """The game's code of the hero whose gear rarities (from the data) are exactly those on screen; None when no
+    hero or more than one fits. Lets a hero read by name be tied to the data, new heroes included."""
+    fits = [h["code"] for h in heroes if isinstance(h, dict) and h.get("code") not in taken
+            and {int(g["s"]): int(g.get("r", 0)) for g in h.get("gearsRaw", []) if "s" in g} == signature]
+    return fits[0] if len(fits) == 1 else None
+
+
 HERO_NAME = (225, 80, 455, 112)
 HERO_FIELDS = {"class": (935, 47, 1100, 76), "attack_style": (935, 79, 1100, 108),
                "specialization": (935, 111, 1100, 140), "resource": (935, 143, 1100, 172)}
@@ -262,7 +289,16 @@ class Catalog:
         for key in ("icons", "beasts", "artifacts", "heroes"):
             self.data.setdefault(key, {})
         self._tidy_heroes()
+        self._drop_duplicates()
         self._pictures: dict[str, np.ndarray] = {}
+
+    def _drop_duplicates(self) -> None:
+        """Items of different codes under one name were read off a card that hadn't changed (2026-12-11): drop
+        them, so they are read again."""
+        for kind in ("beasts", "artifacts"):
+            names = Counter(e.get("name") for e in self.data[kind].values())
+            for code in [c for c, e in self.data[kind].items() if names[e.get("name")] > 1]:
+                del self.data[kind][code]
 
     def _tidy_heroes(self) -> None:
         """Rename heroes kept under a misread name (one letter from a known one), and drop their pictures."""
@@ -343,8 +379,11 @@ class Catalog:
                                       "read": time.time()}
 
     def put_hero(self, hero: dict) -> None:
-        self.data["heroes"][hero["name"]] = {k: hero[k] for k in HERO_FIELDS} | {"read": time.time(),
-                                                                               "gear": hero.get("gear", {})}
+        before = self.data["heroes"].get(hero["name"], {})
+        code = hero.get("code") if hero.get("code") is not None else before.get("code")
+        self.data["heroes"][hero["name"]] = {k: hero[k] for k in HERO_FIELDS} | {
+            "read": time.time(), "gear": hero.get("gear", {}), "code": code,
+            "code_tried": code is None}    # no unique match: not read again just for that
 
 
 def slug(name: str) -> str:

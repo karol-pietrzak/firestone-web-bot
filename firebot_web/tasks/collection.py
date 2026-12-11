@@ -50,7 +50,10 @@ class Collection(Task):
         unpictured = [n for n in known if not self.catalog.picture_path(f"hero-{n}-art").exists()]
         regeared = [n for n in known if self._gear_now(game, n) not in (None, {int(k): v for k, v in
                                                                          known[n].get("gear", {}).items()})]
-        if heroes and (len(heroes) > len(known) or unpictured or regeared) \
+        from firebot_web.analytics.model import HERO_NAMES
+        uncoded = [n for n in known if n not in HERO_NAMES.values() and known[n].get("code") is None
+                   and not known[n].get("code_tried")]
+        if heroes and (len(heroes) > len(known) or unpictured or regeared or uncoded) \
                 and now - self._failed.get("heroes", 0) > RETRY_FAILED:
             todo["heroes"] = sorted(heroes)
         return todo
@@ -73,6 +76,7 @@ class Collection(Task):
     def _read_items(self, game: Game, kind: str, owned: list[int], stale: list[int]) -> None:
         game.go(kind)
         card, cat, done = CARDS[kind], self.catalog, 0
+        names_read = {e.get("name") for code, e in cat.data[kind].items() if int(code) not in stale}
         levels = getattr(game.socket.collection, kind)
         for code in stale:
             point = c.grid_point(kind, owned.index(code))
@@ -80,10 +84,21 @@ class Collection(Task):
                 report(game, f"[collection] {kind[:-1]} {code} is below the first rows of the list; "
                              f"scrolling to it isn't supported yet")
                 continue
-            game.click(point, wait=1.2)
-            img = game.shot()
-            if game.screen() != kind:
-                break
+            img = None
+            for wait in (1.2, 2.5):
+                game.click(point, wait=wait)
+                shot = game.shot()
+                if game.screen() != kind:
+                    break
+                # The card must have changed to this item: on 2026-12-11 three clicks in a row left the
+                # first beast's card up, and all three were read as it. Same name as another code: not yet.
+                name = c.read_words(shot, card.name)
+                if name and name not in names_read:
+                    img = shot
+                    break
+            if img is None:
+                game.save_shot(f"collection-{kind}-card-unchanged")
+                continue
             cat.save_picture(f"{kind[:-1]}-{code}-art", c.art(img, c.ART[kind]))
             name = c.read_words(img, card.name)
             rarity = c.read_words(img, card.rarity)
@@ -93,6 +108,7 @@ class Collection(Task):
                 continue
             r, lvl = levels[code]
             cat.put_item(kind, code, r, lvl, name, rarity, bonuses)
+            names_read.add(name)
             done += 1
         cat.save()
         if done:
@@ -119,16 +135,32 @@ class Collection(Task):
     # --- heroes ---------------------------------------------------------------------------------------------
 
     @staticmethod
-    def _gear_now(game, name: str) -> dict[int, int] | None:
-        """{slot: rarity} of a hero's gear in the game's latest data, for heroes whose code the bot knows; a
-        changed rarity means a new picture (the background is the rarity's colour). None: not known."""
-        from firebot_web.analytics.model import HERO_NAMES
+    def _data_heroes(game) -> list[dict]:
         store = getattr(game, "snapshot", None)
         data = store.get("SetHeroesReply") if store is not None else None
+        return data[0].get("list", []) if data and isinstance(data[0], dict) else []
+
+    def _match_code(self, game, name: str, img, taken: set[int]) -> int | None:
+        """The hero's code in the game's data: the built-in table for heroes the bot was taught, else the one hero
+        whose gear rarities are those on screen (new heroes; 2026-12-11: Asmondai, Danysa, Iseris)."""
+        from firebot_web.analytics.model import HERO_NAMES
         code = next((c for c, n in HERO_NAMES.items() if n == name), None)
-        if not data or code is None or not isinstance(data[0], dict):
+        if code is not None:
+            return code
+        others = taken | set(HERO_NAMES)
+        return c.match_hero_code(c.gear_signature(img), self._data_heroes(game), others)
+
+    def _gear_now(self, game, name: str, code: int | None = None) -> dict[int, int] | None:
+        """{slot: rarity} of a hero's gear in the game's latest data; a changed rarity means a new picture (the
+        background is the rarity's colour). None: the hero's code isn't known."""
+        from firebot_web.analytics.model import HERO_NAMES
+        if code is None:
+            code = next((c for c, n in HERO_NAMES.items() if n == name), None)
+        if code is None:
+            code = self.catalog.data["heroes"].get(name, {}).get("code")
+        if code is None:
             return None
-        hero = next((h for h in data[0].get("list", []) if isinstance(h, dict) and h.get("code") == code), None)
+        hero = next((h for h in self._data_heroes(game) if isinstance(h, dict) and h.get("code") == code), None)
         if hero is None:
             return None
         return {int(g["s"]): int(g.get("r", 0)) for g in hero.get("gearsRaw", []) if isinstance(g, dict) and "s" in g}
@@ -137,6 +169,7 @@ class Collection(Task):
         game.go("profile")
         game.click(c.PROFILE_FIRST_HERO, wait=1.5)
         seen: set[str] = set()
+        codes: set[int] = set()
         from firebot_web.analytics.model import HERO_NAMES
         known = set(HERO_NAMES.values()) | set(self.catalog.data["heroes"])
         for _ in range(count + 2):
@@ -150,7 +183,10 @@ class Collection(Task):
                 break                                # round the list once
             else:
                 self.catalog.save_picture(f"hero-{hero['name']}-art", c.art(img, c.HERO_ART))
-                gear = self._gear_now(game, hero["name"])
+                hero["code"] = self._match_code(game, hero["name"], img, codes)
+                if hero["code"] is not None:
+                    codes.add(hero["code"])
+                gear = self._gear_now(game, hero["name"], hero["code"])
                 for slot in (gear or c.GEAR_ICONS):
                     self.catalog.save_picture(f"gear-{hero['name']}-{slot}", c.gear_picture(img, slot))
                 hero["gear"] = {str(k): v for k, v in (gear or {}).items()}
