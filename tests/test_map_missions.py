@@ -53,6 +53,9 @@ class FakeGame:
     def go(self, screen):
         self.screen_now = "map"
 
+    def save_shot(self, name, img=None):
+        return f"{name}.png"
+
 
 def patch_vision(monkeypatch, game, candidates):
     from datetime import timedelta
@@ -135,3 +138,15 @@ def test_a_stale_end_time_is_forgotten(tmp_path):
     game = SimpleNamespace(socket=SimpleNamespace(map=state))
     nxt = MapMissions()._next_run(game)
     assert 1 not in state.running and abs((nxt - datetime.now()).total_seconds() - 1200) < 5
+
+
+def test_a_wrong_saved_pin_is_forgotten_and_the_mission_found_by_looking(monkeypatch, tmp_path):
+    # 2026-12-11: mission 26 was saved at (333, 275) but its pin showed at (613, 411); the bot tried the old
+    # place, found nothing, and stopped since every waiting mission was "known". It must look instead.
+    t = make_task(monkeypatch, tmp_path)
+    mm.save_pins({26: (333, 275), 5: (400, 300)})
+    game = FakeGame({(613, 411): (26, 77)}, idle={26: 4620})
+    patch_vision(monkeypatch, game, candidates=[(613, 411)])
+    t._start_idle(game, framed=True)
+    assert game.started == [26] and game.clicks[0] == (333, 275)
+    assert mm.load_pins() == {26: (613, 411), 5: (400, 300)}

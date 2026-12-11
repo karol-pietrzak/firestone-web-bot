@@ -294,6 +294,11 @@ class MapMissions(Task):
                                  f"of the screen's bars")
                 elif self._try_start(game, point, pins, pins[mission]) is None:
                     report(game, f"[map_missions] mission {mission}: {self._why}")
+                    if self._wrong_pin:
+                        # Nothing startable there (seen 2026-12-11: the saved place was wrong): forget it, so
+                        # the mission counts as unplaced and is looked for below, which learns its real place.
+                        del pins[mission]
+                        save_pins(pins)
             idle = game.socket.map.idle
             if idle is not None and not any(t not in pins for t in idle):
                 return   # every waiting mission was known: nothing left to look for
@@ -354,6 +359,7 @@ class MapMissions(Task):
         return True
 
     _why = ""
+    _wrong_pin = False   # the last _try_start opened no mission preview at all
 
     def _show(self, game: Game, at: tuple[int, int]) -> tuple[int, int] | None:
         """Screen point of the framed-map point `at`, in the first view that shows it clear of the bars."""
@@ -381,7 +387,8 @@ class MapMissions(Task):
         at = at or point
         game.click(point, wait=1.2)
         preview = game.shot()
-        if v.recognise(preview) != "mission_preview" or not v.is_green(preview, PREVIEW_START):
+        self._wrong_pin = v.recognise(preview) != "mission_preview"
+        if self._wrong_pin or not v.is_green(preview, PREVIEW_START):
             self._why = (f"its pin {at} opened '{v.recognise(preview)}', not a mission with a free Start "
                          f"({game.save_shot('map-pin-not-startable', preview)})")
             game.back_to("map")

@@ -19,6 +19,9 @@ DST = ROOT / "firebot_web" / "vision" / "templates"
 TEMPLATES = [
     # Screen anchors: a piece of each screen that is always there and nowhere else.
     ("screen_main", "back3.png", (1222, 266, 1256, 298)),         # Guild button icon (opaque part only)
+    # The same icon as the game has drawn it since 2026-12-10 evening: 1 px higher and resampled, which
+    # left the first one at 0.846, just under the threshold, so the main screen read as "lost".
+    ("screen_main_alt", "main_shifted.png", (1222, 265, 1256, 297)),
     ("screen_town", "after_close.png", (525, 2, 755, 36)),        # "Town - Irongard" banner
     ("screen_map", "map.png", (1105, 664, 1265, 706)),            # "Rank List" button
     ("screen_warfront", "warfront.png", (72, 30, 278, 58)),       # "Campaign level"

@@ -47,6 +47,8 @@ SCREEN_ORDER = [
     "guild", "guild_market", "arcane_crystal", "store", "bag_chests", "bag", "temple", "profile", "battle_pass", "mailbox", "events", "wm_daily", "wm_liberation", "wm_dungeon",
 ]
 MATCH_THRESHOLD = 0.85
+# Other looks of a screen's anchor, any of which recognises it.
+ALTERNATES = {"main": ("main_alt",)}
 
 
 @lru_cache(maxsize=None)
@@ -94,7 +96,7 @@ PREVIEW_CLOSE = (1023, 148)   # a mission preview's X
 def recognise(img: np.ndarray) -> str | None:
     """Which known screen is showing, or None."""
     for screen in SCREEN_ORDER:
-        if has(img, f"screen_{screen}"):
+        if any(has(img, f"screen_{name}") for name in (screen, *ALTERNATES.get(screen, ()))):
             return _popup_over_map(img) if screen == "map" else screen
     return None
 
