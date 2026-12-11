@@ -8,16 +8,22 @@ card on the bottom bar is bought in "Upgrade max" mode, so it catches up with th
 The game's own data (saved every few seconds) says the stage and the active guardian, so the bot goes to the
 Magic quarter only when a switch is due. There every guardian has a portrait along the bottom; the one shown
 has its damage under "Main attributes" (after a sword icon), and a green "Set active" button unless it is
-already the active one. The attributes panel is laid out differently by evolution (seen 2026-12-09: wider,
+already the active one. A guardian the player hasn't unlocked has a grey portrait (clicking it opens only its
+unlock condition), so the bot never picks one, and remembers which are locked so that a player without Ankaa
+gets no trip to the Magic quarter for her (rechecked once a day: she may be unlocked by then). The attributes panel is laid out differently by evolution (seen 2026-12-09: wider,
 with Biography inside it, at Evolution 5), so the damage is found next to the sword wherever it is.
 """
 
 from __future__ import annotations
 
+import json
+import time
 from datetime import datetime, timedelta
 
+import cv2
 import numpy as np
 
+from firebot_web.config import ROOT
 from firebot_web.game import Game
 from firebot_web.tasks.base import Task, report
 from firebot_web.tasks.fillers import GUARDIAN_CARD, UPGRADE_CARDS, card_affordable, ensure_mode, upgrade_mode
@@ -31,6 +37,30 @@ PORTRAITS = {VERMILION: (477, 665), GRACE: (590, 665), ANKAA: (690, 665), AZHAR:
 DAMAGE_AREA = (450, 230, 950, 460)    # where the attributes panel's "Main attributes" can be
 DAMAGE_TEXT = (42, -2, 182, 32)       # the damage, e.g. 3.01e165, from the sword icon's top left
 SET_ACTIVE = (180, 488, 352, 542)
+LOCKED_FILE = ROOT / "data" / "guardians.json"   # {"locked": [codes], "seen": time}: from the last visit
+LOCKED_FOR = 24 * 3600                          # how long that is trusted
+
+
+def locked_guardians(img: np.ndarray) -> set[int]:
+    """Guardians whose portrait is grey (not unlocked yet): colour saturation ~0, owned ones 130-200."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    return {code for code, (x, y) in PORTRAITS.items() if hsv[y - 25:y + 25, x - 30:x + 30, 1].mean() < 40}
+
+
+def known_locked() -> set[int]:
+    """Locked guardians as last seen, if that was within LOCKED_FOR; else none known."""
+    try:
+        data = json.loads(LOCKED_FILE.read_text())
+        if time.time() - float(data["seen"]) < LOCKED_FOR:
+            return {int(c) for c in data["locked"]}
+    except (OSError, ValueError, KeyError, TypeError):
+        pass
+    return set()
+
+
+def remember_locked(locked: set[int]) -> None:
+    LOCKED_FILE.parent.mkdir(parents=True, exist_ok=True)
+    LOCKED_FILE.write_text(json.dumps({"locked": sorted(locked), "seen": time.time()}))
 
 
 def shown_is_active(img: np.ndarray) -> bool:
@@ -66,8 +96,10 @@ class GuardianSwitch(Task):
     def late(self):
         return self.settings.get("late_guardian", "strongest")
 
-    def target(self, stage: int):
-        return ANKAA if stage < self.switch_stage else self.late
+    def target(self, stage: int, locked: set[int] | None = None):
+        """Ankaa below the switch stage (unless she is locked), then the late choice."""
+        locked = known_locked() if locked is None else locked
+        return ANKAA if stage < self.switch_stage and ANKAA not in locked else self.late
 
     def needed(self, game) -> bool:
         """Whether a switch is due, from the game's data alone (checked often: no screen is touched)."""
@@ -77,21 +109,29 @@ class GuardianSwitch(Task):
             return False
         if self._skip_run is not None and self._skip_run == getattr(socket, "last_empowerment", None):
             return False
-        want = self.target(stage)
+        locked = known_locked()
+        want = self.target(stage, locked)
         if want == "strongest":
             return active == ANKAA
-        return active != want
+        return active != want and want not in locked
 
     def run(self, game: Game) -> datetime:
         socket = game.socket
         stage, active = socket.stage, socket.guardian
         if stage is None or active is None or not self.needed(game):
             return datetime.now() + self.AFTER
-        want = self.target(stage)
         game.go("magic_quarter")
+        locked = locked_guardians(game.shot())
+        remember_locked(locked)
+        want = self.target(stage, locked)
+        if want in locked:
+            report(game, f"[guardian] {NAMES.get(want, want)} isn't unlocked yet; the active guardian stays")
+            return datetime.now() + self.AFTER
+        if want == "strongest" and active != ANKAA:
+            return datetime.now() + self.AFTER     # Ankaa turned out locked: nothing to switch away from
         damage: dict[int, float] = {}
         if want == "strongest":
-            for code in (VERMILION, GRACE, AZHAR):
+            for code in (c for c in (VERMILION, GRACE, AZHAR) if c not in locked):
                 img = self._show(game, code)
                 value = read_damage(img) if img is not None else None
                 if value is not None:
