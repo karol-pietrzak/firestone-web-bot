@@ -238,6 +238,47 @@ class TimerState:
             pass
 
 
+class CollectionState:
+    """What the player owns, as the server lists it: `beasts` and `artifacts` {code: (rarity, level)} and
+    `heroes` (codes). None until the list arrives (at login, and when the Scarab's game / Tavern loads). The
+    level-up and rarity-up replies are applied as they come, so a change shows before the next list."""
+
+    def __init__(self) -> None:
+        self.beasts: dict[int, tuple[int, int]] | None = None
+        self.artifacts: dict[int, tuple[int, int]] | None = None
+        self.heroes: set[int] | None = None
+
+    @staticmethod
+    def _items(raw) -> dict[int, tuple[int, int]]:
+        return {int(i["c"]): (int(i.get("rarity", i.get("r", 0))), int(i.get("level", i.get("l", 0))))
+                for i in raw if isinstance(i, dict) and "c" in i}
+
+    def on_message(self, msg: Message) -> None:
+        if not msg.incoming:
+            return
+        data = msg.data or []
+        try:
+            first = data[0] if data else None
+            if msg.name == "LoadScarabGameReply" and isinstance(first, dict) and "beasts" in first:
+                self.beasts = self._items(first["beasts"])
+            elif msg.name == "TavernLoadReply" and isinstance(first, dict) and "artifacts" in first:
+                self.artifacts = self._items(first["artifacts"])
+            elif msg.name == "SetHeroesReply" and isinstance(first, dict):
+                self.heroes = {int(h["code"]) for h in first.get("list", []) if isinstance(h, dict) and "code" in h}
+            elif msg.name == "UnlockHeroReply" and self.heroes is not None:
+                self.heroes.add(int(first))
+            elif msg.name in ("BeastLevelUpReply", "TavernLevelUpArtifactReply", "TavernRarityUpArtifactReply"):
+                items = self.beasts if msg.name.startswith("Beast") else self.artifacts
+                code = int(first)
+                if items is not None and code in items:
+                    r, lvl = items[code]
+                    items[code] = (r + 1, lvl) if "Rarity" in msg.name else (r, lvl + 1)
+            elif msg.name == "TavernCraftArtifactReply" and self.artifacts is not None:
+                self.artifacts.setdefault(int(first), (0, 1))
+        except (IndexError, KeyError, TypeError, ValueError):
+            pass
+
+
 def _first_int(data) -> int | None:
     try:
         return int(data[0])
@@ -377,6 +418,7 @@ class GameSocket:
         self.warfront = WarfrontState()
         self.daily = DailyClaims()
         self.timers = TimerState()
+        self.collection = CollectionState()
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -423,6 +465,7 @@ class GameSocket:
         self.warfront.on_message(msg)
         self.daily.on_message(msg)
         self.timers.on_message(msg)
+        self.collection.on_message(msg)
         if msg.name == "GetSystemMailsReply":
             try:
                 self.mail.on_message(msg, json.loads(text))

@@ -37,7 +37,10 @@ ROUTES: dict[str, list[tuple[str, tuple[int, int]]]] = {
     "chaos_rift": [("main", (1238, 115)), ("town", (1005, 100)), ("guild", (945, 400))],
     "tavern": [("main", (1238, 115)), ("town", (470, 620)), ("tavern_menu", (505, 360))],
     "scarab": [("main", (1238, 115)), ("town", (470, 620)), ("tavern_menu", (773, 360))],
-    "bag_chests": [("main", (948, 555))],   # the Bag button, above "Bag" in the bottom right
+    "bag_chests": [("main", (948, 555))],
+    "beasts": [("main", (1238, 115)), ("town", (470, 620)), ("tavern_menu", (773, 360)), ("scarab", (1205, 270))],
+    "artifacts": [("main", (1238, 115)), ("town", (470, 620)), ("tavern_menu", (505, 360)), ("tavern", (1205, 230))],
+    "profile": [("main", (55, 50))],          # the avatar: the character window, "My heroes" on its first tab   # the Bag button, above "Bag" in the bottom right
 }
 
 # A screen that can open in place of the target, and the click that turns it into the target. The library
