@@ -180,3 +180,16 @@ def test_report_names_learned_heroes(tmp_path, monkeypatch):
     cat.save()
     assert model.hero_name(13) == "Danysa" and model.hero_name(0) == "Boris" and model.hero_name(99) == "Hero 99"
     assert model.hero_info("Danysa")[:2] == ("Warrior", "Tank")
+
+
+def test_the_last_unmatched_hero_takes_the_last_code(monkeypatch, tmp_path):
+    monkeypatch.setattr(c, "CATALOG_DIR", tmp_path)
+    task = Collection({"enabled": True})
+    base = {"class": "warlock", "attack_style": "spellcaster", "specialization": "damage", "resource": "mana"}
+    task.catalog.put_hero({"name": "Danysa", "code": 13, **base})
+    task.catalog.put_hero({"name": "Iseris", **base})
+    snapshot = SimpleNamespace(get=lambda name: [{"list": [{"code": 13}, {"code": 14}, {"code": 0}]}])
+    game = SimpleNamespace(snapshot=snapshot,
+                           socket=SimpleNamespace(collection=SimpleNamespace(beasts=None, artifacts=None, heroes={13, 14})))
+    task._pair_last(game)
+    assert task.catalog.data["heroes"]["Iseris"]["code"] == 14            # code 0 is Boris (built-in)

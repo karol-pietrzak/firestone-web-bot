@@ -33,10 +33,24 @@ class Collection(Task):
             self._catalog = c.Catalog()
         return self._catalog
 
+    def _pair_last(self, game) -> None:
+        """One hero read without a code and one owned code without a name: they are each other (2026-12-11:
+        Iseris, whose 4 items include a common one, a gear colour not sampled yet)."""
+        from firebot_web.analytics.model import HERO_NAMES
+        heroes = self.catalog.data["heroes"]
+        unnamed = [n for n, h in heroes.items() if h.get("code") is None and n not in HERO_NAMES.values()]
+        named = set(HERO_NAMES) | {h.get("code") for h in heroes.values()}
+        loose = [h.get("code") for h in self._data_heroes(game) if isinstance(h, dict) and h.get("code") not in named]
+        owned = getattr(getattr(getattr(game, "socket", None), "collection", None), "heroes", None)
+        if len(unnamed) == 1 and len(loose) == 1 and owned is not None and len(heroes) >= len(owned):
+            heroes[unnamed[0]]["code"] = loose[0]
+            self.catalog.save()
+
     def _todo(self, game) -> dict[str, list]:
         owned = getattr(getattr(game, "socket", None), "collection", None)
         if owned is None:
             return {}
+        self._pair_last(game)
         todo: dict[str, list] = {}
         now = time.time()
         for kind in ("beasts", "artifacts"):
