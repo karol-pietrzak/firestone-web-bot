@@ -44,6 +44,7 @@ behind your other windows (or with the screen off), and has a settings page in y
 | Scarab's game: free Pharaoh's token | Claims the daily free token in the Scarab's game market (never the paid offers) |
 | Scarab's game: play the coins | Spins the Scarab's game with the coins you have |
 | Chaos rift: free hits | Uses the day's free hits in the guild's Chaos rift |
+| Beasts, artifacts and heroes | Reads each beast, ancient artifact and hero you own once (again after a level-up or rarity change): name, rarity, bonuses and what each bonus does, from the game's own tooltips, plus pictures from your screens. Analytics then shows which heroes they boost. New ones the game adds are learnt the same way; Upgrade and Rarity are never pressed |
 | Auto upgrade | Between tasks: spends the gold on the hero cards you choose, cheapest first, 100 levels at a time and then milestone by milestone; for the first minutes after an empowerment it uses "Upgrade max". Retries a boss the run is stuck below every few minutes (off by default) |
 | Auto skill | Between tasks: presses the hero skills in the order you set (off by default) |
 
@@ -63,7 +64,16 @@ research talents by priority, and the start screen after the game reloads.
 
 ![Team: each party hero's level, next milestone, share of party damage and gear](docs/screenshots/team.png)
 **Analytics → Team**: levels, the next ×2 milestone, each hero's share of party damage, and every gear piece
-with what its next enchant adds.
+with its picture, its enchant level and what the next enchant adds. A round badge and "Legendary seal" mark an
+item a seal can be applied to now.
+
+![Heroes to develop: heroes ranked by the beast and artifact bonuses that boost them](docs/screenshots/heroes-to-develop.png)
+**Analytics → Heroes to develop**: your heroes ranked by how many of your beast and artifact bonuses boost them
+(by specialization, resource, class or attack style), with where each boost comes from. Party heroes are marked.
+
+![Your beasts and artifacts with their bonuses](docs/screenshots/beasts-artifacts.png)
+**Analytics → Your beasts and artifacts**: each one's rarity, level and bonuses as the game shows them; bonuses
+for some heroes only are in bold, with the heroes they help.
 
 ![Levels and stage over the last runs](docs/screenshots/levels.png)
 **Analytics → Levels**: the party's levels and the stage, run after run.
@@ -149,6 +159,9 @@ It goes online only for these:
   only when you press **Update now**, from GitHub. [GitHub's privacy statement](https://docs.github.com/site-policy/privacy-policies/github-general-privacy-statement)
   applies to those requests.
 - **Links you click** (Report on GitHub, Release notes) open in your own browser.
+
+The pictures in Analytics (beasts, artifacts, heroes, gear, bonus icons) are cut from your own game screens while
+the bot reads your collection. They are kept in the data folder on your computer and are never uploaded.
 
 A problem report (Help → Make a report) is a zip made on your computer, with your name, portrait, chat and home
 folder removed; it is only sent if you attach it to an issue yourself.
