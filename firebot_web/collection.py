@@ -1,0 +1,333 @@
+"""Beasts, ancient artifacts and heroes as the game itself describes them, learnt by reading its screens.
+
+Nothing here is a fixed list of game content: what the player owns comes from the server's messages
+(net/socket.py CollectionState), and each item's name, rarity and bonuses are read once from its card (again
+when its level or rarity changes). A bonus is an icon and a value; the icon's meaning comes from the game's own
+tooltip ("Tank specialization: Increases all the main attributes of heroes with tank specialization"), read
+the first time that icon is seen and kept with a picture of the icon. A hero's class, attack style,
+specialization and resource come from the hero's window. New heroes, beasts, artifacts and bonus kinds the
+game adds later are learnt the same way.
+
+A bonus helps the heroes whose class, attack style, specialization or resource its description names; one
+that names none of them helps everyone (gold, firestones, all heroes, the guardian, war machines).
+"""
+
+from __future__ import annotations
+
+import difflib
+import json
+import re
+import time
+from collections import Counter
+from pathlib import Path
+
+import cv2
+import numpy as np
+import pytesseract
+
+from firebot_web.config import ROOT
+from firebot_web.vision import vision as v
+
+CATALOG_DIR = ROOT / "data" / "catalog"
+ICON_MATCH = 0.85
+ICON_SIZE = (40, 40)
+
+Rect = tuple[int, int, int, int]
+
+
+# --- reading ------------------------------------------------------------------------------------------
+
+def read_words(img: np.ndarray, rect: Rect, white: bool = True, block: bool = False, colour: bool = False) -> str:
+    """OCR of words: white text only (names on cards), bright coloured text (a hero's yellow name), or dark
+    text on a light background (tooltips)."""
+    x1, y1, x2, y2 = rect
+    part = img[y1:y2, x1:x2]
+    if colour:
+        hsv = cv2.cvtColor(part, cv2.COLOR_BGR2HSV)
+        mask = ((hsv[..., 2] > 190) & (hsv[..., 1] > 60)).astype(np.uint8) * 255
+    elif white:
+        hsv = cv2.cvtColor(part, cv2.COLOR_BGR2HSV)
+        mask = ((hsv[..., 2] > 185) & (hsv[..., 1] < 70)).astype(np.uint8) * 255
+    else:
+        gray = cv2.cvtColor(part, cv2.COLOR_BGR2GRAY)
+        mask = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)[1]
+        if mask.mean() > 127:
+            mask = 255 - mask
+    mask = cv2.resize(mask, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+    mask = 255 - cv2.threshold(mask, 127, 255, cv2.THRESH_BINARY)[1]
+    mask = cv2.copyMakeBorder(mask, 10, 10, 10, 10, cv2.BORDER_CONSTANT, value=255)
+    text = pytesseract.image_to_string(mask, config=f"--psm {6 if block else 7}")
+    return " ".join(text.split())
+
+
+_VALUE = re.compile(r"^\d{1,3}(?:,\d{3})*(?:\.\d+)?%?$")
+
+
+def read_value(img: np.ndarray, rect: Rect) -> str | None:
+    """A bonus value as the game prints it ("6,974%", "4.2%", "3,000"): four readings vote. The game writes
+    thousands with a comma, so a dot before exactly three digits is read as one (OCR mixes them up)."""
+    x1, y1, x2, y2 = rect
+    wider = (x1 + 6, y1 - 2, x2, y2 + 2)
+    readings = []
+    for reader in (v.read_text, v.read_white_text):
+        for r in (rect, wider):
+            text = reader(img, r, "0123456789.,%")
+            text = re.sub(r"\.(\d{3})(?!\d)", r",\1", text)
+            if _VALUE.match(text):
+                readings.append(text)
+    if not readings:
+        return None
+    return Counter(readings).most_common(1)[0][0]
+
+
+def value_number(text: str | None) -> float | None:
+    if not text:
+        return None
+    try:
+        return float(text.replace(",", "").rstrip("%"))
+    except ValueError:
+        return None
+
+
+def find_tooltip(img: np.ndarray) -> Rect | None:
+    """The game's beige tooltip box, if one is open."""
+    hsv = cv2.cvtColor(img, cv2.COLOR_BGR2HSV)
+    mask = ((hsv[..., 0] >= 10) & (hsv[..., 0] <= 30) & (hsv[..., 1] >= 25) & (hsv[..., 1] <= 90)
+            & (hsv[..., 2] >= 185)).astype(np.uint8)
+    n, _, stats, _ = cv2.connectedComponentsWithStats(mask)
+    boxes = [stats[i] for i in range(1, n) if stats[i][4] > 15000 and stats[i][2] > 250]
+    if not boxes:
+        return None
+    x, y, w, h, _ = max(boxes, key=lambda s: s[4])
+    return int(x), int(y), int(x + w), int(y + h)
+
+
+def read_tooltip(img: np.ndarray) -> tuple[str, str] | None:
+    """(title, description) of the open tooltip."""
+    box = find_tooltip(img)
+    if box is None:
+        return None
+    x1, y1, x2, y2 = box
+    title = _plain(img, (x1 + 8, y1 + 4, x2 - 8, y1 + 38), psm=7)
+    text = _plain(img, (x1 + 8, y1 + 38, x2 - 8, y2 - 4), psm=6)
+    return title, text
+
+
+def _plain(img: np.ndarray, rect: Rect, psm: int) -> str:
+    """Greyscale OCR without a threshold: the threshold turned "Increases" into "tnereases" (2026-12-11)."""
+    x1, y1, x2, y2 = rect
+    gray = cv2.resize(cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY), None, fx=2, fy=2,
+                      interpolation=cv2.INTER_CUBIC)
+    gray = cv2.copyMakeBorder(gray, 10, 10, 10, 10, cv2.BORDER_REPLICATE)
+    return " ".join(pytesseract.image_to_string(gray, config=f"--psm {psm}").split())
+
+
+# --- the screens -----------------------------------------------------------------------------------------
+
+class Card:
+    """Where an item card shows its name, rarity and six bonuses (icon, value)."""
+
+    def __init__(self, name: Rect, rarity: Rect, slots: list[tuple[Rect, Rect]]):
+        self.name, self.rarity, self.slots = name, rarity, slots
+
+
+def _slots(lefts: tuple[int, int], rights: tuple[int, int], tops: list[int], icon: int, value_w: int) -> list:
+    out = []
+    for (ix, vx) in (lefts, rights):
+        for top in tops:
+            out.append(((ix, top, ix + icon, top + icon), (vx, top + 8, vx + value_w, top + icon - 8)))
+    return out
+
+
+BEAST_CARD = Card((740, 568, 1040, 605), (915, 103, 1080, 135),
+                  _slots((683, 730), (947, 994), [400, 453, 506], 47, 96))
+ARTIFACT_CARD = Card((740, 586, 1040, 624), (930, 388, 1100, 418),
+                     _slots((700, 750), (895, 945), [430, 478, 526], 44, 132))
+
+# The list on the left: owned items first, by code, three to a row (2026-12-11, both screens).
+GRID = {"beasts": ([180, 330, 478], 170, 140), "artifacts": ([175, 330, 480], 160, 140)}
+GRID_VISIBLE_ROWS = 4
+CARD_AREA_NEUTRAL = (890, 250)       # the card's picture: a click there only closes a tooltip
+
+
+def grid_point(kind: str, index: int) -> tuple[int, int] | None:
+    xs, top, step = GRID[kind]
+    row, col = divmod(index, 3)
+    if row >= GRID_VISIBLE_ROWS:
+        return None
+    return xs[col], top + row * step
+
+
+HERO_NAME = (225, 80, 455, 112)
+HERO_FIELDS = {"class": (935, 47, 1100, 76), "attack_style": (935, 79, 1100, 108),
+               "specialization": (935, 111, 1100, 140), "resource": (935, 143, 1100, 172)}
+HERO_NEXT = (445, 325)               # the right arrow beside the hero
+PROFILE_FIRST_HERO = (480, 515)      # "My heroes" on the character window's first tab
+
+
+def _line(gray: np.ndarray) -> str:
+    gray = cv2.resize(gray, None, fx=3, fy=3, interpolation=cv2.INTER_CUBIC)
+    gray = cv2.copyMakeBorder(gray, 10, 10, 10, 10, cv2.BORDER_REPLICATE)
+    text = pytesseract.image_to_string(gray, config="--psm 7")
+    return " ".join(re.sub(r"[^A-Za-z' ]", " ", text).split())
+
+
+def read_plain(img: np.ndarray, rect: Rect) -> str:
+    """One line of plain text, greyscale without thresholding: best on the hero window's labels (a threshold
+    turned "Spellcaster" into "Spelicaster", 2026-12-11)."""
+    x1, y1, x2, y2 = rect
+    return _line(cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY))
+
+
+def read_name(img: np.ndarray, rect: Rect, known: set[str] | None = None) -> str:
+    """A hero's yellow name on its grey bar: four readings, the most common wins (greyscale on a tie). Each
+    reading alone missed one of seven heroes (Talia, Fini, Luana, Cirilo), never the same one."""
+    x1, y1, x2, y2 = rect
+    part = img[y1:y2, x1:x2]
+    hsv = cv2.cvtColor(part, cv2.COLOR_BGR2HSV)
+    readings = [_line(cv2.cvtColor(part, cv2.COLOR_BGR2GRAY)), read_words(img, rect, colour=True),
+                _line(255 - part[..., 0]), _line(hsv[..., 2])]
+    readings = [" ".join(re.sub(r"[^A-Za-z' ]", " ", r).split()) for r in readings]
+    readings = [r for r in readings if len(r) >= 2]
+    if not readings:
+        return ""
+    for r in readings:                     # a reading that is a hero's known name wins
+        if known and r in known:
+            return r
+    counts = Counter(readings)
+    top = max(counts.values())
+    return next(r for r in readings if counts[r] == top)
+
+
+def read_hero(img: np.ndarray, known: set[str] | None = None) -> dict | None:
+    name = read_name(img, HERO_NAME, known)
+    fields = {k: read_plain(img, r) for k, r in HERO_FIELDS.items()}
+    if not name or not all(fields.values()):
+        return None
+    return {"name": name, **{k: val.lower() for k, val in fields.items()}}
+
+
+# --- the catalog ---------------------------------------------------------------------------------------------
+
+class Catalog:
+    """data/catalog/catalog.json plus a picture of every bonus icon learnt (data/catalog/icons/<id>.png)."""
+
+    def __init__(self, folder: Path | None = None):
+        self.folder = folder or CATALOG_DIR
+        self.path = self.folder / "catalog.json"
+        try:
+            self.data = json.loads(self.path.read_text())
+        except (OSError, ValueError):
+            self.data = {}
+        for key in ("icons", "beasts", "artifacts", "heroes"):
+            self.data.setdefault(key, {})
+        self._pictures: dict[str, np.ndarray] = {}
+
+    def save(self) -> None:
+        self.folder.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(json.dumps(self.data, indent=1, sort_keys=True))
+
+    # icons
+    def _pictures_of(self, icon: str) -> list[np.ndarray]:
+        if icon not in self._pictures:
+            folder = self.folder / "icons"
+            files = sorted(folder.glob(f"{icon}.png")) + sorted(folder.glob(f"{icon}~*.png"))
+            self._pictures[icon] = [p for p in (cv2.imread(str(f)) for f in files) if p is not None]
+        return self._pictures[icon]
+
+    def match_icon(self, crop: np.ndarray) -> str | None:
+        crop = cv2.resize(crop, ICON_SIZE)
+        best, score = None, ICON_MATCH
+        for icon in self.data["icons"]:
+            for pic in self._pictures_of(icon):
+                s = float(cv2.matchTemplate(crop, pic, cv2.TM_CCOEFF_NORMED).max())
+                if s >= score:
+                    best, score = icon, s
+        return best
+
+    def add_icon(self, crop: np.ndarray, title: str, text: str) -> str:
+        """Learn an icon. A title close to one already known (an OCR slip, or the same icon drawn on another
+        card's background) adds this picture to that icon instead of making a second one."""
+        same = max(((difflib.SequenceMatcher(None, title.lower(), known["title"].lower()).ratio(), icon)
+                    for icon, known in self.data["icons"].items()), default=(0.0, None))
+        folder = self.folder / "icons"
+        folder.mkdir(parents=True, exist_ok=True)
+        if same[0] >= 0.85:
+            icon = same[1]
+            n = len(list(folder.glob(f"{icon}~*.png"))) + 2
+            cv2.imwrite(str(folder / f"{icon}~{n}.png"), cv2.resize(crop, ICON_SIZE))
+        else:
+            icon = re.sub(r"[^a-z0-9]+", "-", title.lower()).strip("-") or "bonus"
+            while icon in self.data["icons"]:
+                icon += "-x"
+            cv2.imwrite(str(folder / f"{icon}.png"), cv2.resize(crop, ICON_SIZE))
+            self.data["icons"][icon] = {"title": title, "text": text}
+        self._pictures.pop(icon, None)
+        return icon
+
+    # items
+    def stale(self, kind: str, owned: dict[int, tuple[int, int]]) -> list[int]:
+        """Owned codes not read yet, or read at another rarity or level."""
+        known = self.data[kind]
+        return sorted(c for c, (r, lvl) in owned.items()
+                      if str(c) not in known or (known[str(c)].get("r"), known[str(c)].get("l")) != (r, lvl))
+
+    def put_item(self, kind: str, code: int, r: int, lvl: int, name: str, rarity: str, bonuses: list) -> None:
+        self.data[kind][str(code)] = {"name": name, "rarity": rarity, "r": r, "l": lvl, "bonuses": bonuses,
+                                      "read": time.time()}
+
+    def put_hero(self, hero: dict) -> None:
+        self.data["heroes"][hero["name"]] = {k: hero[k] for k in HERO_FIELDS} | {"read": time.time()}
+
+
+# --- who a bonus helps ---------------------------------------------------------------------------------------
+
+def group_of(icon: dict) -> str | None:
+    """The hero group a bonus names, as one word: "heroes with tank specialization" or a title like "Mana
+    heroes" give "tank" / "mana". None: the bonus is for everyone (all heroes, gold, the guardian...)."""
+    text, title = icon.get("text", "").lower(), icon.get("title", "").lower().strip()
+    m = re.search(r"heroes with ([a-z]+)", text) or re.match(r"^([a-z]+) heroes$", title)
+    return m.group(1) if m else None
+
+
+def helps(icon: dict, hero: dict) -> bool:
+    """Whether a bonus is for this hero's group: its class, attack style, specialization or resource (words read
+    from the hero's own window, so groups the game adds later work too). Close spellings count (OCR slips)."""
+    group = group_of(icon)
+    if group is None:
+        return False
+    return any(hero.get(k) and difflib.SequenceMatcher(None, group, hero[k]).ratio() >= 0.8 for k in HERO_FIELDS)
+
+
+def hero_specific(icon: dict, heroes: list[dict]) -> bool:
+    return any(helps(icon, h) for h in heroes)
+
+
+def report(catalog: Catalog, owned_beasts=None, owned_artifacts=None, party: set[str] | None = None) -> dict:
+    """What the Analytics page shows: each owned beast and artifact with its bonuses (and the heroes each
+    helps), and every hero known with the bonuses that help them, most first."""
+    heroes = [dict(name=n, **h) for n, h in catalog.data["heroes"].items()]
+    icons = catalog.data["icons"]
+    items, per_hero = [], {h["name"]: [] for h in heroes}
+    for kind, owned in (("beasts", owned_beasts), ("artifacts", owned_artifacts)):
+        for code, entry in sorted(catalog.data[kind].items(), key=lambda kv: int(kv[0])):
+            if owned is not None and int(code) not in owned:
+                continue
+            bonuses = []
+            for b in entry.get("bonuses", []):
+                icon = icons.get(b.get("icon") or "", {})
+                who = [h["name"] for h in heroes if icon and helps(icon, h)]
+                bonuses.append({"title": icon.get("title") or "unknown bonus", "text": icon.get("text", ""),
+                                "value": b.get("value"), "heroes": who})
+                for name in who:
+                    per_hero[name].append({"item": entry.get("name"), "kind": kind[:-1], "title": icon["title"],
+                                           "value": b.get("value")})
+            items.append({"kind": kind[:-1], "code": int(code), "name": entry.get("name"), "rarity": entry.get("rarity"),
+                          "level": entry.get("l"), "bonuses": bonuses})
+    ranking = sorted(({"hero": h["name"], "class": h.get("class"), "attack_style": h.get("attack_style"),
+                       "specialization": h.get("specialization"), "resource": h.get("resource"),
+                       "in_party": bool(party and h["name"] in party), "boosts": per_hero[h["name"]]}
+                      for h in heroes),
+                     key=lambda r: (-len(r["boosts"]), -sum(value_number(b["value"]) or 0 for b in r["boosts"]),
+                                    r["hero"]))
+    return {"items": items, "heroes": ranking, "known_heroes": len(heroes)}

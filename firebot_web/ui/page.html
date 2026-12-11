@@ -381,6 +381,13 @@
   <section class="card"><h2>Seal upgrades available</h2>
     <p class="help">A seal raises the item's rarity one step: epic → legendary needs enchant 6, legendary → mythic needs enchant 9.</p>
     <div class="scroll"><table class="t" id="an-seals"></table></div></section>
+  <section class="card"><h2>Heroes to develop</h2>
+    <p class="help" id="col-note"></p>
+    <div class="scroll"><table class="t" id="col-heroes"></table></div></section>
+  <section class="card"><h2>Your beasts and artifacts</h2>
+    <p class="help">Each one's bonuses as the game shows them. A bonus in bold boosts only some heroes (named after it);
+      the others help every hero or the whole account. Hover a bonus for the game's own description.</p>
+    <div id="col-items"></div></section>
   <section class="card"><h2>How this is calculated</h2><ul id="an-notes" class="help"></ul></section>
 </div>
 <script>
@@ -823,6 +830,7 @@ async function loadAnalytics() {
   showChanges(r.changes || []);
   $('#an-notes').replaceChildren(...r.notes.map(n => el('li', {}, n)));
   showCrews(r.crews || {ready: false, reason: ''});
+  showCollection(r.collection || {items: [], heroes: [], known_heroes: 0});
 }
 
 const RARITY_CLASS = {Common: 1, Uncommon: 2, Rare: 3, Epic: 4, Legendary: 5, Mythic: 6, Titan: 7};
@@ -958,6 +966,31 @@ function showChanges(list) {
     el('span', {}, el('b', {}, `${c.hero} · ${c.slot}`), ` ${c.what} `, el('span', {class: 'mini'}, `(${c.boosts}${c.multiplier ? ' ×' + c.multiplier : ''})`)),
     c.party_damage_pct ? el('span', {class: 'tag' + (c.party_damage_pct > 0 ? ' ok' : '')}, `${c.party_damage_pct > 0 ? '+' : ''}${c.party_damage_pct}% party damage`) : el('span', {class: 'mini'}, '')))
     : [el('p', {class: 'help'}, 'No gear changes since the game last loaded.')]));
+}
+
+const RARITY_BY_NAME = {common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythic: 6, titan: 7};
+const cap = t => t ? t[0].toUpperCase() + t.slice(1) : '';
+function showCollection(c) {
+  const items = c.items || [], heroes = c.heroes || [];
+  $('#col-note').textContent = !c.known_heroes && !items.length
+    ? 'Nothing read yet. The bot reads your beasts, ancient artifacts and heroes by itself (Settings: "Beasts, ' +
+      'artifacts and heroes"), each once and again when it levels up.'
+    : 'Heroes boosted by the most of your beast and artifact bonuses first: developing them gets the most from what ' +
+      'you already own. Party heroes are marked. ' + (c.error ? 'Problem: ' + c.error : '');
+  $('#col-heroes').replaceChildren(row(['Hero', 'Class · style · role · resource', 'Boosts', 'From'], true),
+    ...heroes.map(h => row([h.in_party ? el('b', {}, h.hero + ' ★') : h.hero,
+      [h.class, h.attack_style, h.specialization, h.resource].map(cap).join(' · '),
+      String(h.boosts.length),
+      el('span', {class: 'help'}, h.boosts.map(b => `${b.item}: ${b.title} ${b.value || ''}`).join('; ') || '–')])));
+  $('#col-items').replaceChildren(...(items.length ? items.map(it => {
+    const n = RARITY_BY_NAME[(it.rarity || '').toLowerCase()] || 0;
+    return el('div', {style: 'margin:10px 0'},
+      el('div', {}, el('span', {class: 'chip ' + (n ? 'r' + n : ''), style: n ? 'color:#fff;border:0' : ''}, it.rarity || '?'),
+        ' ', el('b', {}, it.name || '?'), el('span', {class: 'help'}, ` ${it.kind} · level ${it.level ?? '?'}`)),
+      el('div', {class: 'chips', style: 'margin-top:6px'}, ...it.bonuses.map(b => el('span',
+        {class: 'chip', title: b.text || ''}, b.heroes.length ? el('b', {}, b.title) : b.title, ' ',
+        b.value || '?', b.heroes.length ? el('span', {class: 'help'}, ' → ' + b.heroes.join(', ')) : ''))));
+  }) : [el('div', {class: 'help'}, 'None read yet.')]));
 }
 
 function showCrews(c) {
