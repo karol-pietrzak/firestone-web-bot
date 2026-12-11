@@ -22,6 +22,7 @@ TEMPLATES = [
     # The same icon as the game has drawn it since 2026-12-10 evening: 1 px higher and resampled, which
     # left the first one at 0.846, just under the threshold, so the main screen read as "lost".
     ("screen_main_alt", "main_shifted.png", (1222, 265, 1256, 297)),
+    ("map_free_word", "map_preview_free.png", (898, 514, 958, 545)),   # running mission's "Free" (last 3 min)
     ("screen_town", "after_close.png", (525, 2, 755, 36)),        # "Town - Irongard" banner
     ("screen_map", "map.png", (1105, 664, 1265, 706)),            # "Rank List" button
     ("screen_warfront", "warfront.png", (72, 30, 278, 58)),       # "Campaign level"
