@@ -193,10 +193,11 @@ class TimerState:
     """Timers and facts the server states, so tasks need not read them off the screen.
 
     `guardians`: codes of the guardians the player owns (SetGuardiansReply lists only those, each with
-    "unlocked"). `research` / `alchemy`: {slot: end time} of running Firestone research and alchemy
-    experiments, local unix time; a slot absent is empty. All None until the game sends its list (at login and
-    whenever that screen loads). Ends arrive in server time: `offset` (server minus local clock) comes from
-    AskServerTimeReply.
+    "unlocked"). `research` / `alchemy`: {slot: START time} of running Firestone research and alchemy
+    experiments, local unix time; a slot absent is empty. The server gives no end or duration (the "t" of a
+    slot and both times in a start reply are the moment it started, checked 2026-12-11), so these say which
+    slots run, not when they end. All None until the game sends its list (at login and whenever that screen
+    loads). Times arrive in server time: `offset` (server minus local clock) comes from AskServerTimeReply.
     """
 
     def __init__(self) -> None:
