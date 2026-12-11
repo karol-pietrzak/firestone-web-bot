@@ -147,8 +147,11 @@
   .tag.ok { color: var(--ok); border-color: var(--ok); }
   .gearcell { display: inline-block; min-width: 34px; text-align: center; border-radius: 6px; padding: 1px 4px;
               margin: 1px; font-size: 12.5px; color: #fff; }
-  .r1,.r0 { background: #8a8a8a; } .r2 { background: #3f9d4a; } .r3 { background: #2f6fd1; } .r4 { background: #8a3fd1; }
-  .r5 { background: #e07a1f; } .r6 { background: #d13f3f; } .r7 { background: #b8952a; }
+  /* Rarity colours sampled from the game's own tiles (2026-12-11): gear and jewels for uncommon..legendary, a
+     common beast's frame, a mythic artifact's frame. Titan and above weren't on screen yet: placeholders. */
+  .r0 { background: #8a8a8a; } .r1 { background: #a18459; } .r2 { background: #439f3a; } .r3 { background: #013fc7; }
+  .r4 { background: #8016f3; } .r5 { background: #f57316; } .r6 { background: #81d7e0; color: #10303a; }
+  .r7 { background: #b8952a; }
   .scroll { overflow-x: auto; }
   :root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --bar: #257de0; }
   @media (prefers-color-scheme: dark) { :root { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --bar: #338ced; } }
