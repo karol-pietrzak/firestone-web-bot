@@ -30,6 +30,20 @@ def after_timer(remaining: timedelta, settings: dict) -> datetime:
     return datetime.now() + remaining + timedelta(seconds=5)
 
 
+def data_ends(game: Game, attr: str, slots=None) -> list[float] | None:
+    """End times (unix) the server gave for the running slots of `attr` in game.socket.timers ("research",
+    "alchemy"), only those in `slots` if given; None if the server's list hasn't arrived."""
+    timers = getattr(getattr(game, "socket", None), "timers", None)
+    ends = getattr(timers, attr, None)
+    if not isinstance(ends, dict):
+        return None
+    return [end for slot, end in ends.items() if slots is None or slot in slots]
+
+
+def until(end: float) -> timedelta:
+    return timedelta(seconds=max(0.0, end - time.time()))
+
+
 def click_green(game: Game, rect: v.Rect, limit: int = 6, wait: float = 1.5, screen: str | None = None) -> int:
     """Click green buttons in `rect` one at a time. Returns how many.
 
@@ -189,6 +203,11 @@ class Alchemist(Task):
     def run(self, game: Game) -> datetime:
         if not self.resources:
             return datetime.now() + timedelta(hours=6)  # nothing configured
+        # Every chosen experiment running and none near its end, by the server's own times: no visit.
+        ends = data_ends(game, "alchemy", self.resources)
+        window = free_window(self.settings) + timedelta(seconds=30)
+        if ends is not None and len(ends) == len(self.resources) and min(map(until, ends)) > window:
+            return after_timer(min(map(until, ends)), self.settings)
         game.go("alchemist")
         # Claim finished experiments (and free speedups) on the configured cards only: a green button on
         # another card could be that card's Start, spending a resource the user didn't choose.
@@ -206,6 +225,9 @@ class Alchemist(Task):
                 game.click(((button[0] + button[2]) // 2, (button[1] + button[3]) // 2), wait=1.5)
                 game.back_to("alchemist")
                 img = game.shot()
+        ends = data_ends(game, "alchemy")
+        if ends:
+            return after_timer(min(map(until, ends)), self.settings)
         timers = [v.read_duration(img, (x1 + 10, self.TIMER_Y[0], x2 - 10, self.TIMER_Y[1])) for x1, x2 in self.CARDS]
         soonest = earliest(*timers)
         if soonest is None:
@@ -237,9 +259,17 @@ class FirestoneResearch(Task):
     MAX_TREES = 6
 
     def run(self, game: Game) -> datetime:
+        # Both slots running and neither near its end, by the server's own times: nothing to do there yet.
+        ends = data_ends(game, "research")
+        window = free_window(self.settings) + timedelta(seconds=30)
+        if ends is not None and len(ends) == len(self.SLOT_TIMERS) and min(map(until, ends)) > window:
+            return after_timer(min(map(until, ends)), self.settings)
         game.go("library")
         click_green(game, self.SLOTS_AREA, limit=4, screen="library")   # Claim (and free speed-ups)
         self._fill_slots(game)
+        ends = data_ends(game, "research")
+        if ends:
+            return after_timer(min(map(until, ends)), self.settings)   # the server's times: nothing misread
         img = game.shot()
         timers = [v.read_duration(img, rect) for rect in self.SLOT_TIMERS]
         soonest = earliest(*timers)

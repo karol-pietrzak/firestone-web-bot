@@ -47,8 +47,12 @@ def locked_guardians(img: np.ndarray) -> set[int]:
     return {code for code, (x, y) in PORTRAITS.items() if hsv[y - 25:y + 25, x - 30:x + 30, 1].mean() < 40}
 
 
-def known_locked() -> set[int]:
-    """Locked guardians as last seen, if that was within LOCKED_FOR; else none known."""
+def known_locked(game=None) -> set[int]:
+    """Locked guardians: from the server's list of the player's guardians if it arrived, else as last seen in
+    the Magic quarter within LOCKED_FOR, else none known."""
+    owned = getattr(getattr(getattr(game, "socket", None), "timers", None), "guardians", None)
+    if isinstance(owned, set) and owned:
+        return set(PORTRAITS) - owned
     try:
         data = json.loads(LOCKED_FILE.read_text())
         if time.time() - float(data["seen"]) < LOCKED_FOR:
@@ -109,7 +113,7 @@ class GuardianSwitch(Task):
             return False
         if self._skip_run is not None and self._skip_run == getattr(socket, "last_empowerment", None):
             return False
-        locked = known_locked()
+        locked = known_locked(game)
         want = self.target(stage, locked)
         if want == "strongest":
             return active == ANKAA
@@ -121,7 +125,8 @@ class GuardianSwitch(Task):
         if stage is None or active is None or not self.needed(game):
             return datetime.now() + self.AFTER
         game.go("magic_quarter")
-        locked = locked_guardians(game.shot())
+        owned = getattr(getattr(socket, "timers", None), "guardians", None)
+        locked = set(PORTRAITS) - owned if isinstance(owned, set) and owned else locked_guardians(game.shot())
         remember_locked(locked)
         want = self.target(stage, locked)
         if want in locked:
