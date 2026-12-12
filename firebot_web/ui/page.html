@@ -175,13 +175,14 @@
   .tile .meter > i { background: #fff; }
   .tile.best { outline: 2px solid var(--text); outline-offset: 1px; }
   .tile.empty { background: var(--line); color: var(--muted); }
-  /* A seal that can be applied now: a wax-seal badge in the colour of the rarity it raises the item to. */
+  /* A seal the slot holds: a wax-seal badge in the colour of the rarity it raises the item to. */
   .tile .sealmark { position: absolute; top: 3px; right: 3px; width: 22px; height: 22px; border-radius: 50%;
                     display: grid; place-items: center; font-size: 12px; font-weight: 800; color: #fff;
                     border: 2px solid #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.35), 0 1px 3px rgba(0,0,0,.5);
                     text-shadow: 0 1px 1px rgba(0,0,0,.45); }
   .sealline { font-size: 10px; line-height: 1.2; text-align: center; font-weight: 600; color: var(--text);
               margin-top: 1px; }
+  .sealline.need { color: var(--muted); font-weight: 500; }
   .sealline .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 3px; vertical-align: 0; }
   .tile .gearpic { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; margin-bottom: 2px; }
   .gain { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 1px; font-variant-numeric: tabular-nums; min-height: 13px; }
@@ -379,7 +380,8 @@
     <div class="bench" id="team-bench"></div>
     <p class="help" style="margin-top:10px">Tiles: gear in slot order, colour = rarity, bar = enchant level out of its maximum.
       Under a tile: what its next enchant adds to party damage, and its void-crystal cost. The outlined tile is the best next enchant.
-      A round badge and "Legendary seal" / "Mythic seal" under a tile: that seal can be applied to the item now.</p>
+      A round badge and "Legendary seal" / "Mythic seal" under a tile: that slot holds the seal, and it raises the item by
+      itself (to legendary at enchant 6, to mythic at 9). Grey "needs … seal": the item is ready for it, but the slot holds none.</p>
   </section>
   <section class="card"><h2>Levels this run</h2>
     <p class="help" id="lv-note"></p>
@@ -400,8 +402,9 @@
   <section class="card"><h2>Best enchants for party damage</h2>
     <p class="help">Each enchant level roughly doubles that item's effect. Ranked by party damage gained per void crystal.</p>
     <div class="scroll"><table class="t" id="an-plan"></table></div></section>
-  <section class="card"><h2>Seal upgrades available</h2>
-    <p class="help">A seal raises the item's rarity one step: epic → legendary needs enchant 6, legendary → mythic needs enchant 9.</p>
+  <section class="card"><h2>Items waiting for a seal</h2>
+    <p class="help">Enchanted far enough for the next rarity, but their slot holds no seal for it: epic → legendary from enchant 6,
+      legendary → mythic from enchant 9. The effect is what that seal would give.</p>
     <div class="scroll"><table class="t" id="an-seals"></table></div></section>
   <section class="card"><h2>Heroes to develop</h2>
     <p class="help" id="col-note"></p>
@@ -864,10 +867,12 @@ function gearTiles(h, best) {
   return el('div', {class: 'gear'}, ...h.gear.map(g => {
     const n = RARITY_CLASS[g.rarity] || 0;
     const isBest = best && best.hero === h.name && best.slot === g.slot;
+    const held = (g.seals_held || [])[0];          // the seal this slot uses next
     const tile = el('div', {class: 'tile ' + (n ? 'r' + n : 'empty') + (isBest ? ' best' : '') + (g.picture ? ' pic' : '')},
       g.picture ? el('img', {src: g.picture, alt: '', class: 'gearpic'}) : '',
-      g.seal_ready ? el('span', {class: 'sealmark r' + (RARITY_CLASS[g.seal_ready] || 0),
-        title: `A ${g.seal_ready.toLowerCase()} seal can be applied now: it raises this item to ${g.seal_ready}`}, '⬆') : '',
+      held ? el('span', {class: 'sealmark r' + (RARITY_CLASS[held] || 0),
+        title: `This slot holds a ${held.toLowerCase()} seal: it raises the item to ${held} by itself` +
+          (held === 'Legendary' ? ' at enchant 6' : held === 'Mythic' ? ' at enchant 9' : '')}, '⬆') : '',
       el('div', {}, SLOT_SHORT[g.slot] || g.slot),
       el('b', {}, g.cap ? `${g.level}/${g.cap}` : '–'),
       el('div', {class: 'meter'}, el('i', {style: `width:${g.cap ? Math.round(100 * g.level / g.cap) : 0}%`})));
@@ -875,8 +880,9 @@ function gearTiles(h, best) {
     const gain = !nx ? (g.cap && g.level >= g.cap ? 'max' : '')
       : (nx.party_damage_pct > 0 ? `+${nx.party_damage_pct}% · ${fmt(nx.cost)}` : `×${nx.multiplier} ${g.attribute.split('+')[0]}`);
     return el('div', {}, tile, el('div', {class: 'gain'}, gain),
-      g.seal_ready ? el('div', {class: 'sealline'}, el('span', {class: 'dot r' + (RARITY_CLASS[g.seal_ready] || 0)}),
-        `${g.seal_ready} seal`) : '');
+      held ? el('div', {class: 'sealline'}, el('span', {class: 'dot r' + (RARITY_CLASS[held] || 0)}),
+        (g.seals_held.length > 1 ? g.seals_held.join(' + ') : held) + ' seal') : '',
+      g.seal_needed ? el('div', {class: 'sealline need'}, `needs ${g.seal_needed.toLowerCase()} seal`) : '');
   }));
 }
 

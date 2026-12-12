@@ -79,3 +79,16 @@ def test_report_shows_class_role_and_share():
     assert (burt["class"], burt["role"]) == ("Rogue", "Damage")
     shares = [h["damage_share_pct"] for h in r["heroes"] if h["in_party"]]
     assert round(sum(shares)) == 100
+
+
+def test_seals_the_slot_holds():
+    # Game data of 2026-12-12: Astrid's epic wrist at 6 holds no seal (the game shows none), Blaze's epic boots at 3
+    # hold a mythic seal, a legendary chest holds the legendary seal it was raised with (used, not shown).
+    store = snapshot()
+    store.messages["SetHeroesReply"][0]["list"][1]["gearSealsRaw"] = {"ls": [0, 1], "ms": [2], "ts": [], "as": [], "cs": []}
+    store.messages["SetHeroesReply"][0]["list"][1]["gearsRaw"] = gear((5, 6), (4, 3), (4, 3), (4, 6), (3, 2), (4, 3), (3, 2), (3, 2))
+    gear_of = {g["slot"]: g for h in build_report(store)["heroes"] if h["code"] == 8 for g in h["gear"]}
+    assert "seals_held" not in gear_of["Weapon"]                         # legendary already: its seal is used
+    assert gear_of["Chest"]["seals_held"] == ["Legendary"] and "seal_needed" not in gear_of["Chest"]
+    assert gear_of["Boots"]["seals_held"] == ["Mythic"]                  # needs a legendary one before it is used
+    assert "seals_held" not in gear_of["Wrist"] and gear_of["Wrist"]["seal_needed"] == "Legendary"
