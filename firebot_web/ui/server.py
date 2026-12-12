@@ -102,10 +102,11 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                     limit = 200
                 direction = args.get("dir", "") if args.get("dir") in ("in", "out") else ""
                 self._json(messages.recent(limit, args.get("q", ""), direction))
-            elif re.fullmatch(r"/catalog/(icons|pictures)/[A-Za-z0-9_.~-]+\.png", self.path):
-                # Pictures the bot took from the player's own game screens (data/catalog), for Analytics.
+            elif re.fullmatch(r"/catalog/(icons|pictures)/[A-Za-z0-9_.~-]+\.png(\?v=\d+)?", self.path):
+                # Pictures the bot took from the player's own game screens (data/catalog), for Analytics. ?v= is
+                # the file's time, so a picture taken again is fetched again rather than kept from the cache.
                 from firebot_web.collection import CATALOG_DIR
-                path = CATALOG_DIR / self.path[len("/catalog/"):]
+                path = CATALOG_DIR / self.path[len("/catalog/"):].split("?")[0]
                 if path.is_file():
                     body = path.read_bytes()
                     self.send_response(200)

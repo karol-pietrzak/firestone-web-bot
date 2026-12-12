@@ -288,6 +288,14 @@ def read_hero(img: np.ndarray, known: set[str] | None = None) -> dict | None:
     return {"name": name, **{k: val.lower() for k, val in fields.items()}}
 
 
+def _replace(path: Path, data: bytes) -> None:
+    """Write a file whole: the Analytics page reads the catalog and its pictures while the bot writes them, and a
+    half-written file showed as an empty catalog or a broken picture (2026-12-12)."""
+    tmp = path.with_name(path.name + ".tmp")
+    tmp.write_bytes(data)
+    tmp.replace(path)
+
+
 # --- the catalog ---------------------------------------------------------------------------------------------
 
 class Catalog:
@@ -332,7 +340,7 @@ class Catalog:
 
     def save(self) -> None:
         self.folder.mkdir(parents=True, exist_ok=True)
-        self.path.write_text(json.dumps(self.data, indent=1, sort_keys=True))
+        _replace(self.path, json.dumps(self.data, indent=1, sort_keys=True).encode())
 
     # icons
     def _pictures_of(self, icon: str) -> list[np.ndarray]:
@@ -379,11 +387,13 @@ class Catalog:
     def save_picture(self, name: str, img: np.ndarray) -> None:
         path = self.picture_path(name)
         path.parent.mkdir(parents=True, exist_ok=True)
-        cv2.imwrite(str(path), img)
+        ok, png = cv2.imencode(".png", img)
+        if ok:
+            _replace(path, png.tobytes())
 
     def picture_url(self, name: str) -> str | None:
         path = self.picture_path(name)
-        return f"/catalog/pictures/{path.name}" if path.exists() else None
+        return f"/catalog/pictures/{path.name}?v={path.stat().st_mtime_ns // 1_000_000}" if path.exists() else None
 
     # items
     def stale(self, kind: str, owned: dict[int, tuple[int, int]]) -> list[int]:
