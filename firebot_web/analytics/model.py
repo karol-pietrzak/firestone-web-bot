@@ -34,6 +34,9 @@ HERO_NAMES = {0: "Boris", 1: "Solaine", 2: "Talia", 3: "Burt", 4: "Benedictus", 
 RARITY = {0: "None", 1: "Common", 2: "Uncommon", 3: "Rare", 4: "Epic", 5: "Legendary", 6: "Mythic", 7: "Titan",
           8: "Angel", 9: "Celestial"}
 
+# gearSealsRaw key -> the rarity that seal raises an item to
+SEAL_RARITY = {"ls": 5, "ms": 6, "ts": 7, "as": 8, "cs": 9}
+
 # slot index -> (name, tier, scope, attribute)
 SLOTS = {
     0: ("Weapon", 1, "hero", "damage"),
@@ -259,11 +262,18 @@ def build_report(store, live=None) -> dict:
             cap = 2 * rarity
             gear.append({"slot": slot_name, "s": g["s"], "r": rarity, "rarity": RARITY.get(rarity, str(rarity)),
                          "level": level, "cap": cap, "scope": scope, "attribute": attr})
-            # Seals raise rarity one step: epic -> legendary at enchant >= 6, legendary -> mythic at >= 9.
+            # gearSealsRaw lists, per seal, the slots that hold it (ls legendary, ms mythic, ...). A held seal raises
+            # the item by itself once it is one rarity below and enchanted far enough: no epic item at enchant 6+
+            # sits in a slot holding a legendary seal (2026-12-12, 19 heroes). Astrid's wrist (epic, 6, no seal)
+            # was shown with a seal badge though the game shows none: only held seals get the badge now.
+            held = [RARITY[SEAL_RARITY[k]] for k in SEAL_RARITY
+                    if g["s"] in (h.get("gearSealsRaw") or {}).get(k, []) and SEAL_RARITY[k] > rarity]
+            if held:
+                gear[-1]["seals_held"] = held
             for need_rarity, need_level, to, seal in ((4, 6, "Legendary", "legendary seal"),
                                                       (5, 9, "Mythic", "mythic seal")):
-                if rarity == need_rarity and level >= need_level:
-                    gear[-1]["seal_ready"] = to
+                if rarity == need_rarity and level >= need_level and to not in held:
+                    gear[-1]["seal_needed"] = to
                     now, after = rarity_mult(rarity, g["s"]), rarity_mult(rarity + 1, g["s"])
                     seals.append({"hero": name, "in_party": in_party, "slot": slot_name, "scope": scope,
                                   "attribute": attr, "from": RARITY[rarity], "to": to, "seal": seal,
@@ -299,7 +309,7 @@ def build_report(store, live=None) -> dict:
             "gold_level": gold_levels.get(code, 1),
             "milestone": milestone_info(gold_levels.get(code, 1)) if in_party else None,
             "slot_index": party.index(code) if in_party else None,
-            "gear": gear, "seals_legendary": h.get("gearSealsRaw", {}).get("ls", []),
+            "gear": gear,
         })
 
     damage_plan = sorted((o for o in options if o["party_damage_gain_pct"] > 0),
