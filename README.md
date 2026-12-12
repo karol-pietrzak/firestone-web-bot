@@ -101,6 +101,12 @@ restarts. Settings, logs and the queue stay. The version you have is shown next 
 Help → App version. (On a Mac it works once the app is in Applications or another folder of yours, not run
 straight from the disk image.)
 
+**Languages and numbers:** Settings → General → *Language* switches the app to English, Polski, Português,
+Español, Deutsch, Українська or tlhIngan Hol (Klingon). Names from the game (heroes, beasts, items) stay as the game
+writes them. *Big numbers* shows gold and firestones the way the game does: scientific (3.80e990) or the game's
+letters (K, M, B, T, then aa = 1e15, ab = 1e18 …: 3.8mn), following the game's own *Scientific notation* setting
+unless you pick one.
+
 Then, in the app window:
 
 1. Press **Open game**. Chrome opens on the game; log in on Armor Games and start the game.
@@ -239,6 +245,10 @@ the Mac. How the app is packaged: see [PACKAGING.md](PACKAGING.md).
 Layout: `firebot_web/browser` (Chrome + canvas), `net` (WebSocket listener and message log), `vision`
 (screen reading), `analytics/` (account report, run summaries), `game.py` (navigation and recovery),
 `tasks/` (one class per feature), `scheduler.py`, `settings.py` + `ui/` (settings page).
+
+Translations: `firebot_web/ui/i18n/<code>.json` maps each English text to the language (`{0}`, `{1}` stand for
+numbers and names). `tools/i18n_strings.py` lists every English text the app shows; `tests/test_i18n.py` fails when
+one has no translation, so add it to each file.
 
 Changes go through a pull request; releases are tagged `vX.Y.Z`.
 

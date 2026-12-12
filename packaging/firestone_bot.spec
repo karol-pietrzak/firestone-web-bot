@@ -17,6 +17,7 @@ VERSION = os.environ.get("FIREBOT_VERSION") or subprocess.run(
 datas = [
     (str(ROOT / "firebot_web/vision/templates"), "firebot_web/vision/templates"),
     (str(ROOT / "firebot_web/ui/page.html"), "firebot_web/ui"),
+    (str(ROOT / "firebot_web/ui/i18n"), "firebot_web/ui/i18n"),
 ]
 binaries = []
 
