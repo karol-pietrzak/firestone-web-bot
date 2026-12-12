@@ -128,6 +128,7 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                     report["collection"] = collection.report(collection.Catalog(), party=set(report.get("party") or []))
                     pictures = collection.Catalog()
                     for hero in report.get("heroes", []):
+                        hero["picture"] = pictures.picture_url(f"hero-{hero.get('name')}-art")
                         for g in hero.get("gear", []):
                             g["picture"] = pictures.picture_url(f"gear-{hero.get('name')}-{g.get('s')}")
                 except Exception as e:   # extra view only: the rest of the report still shows
