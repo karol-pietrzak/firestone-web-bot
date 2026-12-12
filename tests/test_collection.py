@@ -102,7 +102,7 @@ def test_pictures_are_the_clean_card_art(tmp_path):
     assert cat.stale("beasts", {3: (2, 10)}) == [3]                 # read, but no picture yet
     cat.save_picture("beast-3-art", pic)
     assert cat.stale("beasts", {3: (2, 10)}) == []
-    assert c.report(cat)["items"][0]["picture"] == "/catalog/pictures/beast-3-art.png"
+    assert c.report(cat)["items"][0]["picture"].startswith("/catalog/pictures/beast-3-art.png?v=")
 
 
 def test_server_serves_catalog_pictures_only(tmp_path, monkeypatch):
@@ -122,9 +122,11 @@ def test_server_serves_catalog_pictures_only(tmp_path, monkeypatch):
     srv = server.start(Settings(cfg), Control(), 0)
     base = f"http://127.0.0.1:{srv.server_address[1]}"
     try:
-        with urllib.request.urlopen(base + "/catalog/pictures/hero-talia.png") as r:
-            assert r.headers["Content-Type"] == "image/png" and r.read()[:4] == b"\x89PNG"
-        for bad in ("/catalog/pictures/../config.yaml", "/catalog/other/x.png", "/catalog/pictures/nope.png"):
+        for ok in ("/catalog/pictures/hero-talia.png", "/catalog/pictures/hero-talia.png?v=1797100000000"):
+            with urllib.request.urlopen(base + ok) as r:
+                assert r.headers["Content-Type"] == "image/png" and r.read()[:4] == b"\x89PNG"
+        for bad in ("/catalog/pictures/../config.yaml", "/catalog/other/x.png", "/catalog/pictures/nope.png",
+                    "/catalog/pictures/hero-talia.png?x=../a"):
             try:
                 urllib.request.urlopen(base + bad)
                 raise AssertionError(bad)
