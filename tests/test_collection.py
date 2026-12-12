@@ -213,3 +213,18 @@ def test_hero_window_resource_and_junk_names(tmp_path):
     again = c.Catalog(tmp_path)
     assert set(again.data["heroes"]) == {"Leo"}
     assert sorted(p.name for p in (tmp_path / "pictures").iterdir()) == ["gear-leo-0.png", "hero-leo-art.png"]
+
+
+def test_hero_known_by_picture_when_the_name_is_unreadable(tmp_path):
+    # "Ina" read as "eee eee" (2026-12-12): her picture, taken on an earlier visit, says who she is.
+    shot = img("hero_detail_ina")
+    assert c.read_hero(shot, {"Ina", "Leo"}) is None or c.read_hero(shot, {"Ina", "Leo"})["name"] != "Ina"
+    cat = c.Catalog(tmp_path)
+    for name, fields in (("Ina", ("rogue", "ranged", "damage", "energy")), ("Leo", ("paladin", "melee", "tank", "mana"))):
+        cat.put_hero(dict(zip(("class", "attack_style", "specialization", "resource"), fields), name=name))
+    cat.save_picture("hero-Ina-art", img("hero_art_ina"))                  # an earlier, different frame
+    cat.save_picture("hero-Leo-art", c.art(img("hero_detail_mana"), c.HERO_ART))
+    assert cat.hero_by_picture(c.art(shot, c.HERO_ART)) == "Ina"
+    assert cat.hero_by_picture(c.art(img("hero_detail"), c.HERO_ART)) is None   # Talia: not known here
+    assert c.read_hero(shot, name="Ina") == {"name": "Ina", "class": "rogue", "attack_style": "ranged",
+                                             "specialization": "damage", "resource": "energy"}

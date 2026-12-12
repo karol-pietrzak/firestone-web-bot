@@ -193,6 +193,9 @@ class Collection(Task):
             hero = c.read_hero(img, known)
             if hero is not None and hero["name"] not in known and len(self.catalog.data["heroes"]) >= count:
                 hero = None                          # every hero owned is known already: a misread name
+            if hero is None:                         # a name Tesseract can't read: the hero's picture says who
+                by_picture = self.catalog.hero_by_picture(c.art(img, c.HERO_ART))
+                hero = c.read_hero(img, known, name=by_picture) if by_picture else None
             if hero is None:
                 game.save_shot("collection-hero-unread", img)
             elif hero["name"] in seen:
