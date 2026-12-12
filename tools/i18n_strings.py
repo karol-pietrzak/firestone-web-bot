@@ -1,0 +1,143 @@
+"""List the English texts the app shows, for the translations in firebot_web/ui/i18n/.
+
+    python tools/i18n_strings.py > en.json
+
+Texts come from the page (markup, and string literals in its script), the settings (labels, help, options) and
+the bot's log lines (report()/print() f-strings, with each {expression} made a {0}, {1}… placeholder). Texts
+written by the page with ${…} become patterns the same way. Prints a JSON object: English -> "" (to fill).
+"""
+from __future__ import annotations
+
+import ast
+import json
+import re
+import sys
+from html.parser import HTMLParser
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+WORDS = re.compile(r"[A-Za-z]{3,}")
+NOT_TEXT = {"#settings, .help, option", "chip bonus", "sealline need", "Content-Type", "shots/", ", minute:", "}. Every 25 levels doubles a hero"}
+NAMES = {"English", "Polski", "Português", "Español", "Deutsch", "Українська", "tlhIngan Hol (Klingon)", "Firestone Bot"}
+
+
+def keep(t: str) -> bool:
+    t = t.strip()
+    if not t or not WORDS.search(t) or len(t) > 600:
+        return False
+    if re.fullmatch(r"[\w.#:\-\[\]=>*~ ]+", t) and (" " not in t or t.startswith(("#", "."))) and not t[:1].isupper():
+        return False                                   # ids, classes, selectors, keys
+    if re.search(r"^(/api|https?:|var\(|rgba?\(|translate|matrix|M\d|\d+px)", t) or "=>" in t or "${" in t:
+        return False
+    if re.fullmatch(r"(\{\d\}[\s:·,/()\-–+×%]*)+", t):
+        return False
+    if ";" in t and ":" in t or t.startswith(("[", ".", "/", "{0}.json")) or re.fullmatch(r"[A-Z]{2,10}", t) \
+            or re.fullmatch(r"[a-z]+/[a-z+.-]+|[\w-]+:\s*\S+|[a-z-]+ [a-z-]*r|\w+-\w+ .*", t) or t in NOT_TEXT:
+        return False                                   # css, selectors, mime types, tag and class names
+    if t in NAMES:
+        return False
+    return len(re.sub(r"\{\d\}", "", t).strip()) >= 3
+
+
+def placeholders(template: str, rx: re.Pattern) -> str:
+    n = iter(range(10))
+    return rx.sub(lambda m: "{%d}" % next(n, 9), template)
+
+
+class Markup(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.out, self.skip = [], 0
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ("script", "style"):
+            self.skip += 1
+        for k, v in attrs:
+            if k in ("title", "placeholder", "aria-label") and v:
+                self.out.append(v)
+
+    def handle_endtag(self, tag):
+        if tag in ("script", "style"):
+            self.skip -= 1
+
+    def handle_data(self, data):
+        if not self.skip:
+            self.out.append(" ".join(data.split()))
+
+
+def page_texts() -> list[str]:
+    html = (ROOT / "firebot_web/ui/page.html").read_text()
+    m = Markup()
+    m.feed(html)
+    texts = list(m.out)
+    script = "\n".join(re.findall(r"<script[^>]*>(.*?)</script>", html, re.S))
+    script = re.sub(r"^\s*//.*$", "", script, flags=re.M)
+    for q in ("'", '"'):
+        texts += [t.replace("\\'", "'") for t in re.findall(rf"{q}((?:[^{q}\\\n]|\\.)*){q}", script)]
+    for t in re.findall(r"`([^`]*)`", script):
+        texts.append(placeholders(t, re.compile(r"\$\{(?:[^{}]|\{[^{}]*\})*\}")))
+    return texts
+
+
+def settings_texts() -> list[str]:
+    sys.path.insert(0, str(ROOT))
+    from firebot_web.settings import SECTIONS
+    out = []
+    for s in SECTIONS:
+        out += [s.title, s.help]
+        for f in s.fields:
+            out += [f.label, f.help] + [label for _, label in f.options]
+    return out
+
+
+def log_texts() -> list[str]:
+    out = []
+    for path in (ROOT / "firebot_web").rglob("*.py"):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if not isinstance(node, ast.Call):
+                continue
+            name = getattr(node.func, "id", getattr(node.func, "attr", ""))
+            if name not in ("report", "print", "RuntimeError", "log", "info", "warning") or not node.args:
+                continue
+            arg = node.args[-1]
+            if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                out.append(arg.value)
+            elif isinstance(arg, ast.JoinedStr):
+                parts, n = [], 0
+                for v in arg.values:
+                    if isinstance(v, ast.Constant):
+                        parts.append(str(v.value))
+                    else:
+                        parts.append("{%d}" % min(n, 9))
+                        n += 1
+                out.append("".join(parts))
+    return [re.sub(r"^\[\{0\}\] ", "", re.sub(r"^\[[a-z_]+\] ", "", t)) for t in out]
+
+
+# Texts the page puts together from pieces (a name and a word, a number and a word): as patterns.
+EXTRA = ["{0} (bench)", "all heroes: {0}", "this hero: {0}", "armor", "damage", "health", "gold",
+         "damage+health+armor", "×{0} armor", "×{0} damage", "×{0} health", "×{0} gold", "max", "live", "running",
+         "leader", "{0} → {1} ({2})", "legendary seal", "mythic seal", "Legendary seal", "Mythic seal",
+         "Legendary + Mythic seal", "Data from {0}.", "{0} next at {1}", "{0} failed: {1}", "running {0}",
+         "{0} done", "connected to the game", "paused from the settings page", "resumed from the settings page",
+         "data refreshed", "game reloaded", "reloading the game to refresh the data",
+         "reloading the game to get the run moving again", "resumed while you play (until you stop playing for a while)",
+         "{0} next at {1} (after what you did in the game)", "Common", "Uncommon", "Rare", "Epic", "Mythic",
+         "Titan", "Angel", "Celestial", "Damage", "Tank", "Healer", "{0}: next at {1}", "{0}: done",
+         "Started {0} (you asked)", "paused", "From the last game load", "connecting…"]
+
+
+def main() -> None:
+    seen: dict[str, str] = {}
+    for t in page_texts() + settings_texts() + log_texts():
+        t = " ".join(t.split())
+        if keep(t):
+            seen.setdefault(t, "")
+    for t in EXTRA:
+        seen.setdefault(t, "")
+    json.dump(seen, sys.stdout, ensure_ascii=False, indent=1, sort_keys=True)
+    print()
+
+
+if __name__ == "__main__":
+    main()

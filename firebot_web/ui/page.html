@@ -432,6 +432,105 @@ const fmtTime = iso => {
   return mins < 60 ? `${hhmm} · in ${mins} min` : `${hhmm} · in ${Math.floor(mins / 60)} h ${mins % 60} min`;
 };
 
+// ---- Languages and big numbers ----
+// The page is written in English; firebot_web/ui/i18n/<code>.json maps each English text to the chosen language.
+// Keys with {0}, {1}… are patterns for texts with numbers or names inside ("{0} to {1}: ×{2} all stats"); what
+// fills a placeholder is translated too when it is a known text (a task name, say). Game names (heroes, beasts,
+// items as the game writes them) are not keys, so they stay as they are. Texts are translated as they are drawn
+// (a MutationObserver), so every part of the page follows without changes of its own.
+let LANG = 'en', DICT = {}, PATTERNS = [], NUMBERS = 'scientific';
+const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'CODE', 'PRE']);
+const original = new WeakMap();                 // text node -> its English text, so a language switch can redo it
+async function setLanguage(code) {
+  LANG = code || 'en'; DICT = {}; PATTERNS = [];
+  if (LANG !== 'en') {
+    try { DICT = await (await fetch(`/i18n/${LANG}.json`)).json(); } catch (e) { DICT = {}; }
+  }
+  for (const [k, v] of Object.entries(DICT)) {
+    if (!/\{\d\}/.test(k)) continue;
+    const names = [];
+    const rx = k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{(\d)\\?\}/g, (_, n) => { names.push(n); return '(.+?)'; });
+    PATTERNS.push([new RegExp('^' + rx + '$'), names, v]);
+  }
+  document.documentElement.lang = LANG === 'tlh' ? 'x-tlh' : LANG;
+  translateTree(document.body);
+}
+function tr(text, numbers = true) {
+  const t = text.trim().replace(/\s+/g, ' ');           // markup wraps long help texts over several lines
+  if (!t || LANG === 'en' && (NUMBERS !== 'letters' || !numbers)) return text;
+  let out = DICT[t];
+  if (out == null) {
+    for (const [rx, names, v] of PATTERNS) {
+      const m = t.match(rx);
+      if (m) { out = v.replace(/\{(\d)\}/g, (_, n) => tr(m[1 + names.indexOf(n)] ?? '', false)); break; }
+    }
+  }
+  out = numbers ? bigNumbers(out ?? t) : out ?? t;
+  if (out === t) return text;
+  return text.match(/^\s*/)[0] + out + text.match(/\s*$/)[0];
+}
+function translateNode(node) {
+  if (node.nodeType === 3) {
+    if (!original.has(node) || original.get(node).shown !== node.nodeValue) original.set(node, {en: node.nodeValue});
+    // Settings and help texts keep their examples ("Scientific (3.80e990)", "42aa = 4.2e16") as written.
+    const el = node.parentElement, numbers = !(el && el.closest('#settings, .help, option'));
+    const shown = tr(original.get(node).en, numbers);
+    original.get(node).shown = shown;
+    if (shown !== node.nodeValue) node.nodeValue = shown;
+  } else if (node.nodeType === 1 && !SKIP.has(node.tagName)) {
+    for (const a of ['title', 'placeholder', 'aria-label']) {
+      if (!node.hasAttribute(a)) continue;
+      const en = node.dataset['en' + a] ?? node.getAttribute(a);
+      node.dataset['en' + a] = en;
+      const shown = tr(en);
+      if (shown !== node.getAttribute(a)) node.setAttribute(a, shown);
+    }
+  }
+}
+function translateTree(root) {
+  if (!root || root.nodeType === 1 && SKIP.has(root.tagName)) return;
+  translateNode(root);
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+    acceptNode: n => n.nodeType === 1 && SKIP.has(n.tagName) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT});
+  while (walk.nextNode()) translateNode(walk.currentNode);
+}
+new MutationObserver(list => {
+  for (const m of list) {
+    if (m.type === 'characterData') translateNode(m.target);
+    else if (m.type === 'attributes') translateNode(m.target);
+    else m.addedNodes.forEach(translateTree);
+  }
+}).observe(document.documentElement, {subtree: true, childList: true, characterData: true,
+                                      attributes: true, attributeFilter: ['title', 'placeholder', 'aria-label']});
+
+// The game's letters for big numbers (its "Scientific notation" setting off: "42aa -> 4,2e16"): K, M, B, T, then
+// aa = 1e15, ab = 1e18 … zz, then aaa. One decimal, as the game writes "9.3mn" and "28.0mn".
+function letters(mantissa, exp) {
+  const total = Math.log10(mantissa) + exp;
+  if (total < 3) return String(Math.round(mantissa * 10 ** exp));
+  const group = Math.floor(total / 3), value = 10 ** (total - 3 * group);
+  let suffix;
+  if (group <= 4) suffix = ['', 'K', 'M', 'B', 'T'][group];
+  else {
+    let i = group - 5; suffix = '';
+    const len = i < 676 ? 2 : 3;
+    if (len === 3) i -= 676;
+    for (let k = 0; k < len; k++) { suffix = String.fromCharCode(97 + i % 26) + suffix; i = Math.floor(i / 26); }
+  }
+  return (Math.floor(value * 10 + 1e-6) / 10).toFixed(1) + suffix;
+}
+function bigNumbers(text) {
+  if (NUMBERS !== 'letters') return text;
+  return text.replace(/\b(\d+(?:\.\d+)?)e\+?(\d+)\b/g, (_, m, e) => letters(parseFloat(m), parseInt(e, 10)));
+}
+async function applyDisplay() {
+  let d = {language: 'en', numbers: 'scientific'};
+  try { d = await (await fetch('/api/display')).json(); } catch (e) { /* English, scientific */ }
+  NUMBERS = d.numbers;
+  await setLanguage(d.language);
+}
+const sci = log10 => log10 == null ? '–' : `${(10 ** (log10 % 1)).toFixed(2)}e${Math.floor(log10)}`;
+
 function el(tag, attrs = {}, ...children) {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
@@ -532,6 +631,7 @@ async function save(ev) {
   if (!res.ok) { $('#msg').textContent = 'Saving failed.'; $('#save').disabled = false; return; }
   config = await res.json(); dirty = false;
   renderSettings();
+  await applyDisplay();
   $('#msg').textContent = 'Saved. The bot picks it up within a few seconds.';
 }
 
@@ -838,9 +938,9 @@ async function loadRuns() {
 async function loadAnalytics() {
   const r = await (await fetch('/api/analytics')).json();
   if (!r.ready) { $('#an-updated').textContent = r.reason; return; }
-  $('#an-updated').textContent = 'Data from ' + new Date(r.updated * 1000).toLocaleString() +
-    '. Refreshing reloads the game once (the bot presses Play and claims the offline reward).';
-  const k = [['Void crystals', fmt(r.void_crystals)], ['Gold', r.gold_log10 ? '1e' + r.gold_log10 : '–'],
+  $('#an-updated').replaceChildren(`Data from ${new Date(r.updated * 1000).toLocaleString()}.`, ' ',
+    'Refreshing reloads the game once (the bot presses Play and claims the offline reward).');   // pieces: translated one by one
+  const k = [['Void crystals', fmt(r.void_crystals)], ['Gold', r.gold_log10 ? sci(r.gold_log10) : '–'],
              ['Temple firestones', r.temple_firestones || '–'], ['Max stage', fmt(r.max_stage)],
              ['Empowerments', fmt(r.empowerments)], ['Party', r.party.join(', ')], ['Leader', r.leader]];
   $('#an-kpis').replaceChildren(...k.map(([l, v]) => el('div', {class: 'kpi'}, el('div', {class: 'v'}, v), el('div', {class: 'l'}, l))));
@@ -864,7 +964,7 @@ async function loadAnalytics() {
 const RARITY_CLASS = {Common: 1, Uncommon: 2, Rare: 3, Epic: 4, Legendary: 5, Mythic: 6, Titan: 7, Angel: 8, Celestial: 9};
 const SLOT_SHORT = {Weapon: 'Weapon', Chest: 'Chest', Boots: 'Boots', Wrist: 'Wrist', Shoulder: 'Shoulder', Belt: 'Belt', Ring: 'Ring', Relic: 'Relic'};
 const heroColour = i => `var(--s${i + 1})`;
-const ago = t => { const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 90 ? s + ' s ago' : Math.round(s / 60) + ' min ago'; };
+const ago = t => { const s = Math.max(0, Math.round(Date.now() / 1000 - t)); return s < 90 ? `${s} s ago` : `${Math.round(s / 60)} min ago`; };
 
 function gearTiles(h, best) {
   return el('div', {class: 'gear'}, ...h.gear.map(g => {
@@ -892,9 +992,10 @@ function gearTiles(h, best) {
 function showTeam(r) {
   const best = (r.damage_plan || [])[0];
   const party = r.heroes.filter(h => h.in_party).sort((a, b) => a.slot_index - b.slot_index);
-  $('#team-note').textContent = (r.live_updated ? `Live from the game's saves, updated ${ago(r.live_updated)}` : 'From the last game load') +
-    (r.stage ? ` · stage ${fmt(r.stage)}` : '') + ` · ${fmt(r.void_crystals)} void crystals` +
-    (best ? ` · best next enchant: ${best.hero}'s ${best.slot} (+${best.party_damage_gain_pct}% party damage for ${fmt(best.cost)} crystals)` : '');
+  $('#team-note').replaceChildren(          // pieces, so each one is translated on its own
+    r.live_updated ? `Live from the game's saves, updated ${ago(r.live_updated)}` : 'From the last game load',
+    r.stage ? ` · stage ${fmt(r.stage)}` : '', ` · ${fmt(r.void_crystals)} void crystals`,
+    best ? ` · best next enchant: ${best.hero}'s ${best.slot} (+${best.party_damage_gain_pct}% party damage for ${fmt(best.cost)} crystals)` : '');
   $('#team-party').replaceChildren(...party.map((h, i) => {
     const m = h.milestone || {};
     const into = m.target ? 25 - m.levels : 0;
@@ -1116,6 +1217,7 @@ async function init() {
   });
   schema = await (await fetch('/api/schema')).json();
   config = await (await fetch('/api/config')).json();
+  await applyDisplay();
   renderSettings();
   $('#settings').addEventListener('submit', save);
   $('#save').addEventListener('click', save);

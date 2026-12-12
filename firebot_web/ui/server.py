@@ -33,6 +33,15 @@ from firebot_web.settings import SECTIONS, Settings
 from firebot_web.updater import Updater, dismiss_updated
 
 PAGE = Path(__file__).with_name("page.html")
+I18N = Path(__file__).with_name("i18n")
+
+
+def game_sci_notation(store) -> bool:
+    """The game's "Scientific notation" setting (AccountDataLoad, sciNot); on when not known yet."""
+    for part in store.get("AccountDataLoad") or []:
+        if isinstance(part, dict) and "sciNot" in part:
+            return bool(part["sciNot"])
+    return True
 MAX_BODY = 64 * 1024
 ISSUES = "https://github.com/karol-pietrzak/firestone-web-bot/issues/new"
 
@@ -86,6 +95,20 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                 self._json(settings.snapshot())
             elif self.path == "/api/status":
                 self._json(control.view())
+            elif self.path == "/api/display":
+                # The page's language and number format; "game": the game's own "Scientific notation" setting.
+                from firebot_web.analytics.snapshot import SnapshotStore
+                bot = settings.snapshot().get("bot", {})
+                numbers = bot.get("number_format", "game")
+                if numbers == "game":
+                    numbers = "scientific" if game_sci_notation(control.snapshot or SnapshotStore()) else "letters"
+                self._json({"language": bot.get("language", "en"), "numbers": numbers})
+            elif re.fullmatch(r"/i18n/[a-z]{2,3}\.json", self.path):
+                path = I18N / self.path[len("/i18n/"):]
+                if path.is_file():
+                    self._send(200, path.read_bytes(), "application/json; charset=utf-8")
+                else:
+                    self._json({"error": "not found"}, 404)
             elif self.path == "/api/update":
                 self._json(updater.view())
             elif self.path == "/api/runs":
