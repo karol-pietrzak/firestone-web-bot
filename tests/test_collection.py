@@ -193,3 +193,21 @@ def test_the_last_unmatched_hero_takes_the_last_code(monkeypatch, tmp_path):
                            socket=SimpleNamespace(collection=SimpleNamespace(beasts=None, artifacts=None, heroes={13, 14})))
     task._pair_last(game)
     assert task.catalog.data["heroes"]["Iseris"]["code"] == 14            # code 0 is Boris (built-in)
+
+
+def test_hero_window_resource_and_junk_names(tmp_path):
+    # "Mana" was lost at 3x on every hero (2026-12-12), so none were read and the task ran every 10 minutes.
+    assert c.read_hero(img("hero_detail_mana"), {"Leo"}) == {
+        "name": "Leo", "class": "paladin", "attack_style": "melee", "specialization": "tank", "resource": "mana"}
+    assert all(c.looks_like_name(n) for n in ("Ina", "Yamanoth", "Sir Gawain"))
+    assert not any(c.looks_like_name(n) for n in ("LT", "aD", "ee eee", "eee eee", "Ab"))
+    cat = c.Catalog(tmp_path)
+    for name in ("Leo", "LT", "ee eee"):
+        cat.put_hero({"name": name, "class": "paladin", "attack_style": "melee", "specialization": "tank",
+                      "resource": "mana"})
+        cat.save_picture(f"hero-{name}-art", img("hero_detail_mana")[:20, :20])
+        cat.save_picture(f"gear-{name}-0", img("hero_detail_mana")[:20, :20])
+    cat.save()
+    again = c.Catalog(tmp_path)
+    assert set(again.data["heroes"]) == {"Leo"}
+    assert sorted(p.name for p in (tmp_path / "pictures").iterdir()) == ["gear-leo-0.png", "hero-leo-art.png"]

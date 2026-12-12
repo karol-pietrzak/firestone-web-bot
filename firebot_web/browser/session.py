@@ -187,7 +187,12 @@ class GameSession:
                 if c is None:
                     raise RuntimeError("Game canvas not found on the page.")
             if not self._fits(c):
-                raise RuntimeError("The game does not fit in the browser window; make the window larger.")
+                # The sizes say which case it was next time (2026-12-12 17:17: 13 minutes of this after the
+                # internet came back, no screenshot and no shrunken page).
+                width, height = self.page.evaluate("[innerWidth, innerHeight]")
+                raise RuntimeError(f"The game does not fit in the browser window; make the window larger. "
+                                   f"(game {c.width:.0f}x{c.height:.0f} at {c.x:.0f},{c.y:.0f}, "
+                                   f"page {width}x{height})")
         if not self._is_game_size(c):
             c = self._resize_for_game_size(c)
         self._canvas = c

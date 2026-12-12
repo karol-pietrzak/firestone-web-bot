@@ -233,7 +233,12 @@ def read_plain(img: np.ndarray, rect: Rect) -> str:
     """One line of plain text, greyscale without thresholding: best on the hero window's labels (a threshold
     turned "Spellcaster" into "Spelicaster", 2026-12-11)."""
     x1, y1, x2, y2 = rect
-    return _line(cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY))
+    gray = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY)
+    text = _line(gray)
+    if not text:        # 3x missed "Mana" on every hero, 2x reads it (2026-12-12)
+        big = cv2.resize(gray, None, fx=2, fy=2, interpolation=cv2.INTER_CUBIC)
+        text = " ".join(re.sub(r"[^A-Za-z' ]", " ", pytesseract.image_to_string(big, config="--psm 7")).split())
+    return text
 
 
 def read_name(img: np.ndarray, rect: Rect, known: set[str] | None = None) -> str:
@@ -266,10 +271,19 @@ def canonical_name(name: str, known: set[str] | None) -> str:
     return name
 
 
+def looks_like_name(name: str) -> bool:
+    """A hero's name as the game writes it: capitalised words, the first of three letters or more. Misreads saved
+    as heroes on 2026-12-12 ("LT", "aD", "ee eee") are not."""
+    return bool(re.fullmatch(r"[A-Z][a-z']{2,}(?: [A-Z][a-z']+)*", name))
+
+
 def read_hero(img: np.ndarray, known: set[str] | None = None) -> dict | None:
+    """The hero's name and the four labels of its window. The resource may stay unread: a hero is still known
+    by its class, attack style and specialization."""
     name = read_name(img, HERO_NAME, known)
     fields = {k: read_plain(img, r) for k, r in HERO_FIELDS.items()}
-    if not name or not all(fields.values()):
+    if not name or not (name in (known or ()) or looks_like_name(name)) \
+            or not all(v for k, v in fields.items() if k != "resource"):
         return None
     return {"name": name, **{k: val.lower() for k, val in fields.items()}}
 
@@ -305,6 +319,11 @@ class Catalog:
         from firebot_web.analytics.model import HERO_NAMES
         known = set(HERO_NAMES.values())
         for name in list(self.data["heroes"]):
+            if name not in known and canonical_name(name, known) == name and not looks_like_name(name):
+                self.data["heroes"].pop(name)
+                for f in self.folder.glob(f"pictures/*-{slug(name)}-*.png"):
+                    f.unlink(missing_ok=True)
+                continue
             right = canonical_name(name, known)
             if right != name:
                 entry = self.data["heroes"].pop(name)
