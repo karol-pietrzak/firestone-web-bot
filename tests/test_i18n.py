@@ -19,7 +19,7 @@ LANGS = ["pl", "pt", "es", "de", "uk", "tlh"]
 
 def english() -> dict:
     out = subprocess.run([sys.executable, str(ROOT / "tools/i18n_strings.py")], capture_output=True, text=True,
-                         check=True).stdout
+                         encoding="utf-8", check=True).stdout
     return json.loads(out)
 
 
@@ -34,10 +34,10 @@ def test_every_text_is_translated_with_its_placeholders(lang):
 
 
 def js(expr: str) -> str:
-    page = (ROOT / "firebot_web/ui/page.html").read_text()
+    page = (ROOT / "firebot_web/ui/page.html").read_text(encoding="utf-8")
     code = re.search(r"(function letters\(.*?\n}\nfunction bigNumbers\(.*?\n})", page, re.S).group(1)
     return subprocess.run(["node", "-e", f"let NUMBERS='letters';{code};console.log({expr})"], capture_output=True,
-                          text=True, check=True).stdout.strip()
+                          text=True, encoding="utf-8", check=True).stdout.strip()
 
 
 @pytest.mark.skipif(shutil.which("node") is None, reason="needs node")

@@ -66,7 +66,7 @@ class Markup(HTMLParser):
 
 
 def page_texts() -> list[str]:
-    html = (ROOT / "firebot_web/ui/page.html").read_text()
+    html = (ROOT / "firebot_web/ui/page.html").read_text(encoding="utf-8")
     m = Markup()
     m.feed(html)
     texts = list(m.out)
@@ -93,7 +93,7 @@ def settings_texts() -> list[str]:
 def log_texts() -> list[str]:
     out = []
     for path in (ROOT / "firebot_web").rglob("*.py"):
-        for node in ast.walk(ast.parse(path.read_text())):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if not isinstance(node, ast.Call):
                 continue
             name = getattr(node.func, "id", getattr(node.func, "attr", ""))
@@ -128,6 +128,7 @@ EXTRA = ["{0} (bench)", "all heroes: {0}", "this hero: {0}", "armor", "damage", 
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")        # Windows prints in its own code page otherwise
     seen: dict[str, str] = {}
     for t in page_texts() + settings_texts() + log_texts():
         t = " ".join(t.split())
