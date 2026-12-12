@@ -191,6 +191,8 @@ class Collection(Task):
             if game.screen() != "hero":
                 break
             hero = c.read_hero(img, known)
+            if hero is not None and hero["name"] not in known and len(self.catalog.data["heroes"]) >= count:
+                hero = None                          # every hero owned is known already: a misread name
             if hero is None:
                 game.save_shot("collection-hero-unread", img)
             elif hero["name"] in seen:
