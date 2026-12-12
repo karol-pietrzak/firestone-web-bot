@@ -10,7 +10,7 @@ behind your other windows (or with the screen off), and has a settings page in y
 
 **[Download for Mac or Windows](https://github.com/karol-pietrzak/firestone-web-bot/releases/latest)** ·
 [What it does](#what-it-does) · [Screenshots](#screenshots) · [Something wrong?](#reporting-a-problem) ·
-[Privacy](#privacy) · [Code signing policy](#code-signing-policy)
+[Privacy](#privacy) · [Changelog](CHANGELOG.md)
 
 > **Unofficial and at your own risk.** This project is not affiliated with Holyday Studios or Armor Games.
 > Automating a game may be against its terms of service and could get an account restricted. The bot never
@@ -91,7 +91,7 @@ Download the latest release from the
   a paid Apple certificate yet).
 - **Windows:** unzip `FirestoneBot-windows.zip` anywhere and run `Firestone Bot\Firestone Bot.exe`. The
   first time, Windows may say "Windows protected your PC": **More info** → **Run anyway** (the app isn't
-  signed yet). Google Chrome or Microsoft Edge is used for the game. The Windows version is new: please
+  signed). Google Chrome or Microsoft Edge is used for the game. The Windows version is new: please
   report anything odd (Help → Make a report).
 
 **Updates:** the app checks GitHub for a new version every 6 hours (one anonymous request; turn it off in
@@ -171,25 +171,6 @@ the bot reads your collection. They are kept in the data folder on your computer
 
 A problem report (Help → Make a report) is a zip made on your computer, with your name, portrait, chat and home
 folder removed; it is only sent if you attach it to an issue yourself.
-
-## Code signing policy
-
-Free code signing provided by [SignPath.io](https://about.signpath.io/), certificate by
-[SignPath Foundation](https://signpath.org/) *(applied for: until it is approved, the Windows app is not
-signed)*.
-
-The Windows app is built from this repository's source by GitHub Actions
-([build.yml](.github/workflows/build.yml)) for every release tag; only those builds are signed, and each
-signing is approved by hand.
-
-Team roles:
-
-- **Authors** (committers): [Karol Pietrzak](https://github.com/karol-pietrzak)
-- **Reviewers** (review every change from others, e.g. pull requests): [Karol Pietrzak](https://github.com/karol-pietrzak)
-- **Approvers** (approve each signing): [Karol Pietrzak](https://github.com/karol-pietrzak)
-
-Privacy: see [Privacy](#privacy). In short, this program does not send any information to other networked
-systems unless the user asks for it, apart from the update check described there, which can be turned off.
 
 ## Setup from source (macOS, for now)
 

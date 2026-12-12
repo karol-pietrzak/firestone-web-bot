@@ -1,0 +1,409 @@
+# Changelog
+
+What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
+
+## 0.28.1 — 2026-12-12
+
+### Improved
+- Release notes and the app's "What's new" are now a short, readable list of changes; the full history is in the changelog.
+
+### Fixed
+- The Windows download is back: the 0.28.0 Windows build had failed because of the new translations.
+
+## 0.28.0 — 2026-12-12
+
+### New
+- The app speaks Polish, Portuguese, Spanish, German, Ukrainian and Klingon; pick one in Settings → General → Language.
+- Big numbers are shown with the game's letters (K, M, B, T, aa …) or in scientific notation, following the game's own setting.
+
+## 0.27.12 — 2026-12-12
+
+### Fixed
+- Heroes whose short names are hard to read (Ina, Fini, Talia) are recognised by the portrait saved on an earlier visit.
+
+## 0.27.11 — 2026-12-12
+
+### New
+- Team: each party card and bench row shows the hero's portrait.
+
+## 0.27.10 — 2026-12-12
+
+### Fixed
+- Seal badges on gear now show the seals a slot really holds; items still missing a seal say "needs legendary seal" in grey.
+- "Seal upgrades available" is renamed "Items waiting for a seal".
+
+## 0.27.9 — 2026-12-12
+
+### Fixed
+- Refreshing Analytics while the bot reads your collection no longer shows an empty list or broken pictures.
+- A picture taken again is shown fresh instead of an old broken copy.
+
+## 0.27.8 — 2026-12-12
+
+### Fixed
+- Hero windows are read correctly again, and misread hero names are no longer saved, which had the bot re-reading every hero every 10 minutes.
+- The "does not fit" error now says the game and page sizes.
+
+## 0.27.7 — 2026-12-11
+
+### Improved
+- Gear tiles show a wax-seal badge in the colour the seal raises the item to, with "Legendary seal" under the tile; item names are capitalised.
+
+### Fixed
+- A game page drawn far smaller than its window is reloaded once instead of the bot failing until the next scheduled reload.
+
+## 0.27.6 — 2026-12-11
+
+### Fixed
+- A newly read hero without a known match now gets its name in Analytics anyway.
+
+## 0.27.5 — 2026-12-11
+
+### New
+- Gear tiles show a green +L/+M when a seal can be applied now.
+
+### Fixed
+- The collection no longer reads several beasts off the same card, and duplicates are dropped.
+- New heroes get their names in Analytics, matched by their gear.
+
+## 0.27.4 — 2026-12-11
+
+### New
+- Gear pictures taken from the hero window are shown in Analytics' gear tiles, and re-taken when an item's rarity changes.
+
+## 0.27.3 — 2026-12-11
+
+### Fixed
+- Hero names misread by one letter (like "tna" for Ina) are corrected, and entries saved under them renamed.
+
+## 0.27.2 — 2026-12-11
+
+### Improved
+- Collection pictures use the clean large art from each card; rarity and level are drawn from the game's data so they stay current.
+
+## 0.27.1 — 2026-12-11
+
+### New
+- Analytics shows pictures of your beasts, artifacts and heroes, taken from your own game screens, with bonus icons.
+
+### Fixed
+- What you own is remembered across restarts, Tavern included.
+
+## 0.27.0 — 2026-12-11
+
+### New
+- The bot learns your beasts, ancient artifacts and heroes from the game, including what each bonus means.
+- Analytics: new "Heroes to develop" and "Your beasts and artifacts" views, with rarity colours taken from the game.
+
+## 0.26.4 — 2026-12-11
+
+### Improved
+- When you do research, alchemy, oracle, expeditions, pickaxes or map missions yourself, the bot re-plans those tasks to match.
+
+## 0.26.3 — 2026-12-11
+
+### Fixed
+- Research and alchemy timing fixed after 0.26.2 misread when slots end.
+- A research slot whose timer can't be read brings the bot back in 5 minutes.
+- Research Speed up is pressed only when it is free and costs no gems.
+
+## 0.26.2 — 2026-12-11
+
+### New
+- Map missions finish early for free in their last minutes, only when the speed-up costs no gems.
+
+### Improved
+- Research, alchemy, guardians and the temple are planned from the game's data, so the bot makes far fewer needless trips.
+- Once a day the bot warns, with a screenshot, when it barely recognises a screen.
+
+### Fixed
+- Locked guardians are never picked, and without Ankaa there are no early-run trips to the Magic quarter.
+
+## 0.26.1 — 2026-12-11
+
+### Fixed
+- A saved map pin that opens no mission is forgotten and the mission looked for again.
+- The main screen is recognised again after the game's 10 December redraw of the Guild icon.
+
+## 0.26.0 — 2026-12-10
+
+### New
+- The app checks for new versions every 6 hours, shows what's new and installs the update when you ask.
+- The app version is shown next to its name and in Help.
+
+## 0.25.2 — 2026-12-09
+
+### Fixed
+- A map mission preview partly hidden by a reward tooltip is closed properly instead of a click landing on its gem Speed up.
+
+## 0.25.1 — 2026-12-09
+
+### Fixed
+- Gear tiles no longer spill out of Team cards.
+
+## 0.25.0 — 2026-12-09
+
+### Improved
+- Clearer main view: a status strip, queue and activity side by side, a quieter activity feed, and Settings and Help in their own tabs.
+- Help has a short getting-started guide and the problem report.
+
+## 0.24.0 — 2026-12-09
+
+### New
+- Firestone Bot is available for Windows.
+
+## 0.23.0 — 2026-12-09
+
+### New
+- Report a problem: makes a zip with recent logs and screenshots, with your name, portrait, chat and e-mails removed.
+
+## 0.22.2 — 2026-12-09
+
+### Fixed
+- Moving between screens waits longer for slow screens before giving up.
+
+## 0.22.1 — 2026-12-09
+
+### Fixed
+- Quitting the app no longer crashes.
+
+## 0.22.0 — 2026-12-09
+
+### New
+- War machines: the daily Dungeon is fought once a day after Liberation, once unlocked at 70 campaign stars.
+
+## 0.21.1 — 2026-12-09
+
+### Improved
+- Queue: drag tasks to reorder or hold them; tasks are grouped by when they run, with a countdown and a banner while paused or while you play.
+
+## 0.21.0 — 2026-12-09
+
+### New
+- Queue view: see tasks in the order the bot runs them, run one now, move, delay, schedule or hold it.
+
+## 0.20.1 — 2026-12-09
+
+### Fixed
+- Chaos rift free hits are counted correctly, so the bot no longer stops after 2 hits.
+
+## 0.20.0 — 2026-12-09
+
+### New
+- Chaos rift: the day's free hits are used after each daily reset; rift tokens are never spent.
+- Scarab's game: spins while you have coins, every 3 hours, keeping your bet.
+
+## 0.19.2 — 2026-12-09
+
+### Fixed
+- Mailbox: every marked mail is claimed in one go.
+- Opening chests no longer gets stuck when the new gear window appears late.
+
+## 0.19.1 — 2026-12-09
+
+### Fixed
+- Guardian names and the "Then use" choice now match the right guardians.
+- Mailbox: every mail marked with "!" is claimed, checked 5 minutes after the daily reset when monthly and leaderboard prizes arrive.
+
+## 0.19.0 — 2026-12-09
+
+### New
+- Tavern: beer is traded for game tokens every 4 hours.
+- Scarab's game: the free Pharaoh's token is claimed once a day.
+
+## 0.18.1 — 2026-12-09
+
+### Fixed
+- Guardian switching works at higher guardian evolutions, where the Magic quarter is laid out differently.
+
+## 0.18.0 — 2026-12-09
+
+### New
+- Guardian by stage: Ankaa below a set stage, then your strongest guardian, upgraded to max after each switch.
+- The log and run summaries say what the opened chests held.
+
+## 0.17.1 — 2026-12-08
+
+### Fixed
+- Opening chests presses Equip on the new gear window instead of getting stuck.
+- The bot finds the game again right after it reloads itself.
+- The temple log shows run times correctly.
+
+## 0.17.0 — 2026-12-08
+
+### New
+- Arcane crystal: every hour the bot hits your guild's crystal with all your pickaxes.
+
+## 0.16.0 — 2026-12-08
+
+### New
+- War machine crews: the bot can put heroes on the machines it recommends; off by default, with an "Apply best crews now" button.
+
+## 0.15.0 — 2026-12-08
+
+### New
+- Analytics team view: hero cards with level, next milestone, damage share and gear with what each next enchant adds.
+- A chart of the party's levels and stage this run, and a list of gear changes with their effect.
+
+## 0.14.3 — 2026-12-08
+
+### Fixed
+- Battle pass rewards are claimed with the green Claim button.
+
+## 0.14.2 — 2026-12-08
+
+### Fixed
+- Battle pass milestones 10 and up are found, so their rewards get claimed.
+
+## 0.14.1 — 2026-12-08
+
+### Fixed
+- A long-past map mission end no longer makes the task run over and over.
+
+### Improved
+- The log says which map missions are still waiting while squads are free, and why.
+
+## 0.14.0 — 2026-12-08
+
+### Improved
+- Runs table: firestones gained are exact, with growth, firestones per hour, stage at empowerment, milestones and more for each run.
+
+## 0.13.4 — 2026-12-08
+
+### Fixed
+- Map missions are collected on time instead of up to half an hour late, counting your mission-time bonus.
+
+## 0.13.3 — 2026-12-07
+
+### Improved
+- Runs table: click a row to see what the bot did in that run.
+
+## 0.13.2 — 2026-12-07
+
+### Fixed
+- Oracle's gifts in the bag get opened too.
+
+## 0.13.1 — 2026-12-07
+
+### Fixed
+- Gear chests are closed properly after opening, so the other chests get opened too.
+
+## 0.13.0 — 2026-12-07
+
+### New
+- Open chests: every hour the bot opens the chests in your bag, from gear chests to mystery boxes and Pharaoh's vaults.
+
+## 0.12.0 — 2026-12-07
+
+### New
+- War machine crews: Analytics and the log say which heroes make each war machine strongest, based on their jewels.
+
+## 0.11.1 — 2026-12-07
+
+### Fixed
+- The free mystery box is found in the store's Daily deals tab.
+
+### Improved
+- Claims, liberations and started missions are listed in the activity log.
+
+## 0.11.0 — 2026-12-06
+
+### New
+- The Oracle's daily gift is claimed when it is waiting.
+
+### Fixed
+- Rituals and expeditions read their timers only on their own screen.
+
+## 0.10.1 — 2026-12-06
+
+### Improved
+- Daily rewards are collected just after the daily reset.
+
+## 0.10.0 — 2026-12-06
+
+### New
+- War machines: daily Liberation missions are fought.
+
+### Fixed
+- The daily reset is no longer mistaken for you playing.
+
+## 0.9.2 — 2026-12-06
+
+### New
+- "Resume now" button and a "Wait while I'm playing" setting.
+
+### Fixed
+- The NEW HERO banner is closed instead of blocking the bot.
+
+## 0.9.1 — 2026-12-05
+
+### Fixed
+- The store is recognised on every tab, and a "Restart needed" popup is handled by reloading.
+- Failing tasks wait longer between retries, up to an hour.
+- Old screenshots and logs are cleaned up.
+
+## 0.9.0 — 2026-12-04
+
+### New
+- Quests, battle pass and event prizes are claimed, and mail is collected.
+
+### Fixed
+- E-mail addresses are hidden in the message log.
+
+## 0.8.0 — 2026-12-04
+
+### Improved
+- Research keeps both slots busy across all trees.
+- Map missions are found more reliably, and popups are closed even on a dimmed screen.
+
+## 0.7.0 — 2026-12-04
+
+### Improved
+- Map missions are found more reliably, with each mission's place on the map remembered.
+
+## 0.6.1 — 2026-12-03
+
+### Fixed
+- Analytics shows the names of Rickie and Yamanoth.
+
+## 0.6.0 — 2026-12-03
+
+### Improved
+- Analytics: each hero's class, role and share of party damage come from real hero data instead of an even split.
+
+## 0.5.0 — 2026-12-03
+
+### New
+- Messages tab: a live, filterable log of the game's server messages.
+
+### Improved
+- Page columns no longer push each other down; Runs sit across the bottom.
+
+### Fixed
+- Guardian training works in both layouts of the guardian screen.
+
+## 0.4.0 — 2026-12-03
+
+### Improved
+- Upgrades spend all your gold: x100 first, then milestones.
+
+## 0.3.0 — 2026-12-03
+
+### Improved
+- Upgrades buy max for the first minutes after an empowerment.
+
+## 0.2.0 — 2026-12-03
+
+### New
+- "Run now" works for auto upgrade and auto skill, even when they are off.
+
+## 0.1.0 — 2026-12-03
+
+### New
+- First release: a Mac desktop app that plays Firestone Idle RPG's routine for you, with a settings page.
+- Upgrades heroes in bursts until nothing is affordable, buys milestones and retries the boss after upgrading.
+- Temple: empowers when the game's own numbers say it pays off, with a summary of each run.
+- Claims and starts map missions, expeditions, research and guardian training.
+- Reloads a run stuck on the same stage for 30 minutes, unless only the boss is too strong.
+- Pauses while you play; the pause and the log survive a restart.
+- Analytics view with hero levels and item bonuses measured in the game.
