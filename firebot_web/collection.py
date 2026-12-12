@@ -277,10 +277,10 @@ def looks_like_name(name: str) -> bool:
     return bool(re.fullmatch(r"[A-Z][a-z']{2,}(?: [A-Z][a-z']+)*", name))
 
 
-def read_hero(img: np.ndarray, known: set[str] | None = None) -> dict | None:
+def read_hero(img: np.ndarray, known: set[str] | None = None, name: str | None = None) -> dict | None:
     """The hero's name and the four labels of its window. The resource may stay unread: a hero is still known
-    by its class, attack style and specialization."""
-    name = read_name(img, HERO_NAME, known)
+    by its class, attack style and specialization. `name`: the hero is already known (by its picture)."""
+    name = name or read_name(img, HERO_NAME, known)
     fields = {k: read_plain(img, r) for k, r in HERO_FIELDS.items()}
     if not name or not (name in (known or ()) or looks_like_name(name)) \
             or not all(v for k, v in fields.items() if k != "resource"):
@@ -390,6 +390,23 @@ class Catalog:
         ok, png = cv2.imencode(".png", img)
         if ok:
             _replace(path, png.tobytes())
+
+    def hero_by_picture(self, art_img: np.ndarray) -> str | None:
+        """The known hero whose saved picture this is: short names Tesseract can't read ("Ina" as "eee eee", Fini
+        as "LT", Talia as "aD", 2026-12-12) are recognised by their picture instead. The right hero scored 0.81 to
+        0.99, the next one 0.74 at most."""
+        gray = cv2.cvtColor(art_img, cv2.COLOR_BGR2GRAY).astype(np.float32)
+        scores = []
+        for name in self.data["heroes"]:
+            pic = cv2.imread(str(self.picture_path(f"hero-{name}-art")))
+            if pic is None:
+                continue
+            pic = cv2.cvtColor(cv2.resize(pic, (gray.shape[1], gray.shape[0])), cv2.COLOR_BGR2GRAY).astype(np.float32)
+            scores.append((float(cv2.matchTemplate(gray, pic, cv2.TM_CCOEFF_NORMED)[0][0]), name))
+        scores.sort(reverse=True)
+        if scores and scores[0][0] >= 0.75 and (len(scores) == 1 or scores[0][0] - scores[1][0] >= 0.1):
+            return scores[0][1]
+        return None
 
     def picture_url(self, name: str) -> str | None:
         path = self.picture_path(name)
