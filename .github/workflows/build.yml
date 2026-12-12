@@ -71,6 +71,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          python tools/release_notes.py $env:GITHUB_REF_NAME > release-notes.md
+          if ($LASTEXITCODE -ne 0) { exit 1 }
           gh release view $env:GITHUB_REF_NAME 2>$null
-          if ($LASTEXITCODE -ne 0) { gh release create $env:GITHUB_REF_NAME --generate-notes --title $env:GITHUB_REF_NAME --notes "Download FirestoneBot-mac.dmg (macOS) or FirestoneBot-windows.zip (Windows) below. [Code signing policy](https://github.com/karol-pietrzak/firestone-web-bot#code-signing-policy): free code signing provided by SignPath.io, certificate by SignPath Foundation (applied for). [Privacy](https://github.com/karol-pietrzak/firestone-web-bot#privacy)." }
+          if ($LASTEXITCODE -ne 0) { gh release create $env:GITHUB_REF_NAME --title $env:GITHUB_REF_NAME --notes-file release-notes.md }
+          else { gh release edit $env:GITHUB_REF_NAME --notes-file release-notes.md }
           gh release upload $env:GITHUB_REF_NAME FirestoneBot-windows.zip --clobber
