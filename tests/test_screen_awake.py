@@ -50,3 +50,22 @@ def test_a_screenshot_that_times_out_says_the_game_is_not_drawing():
     s._locate = lambda: CanvasBox(None, 0, 0, 1280, 720, None)
     with pytest.raises(NotDrawing, match="screen"):
         s.screenshot()
+
+
+def test_frame_cap_lets_every_loop_of_a_frame_run():
+    """Two requestAnimationFrame loops under the cap both get frames (one shared check starved the second)."""
+    import re
+    from playwright.sync_api import sync_playwright
+    from firebot_web.browser.session import KEEP_ALIVE_SCRIPT
+    with sync_playwright() as p:
+        browser = p.chromium.launch(args=["--disable-frame-rate-limit"])
+        page = browser.new_page()
+        page.set_content("<p>x</p>")
+        page.evaluate(KEEP_ALIVE_SCRIPT)
+        page.evaluate("""() => { window.a = 0; window.b = 0;
+            const A = () => { a++; requestAnimationFrame(A); }; const B = () => { b++; requestAnimationFrame(B); };
+            requestAnimationFrame(A); requestAnimationFrame(B); }""")
+        page.wait_for_timeout(1500)
+        a, b = page.evaluate("[a, b]")
+        browser.close()
+    assert a > 30 and b > 30 and a < 120          # both loops run, held to ~60 a second
