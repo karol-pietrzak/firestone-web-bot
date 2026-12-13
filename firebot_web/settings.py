@@ -58,9 +58,10 @@ SECTIONS: list[Section] = [
               help="Letters are the game's own short form: K, M, B, T, then aa = 1e15, ab = 1e18 … (42aa = 4.2e16).",
               options=[("game", "Same as the game"), ("scientific", "Scientific (3.80e990)"),
                        ("letters", "Letters (3.8mn)")]),
-        Field("keep_screen_on", "Keep the screen on", "bool", True,
-              help="While the bot runs (not paused), the displays don't go to sleep. On a Mac the game stops "
-                   "when they do: Chrome draws nothing, so the game and the bot stop until the screen is back."),
+        Field("keep_screen_on", "Keep the screen on", "bool", False,
+              help="While the bot runs (not paused), the displays don't go to sleep. Not needed when the game's "
+                   "Chrome was started by the bot (Open game): it keeps drawing with the displays off. Turn it on "
+                   "if the log says the game isn't drawing."),
         Field("ui_port", "Settings page port", "int", 8787, min=1024, max=65535,
               help="Takes effect after a restart."),
         Field("check_updates", "Check for new versions", "bool", True,

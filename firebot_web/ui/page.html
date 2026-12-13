@@ -1136,10 +1136,21 @@ function showGoals(g) {
         el('div', {}, el('b', {}, k.per_day ? fmt(Math.round(k.per_day)) : '?'), 'honor a day (last 3 days)'),
         el('div', {}, el('b', {}, days(k.days)), k.days ? `in about ${Math.round(k.days * 10) / 10} days` : 'expected')),
       el('div', {class: 'goalbar'}, el('i', {style: `width:${k.progress_pct}%`})),
-      n && n.squads ? el('div', {class: 'scroll'}, el('table', {class: 't plan'}, row(['', k.rank, n.name], true),
-        row(['Squads', String(k.now.squads), String(n.squads)]),
-        row(['Missions on the map', String(k.now.missions), String(n.missions)]),
-        row(['Honor effect', `+${fmt(k.now.honor_effect)}%`, `+${fmt(n.honor_effect)}%`]))) : '',
+      k.ladder ? el('div', {class: 'scroll'}, el('table', {class: 't plan'},
+        row(['Rank', '', 'Squads', 'Missions on the map', 'Honor effect', 'Starts at (honor)', 'Expected'], true),
+        ...k.ladder.map(x => {
+          const tr = row([String(x.rank), x.name || '?', String(x.squads), x.missions ? String(x.missions) : '?',
+            x.honor_effect ? `+${fmt(x.honor_effect)}%` : '?',
+            x.starts_at == null ? '' : el('span', {}, fmt(x.starts_at), ' ',
+              el('span', {class: 'mini'}, x.source === 'game' ? '(game)' : x.source === 'guide' ? '(guide)' : '(estimate)')),
+            x.reached ? (x.rank === k.rank_number ? 'now' : 'reached') : x.days != null ? days(x.days) + inDays(x.days) : '?']);
+          if (x.rank === k.rank_number) tr.style.fontWeight = '600';
+          if (x.reached && x.rank !== k.rank_number) tr.classList.add('later');
+          return tr;
+        }))) : '',
+      el('p', {class: 'help'}, 'Each rank adds a squad, and missions pay about the same honor per squad-hour, so the expected dates assume your honor a day grows with your squads.',
+        ' ', 'From rank 10, silver missions appear: double rewards for twice the squads.',
+        ' ', 'Thresholds marked game are read off the map, guide from a 2022 walkthrough, estimate on the rule that each rank needs 1,500 honor more than the one before; what the game shows replaces them as you get there.'),
       el('p', {class: 'help'}, 'Honor is what map missions pay, and it raises the rank. The honor effect × your honor raises all main attributes of your heroes',
         k.attributes_x ? ` (at ${n.name} with the honor you have: ×${k.attributes_x})` : '', '.',
         ' ', 'Read off the map when the bot last opened it; the rate is the honor you earned in the last 3 days.'));

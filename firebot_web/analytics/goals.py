@@ -13,7 +13,8 @@ Read off the game's own screens on 2026-12-13:
   the honor towards the next one ("Warlord 4044 / 6000" with 12,644 honor: the next rank at 14,600 honor); the
   map missions task reads them each visit (data/map_rank.json). Rank List: General 5 squads, 16 missions,
   honor effect +400%; Warlord 6, 20, +2,000%; Hero 7, 22, +10,000%. The honor effect x total honor raises all
-  main attributes of the heroes.
+  main attributes of the heroes. Ranks 1-4: Champion 1, 5, +1%; Lieutenant 2, 8, +5%; Centurion 3, 10, +20%;
+  Commander 4, 14, +100%. Honor per mission ~ squads x duration (scout 30 min: 1, war 2 h: 4, dragon 4 h: 16).
 """
 
 from __future__ import annotations
@@ -32,8 +33,21 @@ TIER_FACTOR = {1: 1.0, 2: 1.5, 3: 2.5}
 RANK_FILE = ROOT / "data" / "map_rank.json"
 HONOR = "4"
 VOID_CRYSTALS = "1"
-# Map ranks as the Rank List shows them: name -> (rank, squads, missions, honor effect %). Ranks 1-4 weren't read.
-RANKS = {"General": (5, 5, 16, 400), "Warlord": (6, 6, 20, 2000), "Hero": (7, 7, 22, 10000)}
+# Map ranks: name -> (rank, squads, missions, honor effect %), as the game's Rank List shows them (ranks 1-7,
+# read 2026-12-13; it lists ranks up to the next one). Squads = the rank's number throughout.
+RANKS = {"Champion": (1, 1, 5, 1), "Lieutenant": (2, 2, 8, 5), "Centurion": (3, 3, 10, 20),
+         "Commander": (4, 4, 14, 100), "General": (5, 5, 16, 400), "Warlord": (6, 6, 20, 2000),
+         "Hero": (7, 7, 22, 10000)}
+# Ranks above, from a 2022 walkthrough (kosgames.com, "Firestone Idle RPG: Walkthrough & Achievements Guide"):
+# rank 9 "Conqueror", 9 squads, 9,000 honor "from a total of 31,100"; silver missions (double rewards, twice the
+# squads) from rank 10. Their missions and honor effects aren't known.
+LATER_RANKS = {9: "Conqueror"}
+# Total honor at which a rank starts: rank 2 at 200 (the same walkthrough), 6 at 8,600 and 7 at 14,600 (read off the
+# map: Warlord 4,044 / 6,000 with 12,644 honor), 9 at 31,100 (walkthrough). Between them, and above: each rank
+# needs 1,500 honor more than the one before (6 -> 7: 6,000; 8 -> 9: 9,000), an estimate. A threshold read off
+# the map replaces these (learned_starts).
+KNOWN_STARTS = {1: (0, "game"), 2: (200, "guide"), 6: (8600, "game"), 7: (14600, "game"), 9: (31100, "guide")}
+STEP_GROWTH = 1500
 SEAL_NAMES = {5: "legendary seal", 6: "mythic seal", 7: "titan seal", 8: "angel seal", 9: "celestial seal"}
 
 
@@ -180,8 +194,42 @@ def per_day(points: list[tuple[float, float]], days: float = 3.0) -> float | Non
     return max(0.0, (recent[-1][1] - recent[0][1]) / span * 86400)
 
 
-def rank_forecast(readings: list[dict], honor_history: list[tuple[float, float]], honor_now: int | None) -> dict:
-    """When the next map rank comes, from the latest reading of the map and the honor earned per day."""
+def learned_starts(readings: list[dict]) -> dict[int, tuple[int, str]]:
+    """Rank start honor read off the map: each reading gives its rank's start and the next one's."""
+    out = {}
+    for r in readings:
+        info = RANKS.get(r["name"])
+        if info:
+            start = r["honor"] - r["progress"]
+            out[info[0]] = (start, "game")
+            out[info[0] + 1] = (start + r["needed"], "game")
+    return out
+
+
+def rank_starts(readings: list[dict], up_to: int = 12) -> dict[int, tuple[int, str]]:
+    """Total honor at which each rank starts, with where it comes from: game, guide or estimate."""
+    starts = dict(KNOWN_STARTS)
+    starts.update(learned_starts(readings))
+    for n in range(2, up_to + 1):
+        if n in starts:
+            continue
+        below = max(k for k in starts if k < n)
+        above = min((k for k in starts if k > n), default=None)
+        step_below = starts[below][0] - starts[below - 1][0] if below - 1 in starts else None
+        if above is not None and above - below == 2 and n - below == 1:
+            # one gap between two knowns: split it into two steps 1,500 apart
+            gap = starts[above][0] - starts[below][0]
+            starts[n] = (round(starts[below][0] + (gap - STEP_GROWTH) / 2), "estimate")
+        elif step_below:
+            starts[n] = (starts[below][0] + step_below + STEP_GROWTH, "estimate")
+    return dict(sorted(starts.items()))
+
+
+def rank_forecast(readings: list[dict], honor_history: list[tuple[float, float]], honor_now: int | None,
+                  ranks_ahead: int = 4) -> dict:
+    """When the next map ranks come, from the latest reading of the map and the honor earned per day. A rank adds
+    a squad, and missions pay about the same honor per squad-hour, so each later rank's rate is scaled by its
+    squads."""
     if not readings:
         return {"ready": False, "reason": "The bot reads your map rank when it next opens the map."}
     last = readings[-1]
@@ -192,15 +240,36 @@ def rank_forecast(readings: list[dict], honor_history: list[tuple[float, float]]
     next_at = start + last["needed"]
     missing = max(0, next_at - honor)
     now = RANKS.get(last["name"])
-    nxt = next((v for k, v in RANKS.items() if now and v[0] == now[0] + 1), None)
+    number = now[0] if now else None
+    nxt = next((v for v in RANKS.values() if now and v[0] == now[0] + 1), None)
     nxt_name = next((k for k, v in RANKS.items() if v is nxt), None)
-    out = {"ready": True, "rank": last["name"], "rank_number": now[0] if now else None, "honor": honor,
+    out = {"ready": True, "rank": last["name"], "rank_number": number, "honor": honor,
            "next_at": next_at, "missing": missing,
-           "progress_pct": round(min(100.0, 100 * (honor - start) / last["needed"]), 1) if last["needed"] else 100.0, "per_day": round(rate, 1) if rate else None,
+           "progress_pct": round(min(100.0, 100 * (honor - start) / last["needed"]), 1) if last["needed"] else 100.0,
+           "per_day": round(rate, 1) if rate else None,
            "days": round(missing / rate, 1) if rate else None, "read_at": last["t"],
            "now": _rank_info(last["name"], now), "next": _rank_info(nxt_name, nxt) if nxt else None}
     if now and nxt:     # the honor effect x your honor raises all main attributes
         out["attributes_x"] = round((1 + honor * nxt[3] / 100) / (1 + honor * now[3] / 100), 2)
+    if number:
+        starts = rank_starts(readings, number + ranks_ahead)
+        starts[number + 1] = (next_at, "game")
+        ladder, days, at, squads = [], 0.0, honor, number
+        names = {v[0]: k for k, v in RANKS.items()} | LATER_RANKS
+        for n in range(1, number + ranks_ahead + 1):
+            info = next((v for v in RANKS.values() if v[0] == n), None)
+            row = {"rank": n, "name": names.get(n), "squads": n, "missions": info[2] if info else None,
+                   "honor_effect": info[3] if info else None, "starts_at": starts.get(n, (None, None))[0],
+                   "source": starts.get(n, (None, None))[1], "reached": n <= number}
+            if row["reached"] and row["source"] == "estimate":
+                row["starts_at"] = row["source"] = None      # passed already: a guess would only mislead
+            if n > number and row["starts_at"] is not None and rate:
+                days += max(0, row["starts_at"] - at) / (rate * squads / number)
+                at, squads = row["starts_at"], n
+                row["days"] = round(days, 1)
+                row["per_day"] = round(rate * (n - 1) / number)      # the rate while working towards it
+            ladder.append(row)
+        out["ladder"] = ladder
     return out
 
 

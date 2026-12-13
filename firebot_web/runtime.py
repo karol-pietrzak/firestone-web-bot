@@ -55,7 +55,7 @@ def keep_awake(screen=lambda: False, every: float = 30.0) -> threading.Thread:
 
 def screen_wanted(settings, control) -> bool:
     """Keep the displays on: the setting is on and the bot isn't paused (a paused bot needs no frames)."""
-    return bool(settings.section("bot").get("keep_screen_on", True)) and not control.paused
+    return bool(settings.section("bot").get("keep_screen_on", False)) and not control.paused
 
 
 class AlreadyRunning(RuntimeError):
