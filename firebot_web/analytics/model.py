@@ -191,6 +191,28 @@ def enchant_step(rarity: int, level: int, slot: int, seals: set[int]) -> tuple[i
     return new_rarity, level + 1, ratio
 
 
+# What gold is worth in damage. Gold buys hero levels: each level costs x1.12 more, and levels multiply damage by
+# 2 every 25 and 1.5 more every 100 (milestone_info). So x2 gold buys ~6.1 levels on every hero, worth x1.21
+# damage: gold x g is worth damage x g^GOLD_WORTH. More damage reaches further stages, which bring more gold and
+# Firestones, so damage and gold-as-damage are counted together as progress.
+GOLD_WORTH = math.log(2 ** (1 / 25) * 1.5 ** (1 / 100)) / math.log(1.12)
+
+
+def gold_gain(slot: int, ratio: float) -> float:
+    """log of the gold multiplier from an item multiplied by `ratio` (the Ring: all gold earnings)."""
+    return math.log(ratio) if "gold" in SLOTS[slot][3] else 0.0
+
+
+def progress(damage_log: float, gold_log: float) -> float:
+    """Damage and gold together, gold counted as the damage it buys (GOLD_WORTH)."""
+    return damage_log + GOLD_WORTH * gold_log
+
+
+def gain_fields(damage_log: float, gold_log: float) -> dict:
+    return {"damage_pct": round((math.exp(damage_log) - 1) * 100, 1),
+            "gold_pct": round((math.exp(gold_log) - 1) * 100, 1)}
+
+
 def damage_gain(slot: int, ratio: float, code: int, shares: dict) -> float:
     """log of the party damage multiplier from an item multiplied by `ratio` on hero `code`."""
     _, _, scope, attr = SLOTS[slot]
@@ -204,7 +226,8 @@ def damage_gain(slot: int, ratio: float, code: int, shares: dict) -> float:
 
 
 def upgrade_plan(heroes: list[dict], party: list[int], crystals: int, steps: int = 10) -> list[dict]:
-    """The next `steps` enchants in the order that gains the most party damage per void crystal, each chosen
+    """The next `steps` enchants in the order that gains the most progress (party damage, and gold as the damage
+    it buys: GOLD_WORTH) per void crystal, each chosen
     after the ones before it (an enchanted item costs more and may gain more or less next time; a weapon
     enchant shifts the party's damage shares). Running totals say how far the crystals you have reach."""
     heroes = [dict(h, gearsRaw=[dict(g) for g in h.get("gearsRaw", [])]) for h in heroes]
@@ -225,15 +248,16 @@ def upgrade_plan(heroes: list[dict], party: list[int], crystals: int, steps: int
                 step = enchant_step(g.get("r", 0), g.get("e", 0), g["s"], held_seals(h, g["s"]))
                 if step is None:
                     continue
-                gain = damage_gain(g["s"], step[2], h["code"], sh)
+                dmg, gold = damage_gain(g["s"], step[2], h["code"], sh), gold_gain(g["s"], step[2])
+                gain = progress(dmg, gold)
                 if gain <= 0:
                     continue
                 cost, confirmed = enchant_cost(g.get("e", 0), SLOTS[g["s"]][1])
                 if best is None or gain / cost > best[0]:
-                    best = (gain / cost, h, g, step, gain, cost, confirmed)
+                    best = (gain / cost, h, g, step, gain, cost, confirmed, dmg, gold)
         if best is None:
             break
-        _, h, g, (r2, e2, ratio), gain, cost, confirmed = best
+        _, h, g, (r2, e2, ratio), gain, cost, confirmed, dmg, gold = best
         spent += cost
         total += gain
         plan.append({"hero": hero_name(h["code"]), "in_party": h["code"] in party, "slot": SLOTS[g["s"]][0],
@@ -243,7 +267,7 @@ def upgrade_plan(heroes: list[dict], party: list[int], crystals: int, steps: int
                      # the item's own effect as the game shows it (+1,463,900% -> +2,927,900%)
                      "effect_from": round((gear_mult(g.get("r", 0), g.get("e", 0), g["s"]) - 1) * 100),
                      "effect_to": round((gear_mult(r2, e2, g["s"]) - 1) * 100),
-                     "gain_pct": round((math.exp(gain) - 1) * 100, 1),
+                     "gain_pct": round((math.exp(gain) - 1) * 100, 1), **gain_fields(dmg, gold),
                      "per_1000": round((math.exp(gain * 1000 / cost) - 1) * 100, 1),
                      "total_cost": spent, "total_gain_pct": round((math.exp(total) - 1) * 100, 1),
                      "affordable": spent <= crystals})
@@ -379,16 +403,20 @@ def build_report(store, live=None) -> dict:
                 continue
             ratio = step[2]                                    # a held seal's rarity jump included
             cost, confirmed = enchant_cost(level, tier)
-            dmg = damage_gain(g["s"], ratio, code, shares)
+            dmg, gold = damage_gain(g["s"], ratio, code, shares), gold_gain(g["s"], ratio)
+            gain = progress(dmg, gold)
             gear[-1]["next"] = {"multiplier": round(ratio, 2), "cost": cost, "affordable": cost <= crystals,
-                                "party_damage_pct": round((math.exp(dmg) - 1) * 100, 1)}
+                                "party_damage_pct": round((math.exp(dmg) - 1) * 100, 1),
+                                "progress_pct": round((math.exp(gain) - 1) * 100, 1)}
             options.append({
                 "hero": name, "in_party": in_party, "slot": slot_name, "tier": tier, "scope": scope,
                 "attribute": attr, "level": level, "cap": cap, "rarity": RARITY.get(rarity, str(rarity)),
                 "multiplier": round(ratio, 2), "cost": cost, "cost_confirmed": confirmed,
                 "affordable": cost <= crystals,
                 "party_damage_gain_pct": round((math.exp(dmg) - 1) * 100, 1),
-                "damage_per_1000_crystals": round(dmg / cost * 1000 * 100, 3),   # % (log) per 1000 crystals
+                "gold_gain_pct": round((math.exp(gold) - 1) * 100, 1),
+                "progress_pct": round((math.exp(gain) - 1) * 100, 1),
+                "progress_per_1000_crystals": round(gain / cost * 1000 * 100, 3),   # % (log) per 1000 crystals
             })
         hero_rows.append({
             "code": code, "name": name, "in_party": in_party, "leader": code == leader,
@@ -400,9 +428,9 @@ def build_report(store, live=None) -> dict:
             "gear": gear,
         })
 
-    damage_plan = sorted((o for o in options if o["party_damage_gain_pct"] > 0),
-                         key=lambda o: -o["damage_per_1000_crystals"])
-    other = sorted((o for o in options if o["party_damage_gain_pct"] == 0),
+    damage_plan = sorted((o for o in options if o["progress_pct"] > 0),
+                         key=lambda o: -o["progress_per_1000_crystals"])
+    other = sorted((o for o in options if o["progress_pct"] == 0),
                    key=lambda o: (o["cost"], o["hero"]))
     gold = big.get("BIGCUR001")
     gold_log10 = None if not gold or gold[0] <= 0 else round(math.log10(gold[0]) + gold[1], 2)
@@ -436,8 +464,9 @@ def build_report(store, live=None) -> dict:
         "seal_upgrades": sorted(seals, key=lambda x: (x["scope"] != "all", "damage" not in x["attribute"],
                                                       not x["in_party"])),
         "notes": [
-            "One enchant level roughly doubles that item's effect, so the plan ranks by party damage gained "
-            "per void crystal.",
+            "One enchant level roughly doubles that item's effect, so the plan ranks by progress gained per void "
+            "crystal: party damage, and gold counted as the damage it buys (x2 gold buys about 6 hero levels, "
+            "worth about +21% damage).",
             "Wrist and Relic boost all heroes from any hero, party or bench, and each item multiplies on its own "
             "(measured: one 480-crystal relic enchant on a bench hero doubled every hero's damage).",
             "A party hero's share of the damage is its base damage (community sheet) x its own weapon; "

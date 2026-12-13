@@ -20,8 +20,8 @@ from __future__ import annotations
 import math
 
 from firebot_web.analytics import crews as crew_model
-from firebot_web.analytics.model import (LEVEL_MULT, RARITY, damage_weight, enchant_cost, hero_info, hero_name,
-                                         rarity_mult)
+from firebot_web.analytics.model import (LEVEL_MULT, RARITY, damage_weight, enchant_cost, gain_fields, hero_info,
+                                         hero_name, progress, rarity_mult)
 
 JEWEL_DUST, SOULSTONE_DUST = "19", "34"
 SOULSTONE_SLOTS = {   # slot: (name, scope, attribute, gear slot whose multipliers it uses, cost tier)
@@ -73,8 +73,8 @@ def _step(row: dict, spent: int, total: float, have: int, gain: float, cost: int
 
 
 def soulstone_plan(heroes: list[dict], party: list[int], dust: int, steps: int = 10) -> list[dict]:
-    """The next soulstone enchants by party damage per soulstone dust (slot 0 of a party hero by its share of
-    the damage, slot 5 for every hero; the others add no damage)."""
+    """The next soulstone enchants by progress per soulstone dust: party damage (slot 0 of a party hero by its
+    share of the damage, slot 5 for every hero) and gold (slot 3, counted as the damage it buys: GOLD_WORTH)."""
     heroes = [dict(h, soulstonesRaw=[dict(x) for x in h.get("soulstonesRaw", [])]) for h in heroes]
 
     def shares() -> dict:
@@ -89,29 +89,32 @@ def soulstone_plan(heroes: list[dict], party: list[int], dust: int, steps: int =
         for h in heroes:
             for st in h["soulstonesRaw"]:
                 slot, rarity, level = st.get("s"), st.get("r", 0), st.get("e", 0)
-                if slot not in (0, 5) or not rarity or level >= 2 * rarity:
+                if slot not in (0, 3, 5) or not rarity or level >= 2 * rarity:
                     continue
                 before, after = soulstone_mult(rarity, level, slot), soulstone_mult(rarity, level + 1, slot)
                 if not before or not after:
                     continue
                 ratio = after / before
-                gain = math.log(ratio) if slot == 5 else (math.log(1 + (ratio - 1) * sh[h["code"]])
-                                                          if h["code"] in sh else 0.0)
+                dmg = math.log(ratio) if slot == 5 else (math.log(1 + (ratio - 1) * sh[h["code"]])
+                                                         if slot == 0 and h["code"] in sh else 0.0)
+                gold = math.log(ratio) if slot == 3 else 0.0
+                gain = progress(dmg, gold)
                 if gain <= 0:
                     continue
                 cost, confirmed = soulstone_cost(level, slot)
                 if best is None or gain / cost > best[0]:
-                    best = (gain / cost, h, st, gain, cost, confirmed, before, after)
+                    best = (gain / cost, h, st, gain, cost, confirmed, before, after, dmg, gold)
         if best is None:
             break
-        _, h, st, gain, cost, confirmed, before, after = best
+        _, h, st, gain, cost, confirmed, before, after, dmg, gold = best
         spent += cost
         total += gain
         name, scope, attr, _, _ = SOULSTONE_SLOTS[st["s"]]
         plan.append(_step({"hero": hero_name(h["code"]), "in_party": h["code"] in party, "slot": name,
                            "scope": scope, "rarity": RARITY.get(st.get("r", 0)), "from": st.get("e", 0),
                            "to": st.get("e", 0) + 1, "becomes": None, "cost_confirmed": confirmed,
-                           "effect_from": round((before - 1) * 100), "effect_to": round((after - 1) * 100)},
+                           "effect_from": round((before - 1) * 100), "effect_to": round((after - 1) * 100),
+                           **gain_fields(dmg, gold)},
                           spent, total, dust, gain, cost))
         st["e"] = st.get("e", 0) + 1
     return plan

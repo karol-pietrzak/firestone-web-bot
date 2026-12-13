@@ -428,7 +428,7 @@
     <div class="scroll"><table class="t" id="crew-table"></table></div>
     <p class="help" id="crew-note"></p></section>
   <section class="card"><h2>Every enchant, ranked</h2>
-    <p class="help">Each item's next enchant on its own, ranked by party damage gained per void crystal.</p>
+    <p class="help">Each item's next enchant on its own, ranked by progress per void crystal: party damage, and gold counted as the damage it buys.</p>
     <div class="scroll"><table class="t" id="an-plan"></table></div></section>
   <section class="card"><h2>Items waiting for a seal</h2>
     <p class="help">Enchanted far enough for the next rarity, but their slot holds no seal for it: epic → legendary from enchant 6,
@@ -963,6 +963,8 @@ async function loadRuns() {
 // "Rare Damage jewel 4 → 5" as pieces, so the rarity and the item's name are translated one by one.
 const itemLabel = o => el('span', {}, el('span', {}, o.rarity), ' ', el('span', {}, o.slot), ` ${o.from} → ${o.to}`,
   o.becomes ? ' ' : '', o.becomes ? `(becomes ${o.becomes})` : '');
+// A gold item's gain: what the gold is worth in damage, with the gold itself beside it.
+const goldNote = o => o.gold_pct > 0 ? [' ', el('span', {class: 'mini'}, `(gold +${fmt(o.gold_pct)}%)`)] : [];
 const UPGRADE_KINDS = [['gear', 'Gear', 'void crystals'], ['jewels', 'Jewels', 'jewel dust'],
                        ['soulstones', 'Soulstones', 'soulstone dust']];
 let upgradeKind = 'gear';
@@ -982,7 +984,7 @@ function showUpgrades(r) {
   const times = pct => '×' + (1 + pct / 100).toLocaleString(undefined, {maximumFractionDigits: pct < 900 ? 2 : 0});
   const item = itemLabel;
   const what = o => jewels ? `${o.machine}: ` + Object.entries(o.stats).map(([k, v]) => `${k} +${v}%`).join(', ')
-                           : `+${fmt(o.gain_pct)}%`;
+    : el('span', {}, `+${fmt(o.gain_pct)}%`, ...goldNote(o));
   if (!first) {
     $('#up-next').replaceChildren(el('div', {class: 'next none'}, el('div', {}, el('div', {class: 'big'}, 'Nothing to upgrade'),
       el('div', {class: 'meta'}, jewels ? 'No jewel of a hero on a war machine can be enchanted further.'
@@ -1001,15 +1003,17 @@ function showUpgrades(r) {
       el('div', {class: 'meta'}, `${fmt(first.cost)} ${currency}`, ' · ',
         short > 0 ? `${fmt(short)} more needed` : `you have ${fmt(have)}`)),
     el('div', {style: 'text-align:right'}, el('div', {class: 'gainbig'}, `+${fmt(first.gain_pct)}%`),
-      el('div', {class: 'meta'}, jewels ? 'war machine stats' : 'party damage', ' ', `(${times(first.gain_pct)})`))));
+      el('div', {class: 'meta'}, first.gold_pct > 0 ? `gold +${fmt(first.gold_pct)}%, worth this much damage`
+        : 'party damage', ' ', `(${times(first.gain_pct)})`))));
   const reach = plan.filter(o => o.affordable).length;
   $('#up-note').replaceChildren(reach ? `Your ${fmt(have)} ${currency} cover the first ${reach} of these:` : '',
     reach ? ' ' : '', jewels ? `all ${reach} together give ${times(plan[Math.max(reach, 1) - 1].total_gain_pct)} war machine stats.`
-      : `all ${reach} together give ${times(plan[Math.max(reach, 1) - 1].total_gain_pct)} party damage.`,
+      : `all ${reach} together give ${times(plan[Math.max(reach, 1) - 1].total_gain_pct)} progress.`,
     ' ', 'Each step is chosen after the ones before it, so an item can come back once its next level is worth it.',
     ' ', jewels ? 'A jewel raises the stats of the war machine its hero crews, in proportion to what it adds to the crew bonus of that machine.'
-      : 'Every item is its own multiplier: an item at +1,000,000% multiplies damage by 10,001, so doubling its effect doubles the damage.');
-  const head = row(['#', 'Hero', 'Item', 'Item effect', jewels ? 'War machine' : 'Party damage', 'Cost', 'Per 1,000', 'Total cost', 'Total'], true);
+      : 'Every item is its own multiplier: an item at +1,000,000% multiplies damage by 10,001, so doubling its effect doubles the damage.',
+    jewels ? '' : ' ', jewels ? '' : 'Progress counts damage and gold together: gold buys hero levels, so ×2 gold (a Ring or a gold soulstone) is worth about +21% damage. More damage reaches further stages, which bring more gold and Firestones.');
+  const head = row(['#', 'Hero', 'Item', 'Item effect', jewels ? 'War machine' : 'Progress', 'Cost', 'Per 1,000', 'Total cost', 'Total'], true);
   [3, 5, 6, 7, 8].concat(jewels ? [] : [4]).forEach(c => head.cells[c].classList.add('num'));
   $('#up-plan').replaceChildren(head,
     ...plan.map((o, i) => {
@@ -1050,6 +1054,7 @@ function showJewelMachines(r, plan, have, currency) {
     'Each war machine counts what its job needs, as the crew advice does: Thunderclap and the others their damage, Goliath its toughness (health, and armor against each enemy hit).',
     ' ', 'A jewel helps only the machine its hero crews.', ' ',
     reach ? `Your ${fmt(have)} ${currency} cover the first ${reach} steps (the # column), best for the dust first.` : '',
+    reach ? ' ' : '', '"Can afford" is each enchant on its own, as the green Enchant button in the game shows it.',
     r.jewels_note ? ' ' : '', r.jewels_note || '');
   const cards = machines.map(m => {
     const head = row(['#', 'Hero', 'Jewel', 'Item effect', 'Machine stats', jobWord(m), 'Cost', ''], true);
@@ -1058,9 +1063,10 @@ function showJewelMachines(r, plan, have, currency) {
       const tr = row([String(o.order), o.hero, itemLabel(o),
         `+${fmt(o.effect_from)}% → +${fmt(o.effect_to)}%`, stats(o), `+${fmt(o.gain_pct)}%`,
         fmt(o.cost) + (o.cost_confirmed === false ? ' ?' : ''),
-        el('span', {class: 'tag' + (o.affordable ? ' ok' : '')}, o.affordable ? 'can afford' : 'need more')]);
+        // On its own: what the game's own green Enchant button says. The # column gives the order to spend in.
+        el('span', {class: 'tag' + (o.cost <= (have || 0) ? ' ok' : '')}, o.cost <= (have || 0) ? 'can afford' : 'need more')]);
       [3, 5, 6].forEach(c => tr.cells[c].classList.add('num'));
-      if (!o.affordable) tr.classList.add('later');
+      if (o.cost > (have || 0)) tr.classList.add('later');
       return tr;
     })) : el('p', {class: 'help'}, 'No jewel of its crew can be enchanted further for this job.');
     const total = m.steps.length ? m.steps[m.steps.length - 1].machine_total_pct : 0;
@@ -1087,10 +1093,10 @@ async function loadAnalytics() {
              ['Temple firestones', r.temple_firestones || '–'], ['Max stage', fmt(r.max_stage)],
              ['Empowerments', fmt(r.empowerments)], ['Party', r.party.join(', ')], ['Leader', r.leader]];
   $('#an-kpis').replaceChildren(...k.map(([l, v]) => el('div', {class: 'kpi'}, el('div', {class: 'v'}, v), el('div', {class: 'l'}, l))));
-  $('#an-plan').replaceChildren(row(['Hero', 'Item', 'Boosts', 'Level', 'Cost', 'Party damage', ''], true),
+  $('#an-plan').replaceChildren(row(['Hero', 'Item', 'Boosts', 'Level', 'Cost', 'Progress', ''], true),
     ...r.damage_plan.map(o => row([o.hero + (o.in_party ? '' : ' (bench)'), `${o.rarity} ${o.slot}`,
       (o.scope === 'all' ? 'all heroes: ' : 'this hero: ') + o.attribute, `${o.level} → ${o.level + 1} / ${o.cap}`,
-      fmt(o.cost) + (o.cost_confirmed ? '' : ' ?'), '+' + o.party_damage_gain_pct + '%',
+      fmt(o.cost) + (o.cost_confirmed ? '' : ' ?'), el('span', {}, '+' + o.progress_pct + '%', ...goldNote({gold_pct: o.gold_gain_pct})),
       el('span', {class: 'tag' + (o.affordable ? ' ok' : '')}, o.affordable ? 'can afford' : 'need more')])));
   $('#an-seals').replaceChildren(row(['Hero', 'Item', 'Boosts', 'Upgrade', 'Effect', 'New max level'], true),
     ...r.seal_upgrades.map(x => row([x.hero + (x.in_party ? '' : ' (bench)'), x.slot,
@@ -1139,7 +1145,7 @@ function showTeam(r) {
   $('#team-note').replaceChildren(          // pieces, so each one is translated on its own
     r.live_updated ? `Live from the game's saves, updated ${ago(r.live_updated)}` : 'From the last game load',
     r.stage ? ` · stage ${fmt(r.stage)}` : '', ` · ${fmt(r.void_crystals)} void crystals`,
-    best ? ` · best next enchant: ${best.hero}'s ${best.slot} (+${best.gain_pct}% party damage for ${fmt(best.cost)} crystals)` : '');
+    best ? ` · best next enchant: ${best.hero}'s ${best.slot} (+${best.gain_pct}% progress for ${fmt(best.cost)} crystals)` : '');
   $('#team-party').replaceChildren(...party.map((h, i) => {
     const m = h.milestone || {};
     const into = m.target ? 25 - m.levels : 0;
