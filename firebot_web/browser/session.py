@@ -16,6 +16,7 @@ from firebot_web.config import BrowserConfig
 
 # Runs in every frame, including the iframe the game lives in, before any game script.
 # - The page always reports itself visible, so the game never pauses on "tab hidden".
+# - requestAnimationFrame is held to 60 frames a second (see the Mac flag in flags.py).
 # - A requestAnimationFrame counter lets us measure whether the game is actually still being drawn.
 KEEP_ALIVE_SCRIPT = """
 (() => {
@@ -28,6 +29,13 @@ KEEP_ALIVE_SCRIPT = """
   const swallow = e => e.stopImmediatePropagation();
   document.addEventListener('visibilitychange', swallow, true);
   window.addEventListener('blur', swallow, true);
+  // At most 60 frames a second: Chrome runs with --disable-frame-rate-limit on a Mac (flags.py), which would
+  // otherwise draw the game as fast as it can (~270 a second, 145% CPU; capped: ~15%).
+  const raf = window.requestAnimationFrame.bind(window);
+  let last = 0;
+  window.requestAnimationFrame = cb => raf(function frame(t) {
+    if (t - last >= 15.5) { last = t; cb(t); } else raf(frame);
+  });
   window.__firebotRaf = 0;
   const tick = () => { window.__firebotRaf++; requestAnimationFrame(tick); };
   requestAnimationFrame(tick);
@@ -35,8 +43,9 @@ KEEP_ALIVE_SCRIPT = """
 """
 
 SHOT_TIMEOUT_MS = 30_000
-NOT_DRAWING = ("The game isn't drawing (a screenshot took over 30 s). On a Mac that happens while the "
-               "screen sleeps: keep it on (Settings → General → Keep the screen on).")
+NOT_DRAWING = ("The game isn't drawing (a screenshot took over 30 s). On a Mac that happens while the displays "
+               "sleep, unless the bot started the game's Chrome: close that Chrome and press Open game, or turn on "
+               "Settings → General → Keep the screen on.")
 
 
 class NotDrawing(RuntimeError):

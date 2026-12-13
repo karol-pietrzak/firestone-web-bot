@@ -74,7 +74,8 @@ which jewels help that job, and its best next jewel enchants.
 **Analytics → Goals**: the way to 5,000,000,000 gear power, where the game unlocks Titan map missions (the
 enchants with the most power per crystal first, milestones with dates at the void crystals you earn, then which
 items to seal), and when your next map rank comes (honor still needed, honor a day, what the rank brings). The map
-missions task reads your rank off the map each visit.
+missions task reads your rank off the map each visit. The rank table lists every rank known (the game's Rank List,
+a walkthrough for later ones, estimates between), with the date each is expected as your squads grow.
 
 ![Team: each party hero's level, next milestone, share of party damage and gear](docs/screenshots/team.png)
 **Analytics → Team**: levels, the next ×2 milestone, each hero's share of party damage, and every gear piece
@@ -203,9 +204,9 @@ python3 -m venv .venv
    `.venv/bin/python -m firebot_web` runs it with the settings page in your browser at
    <http://127.0.0.1:8787/>. Settings are created in `config.yaml` on first start.
 
-The bot keeps the computer awake while it runs, and the screen on too (Settings → General → Keep the screen on):
-on a Mac the game stops while the displays sleep, because Chrome draws nothing then. A paused bot lets the screen
-sleep. A closed laptop lid still sleeps the Mac unless it runs on power with an external display. How the app is packaged: see [PACKAGING.md](PACKAGING.md).
+The bot keeps the computer awake while it runs. The displays may sleep: the Chrome the bot starts (Open game)
+keeps drawing the game without them, held to 60 frames a second. If you started that Chrome some other way and
+the log says the game isn't drawing, turn on Settings → General → Keep the screen on. A closed laptop lid still sleeps the Mac unless it runs on power with an external display. How the app is packaged: see [PACKAGING.md](PACKAGING.md).
 
 ## How it works
 

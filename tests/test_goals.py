@@ -40,3 +40,16 @@ def test_titan_path_enchants_then_seals():
     assert t["cap"]["enchants"] == 2 and t["first"][0]["slot"] == "Chest"
     assert t["seals"] and t["seals"][0]["seal"] == "titan seal" and t["seals_by_type"] == {"titan seal": 1}
     assert t["reachable"] and t["power_with_seals"] == goals.item_power(7, 14, 0) + goals.item_power(1, 2, 1)
+
+
+def test_rank_ladder_known_estimated_and_dated():
+    reading = {"name": "Warlord", "progress": 4044, "needed": 6000, "honor": 12644, "t": 200_000.0}
+    f = goals.rank_forecast([reading], [(200_000.0 - 2 * 86400, 11644.0)], None)
+    ladder = {x["rank"]: x for x in f["ladder"]}
+    assert ladder[1]["name"] == "Champion" and ladder[4]["missions"] == 14 and ladder[6]["starts_at"] == 8600
+    assert ladder[3]["starts_at"] is None                            # passed: no guess shown
+    assert (ladder[7]["starts_at"], ladder[7]["source"]) == (14600, "game")
+    assert (ladder[8]["starts_at"], ladder[8]["source"]) == (22100, "estimate")   # 7 500: 1 500 more than 6 000
+    assert (ladder[9]["name"], ladder[9]["starts_at"], ladder[9]["source"]) == ("Conqueror", 31100, "guide")
+    assert ladder[7]["days"] < ladder[8]["days"] < ladder[9]["days"] < ladder[10]["days"]
+    assert ladder[8]["per_day"] > ladder[7]["per_day"]               # one more squad working towards it

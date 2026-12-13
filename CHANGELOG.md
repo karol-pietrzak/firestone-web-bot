@@ -2,6 +2,14 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.32.0 — 2026-12-13
+
+### New
+- Goal: next map rank now lists every rank: the names, squads, missions and honor effects the game shows (Champion to Hero), and later ranks from a walkthrough (Conqueror at 31,100 honor; silver missions from rank 10). Each future rank has its expected date, counting the extra squad each rank brings. Honor thresholds are marked as read from the game, from the guide, or estimated, and what the bot reads off the map replaces the estimates.
+
+### Fixed
+- On a Mac the game keeps running while the displays sleep, whether idle, locked, or with the lid closed and external monitors. Chrome now keeps drawing on its own, held to 60 frames a second. "Keep the screen on" is no longer needed and is off by default. To get this, the game's Chrome has to be started by the bot (Open game).
+
 ## 0.31.0 — 2026-12-13
 
 ### New
