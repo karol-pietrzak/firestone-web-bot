@@ -266,6 +266,12 @@
   .plan tr.later td { opacity: .55; }
   .plan tr.reach td { border-top: 2px dashed var(--accent); }
   .plan .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .wm { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-top: 12px; }
+  .wm h3 { margin: 0; font-size: 16px; }
+  .role { font-size: 12px; border-radius: 999px; padding: 1px 8px; margin-left: 8px; vertical-align: middle;
+    background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600; }
+  .wm .bon { display: flex; gap: 14px; flex-wrap: wrap; margin: 6px 0; font-size: 13px; }
+  .wm .bon b { font-variant-numeric: tabular-nums; }
   .ptabs { display: flex; gap: 6px; margin-top: 10px; }
   .ptabs button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 </style>
@@ -393,6 +399,7 @@
     <div id="up-next"></div>
     <p class="help" id="up-note"></p>
     <div class="scroll"><table class="t plan" id="up-plan"></table></div>
+    <div id="up-machines"></div>
   </section>
   <section class="card"><h2>Team</h2>
     <p class="help" id="team-note"></p>
@@ -953,6 +960,9 @@ async function loadRuns() {
     }));
 }
 
+// "Rare Damage jewel 4 → 5" as pieces, so the rarity and the item's name are translated one by one.
+const itemLabel = o => el('span', {}, el('span', {}, o.rarity), ' ', el('span', {}, o.slot), ` ${o.from} → ${o.to}`,
+  o.becomes ? ' ' : '', o.becomes ? `(becomes ${o.becomes})` : '');
 const UPGRADE_KINDS = [['gear', 'Gear', 'void crystals'], ['jewels', 'Jewels', 'jewel dust'],
                        ['soulstones', 'Soulstones', 'soulstone dust']];
 let upgradeKind = 'gear';
@@ -967,8 +977,10 @@ function showUpgrades(r) {
   const plan = (upgradeKind === 'gear' ? r.upgrade_plan : r[upgradeKind + '_plan']) || [];
   const have = upgradeKind === 'gear' ? r.void_crystals : r[upgradeKind + '_currency'];
   const first = plan[0];
+  if (jewels) { showJewelMachines(r, plan, have, currency); return; }
+  $('#up-machines').replaceChildren();
   const times = pct => '×' + (1 + pct / 100).toLocaleString(undefined, {maximumFractionDigits: pct < 900 ? 2 : 0});
-  const item = o => `${o.rarity} ${o.slot} ${o.from} → ${o.to}` + (o.becomes ? ` (becomes ${o.becomes})` : '');
+  const item = itemLabel;
   const what = o => jewels ? `${o.machine}: ` + Object.entries(o.stats).map(([k, v]) => `${k} +${v}%`).join(', ')
                            : `+${fmt(o.gain_pct)}%`;
   if (!first) {
@@ -1009,6 +1021,61 @@ function showUpgrades(r) {
       if (i === reach && reach > 0) tr.classList.add('reach');
       return tr;
     }));
+}
+
+function showJewelMachines(r, plan, have, currency) {
+  const first = plan[0];
+  const machines = r.jewels_machines || [];
+  const stats = o => Object.entries(o.stats).map(([k, v]) => `${k} +${v}%`).join(', ');
+  const jobWord = m => m.job === 'toughness' ? 'toughness' : 'damage';
+  const byCode = Object.fromEntries(machines.map(m => [m.code, m]));
+  if (!first) {
+    $('#up-next').replaceChildren(el('div', {class: 'next none'}, el('div', {}, el('div', {class: 'big'}, 'Nothing to upgrade'),
+      el('div', {class: 'meta'}, 'No jewel of a hero on a war machine can be enchanted further.'))));
+  } else {
+    const m = byCode[first.machine_code] || {};
+    const short = first.cost - (have || 0);
+    $('#up-next').replaceChildren(el('div', {class: 'next'},
+      el('div', {style: 'flex:1'}, el('div', {class: 'help', style: 'margin:0'}, 'Do this next'),
+        el('div', {class: 'big'}, first.machine, m.role ? el('span', {class: 'role'}, m.role) : ''),
+        el('div', {class: 'what'}, first.hero, ': ', itemLabel(first)),
+        el('div', {class: 'meta'}, `item effect +${fmt(first.effect_from)}% → +${fmt(first.effect_to)}%`, ' · ', stats(first)),
+        el('div', {class: 'meta'}, `${fmt(first.cost)} ${currency}`, ' · ',
+          short > 0 ? `${fmt(short)} more needed` : `you have ${fmt(have)}`)),
+      el('div', {style: 'text-align:right'}, el('div', {class: 'gainbig'}, `+${fmt(first.gain_pct)}%`),
+        el('div', {class: 'meta'}, first.machine, ' ', jobWord(m)))));
+  }
+  const reach = plan.filter(o => o.affordable).length;
+  $('#up-note').replaceChildren(
+    'Each war machine counts what its job needs, as the crew advice does: Thunderclap and the others their damage, Goliath its toughness (health, and armor against each enemy hit).',
+    ' ', 'A jewel helps only the machine its hero crews.', ' ',
+    reach ? `Your ${fmt(have)} ${currency} cover the first ${reach} steps (the # column), best for the dust first.` : '',
+    r.jewels_note ? ' ' : '', r.jewels_note || '');
+  const cards = machines.map(m => {
+    const head = row(['#', 'Hero', 'Jewel', 'Item effect', 'Machine stats', jobWord(m), 'Cost', ''], true);
+    [3, 5, 6].forEach(c => head.cells[c].classList.add('num'));
+    const table = m.steps.length ? el('table', {class: 't plan'}, head, ...m.steps.map(o => {
+      const tr = row([String(o.order), o.hero, itemLabel(o),
+        `+${fmt(o.effect_from)}% → +${fmt(o.effect_to)}%`, stats(o), `+${fmt(o.gain_pct)}%`,
+        fmt(o.cost) + (o.cost_confirmed === false ? ' ?' : ''),
+        el('span', {class: 'tag' + (o.affordable ? ' ok' : '')}, o.affordable ? 'can afford' : 'need more')]);
+      [3, 5, 6].forEach(c => tr.cells[c].classList.add('num'));
+      if (!o.affordable) tr.classList.add('later');
+      return tr;
+    })) : el('p', {class: 'help'}, 'No jewel of its crew can be enchanted further for this job.');
+    const total = m.steps.length ? m.steps[m.steps.length - 1].machine_total_pct : 0;
+    return el('div', {class: 'wm'},
+      el('h3', {}, m.name, el('span', {class: 'role'}, m.role)),
+      el('div', {class: 'help', style: 'margin:4px 0'}, m.why),
+      el('div', {class: 'bon'}, el('span', {}, 'Crew:', ' ', m.crew.join(', '))),
+      el('div', {class: 'bon'}, ...Object.entries(m.bonus_pct).map(([k, v]) =>
+        el('span', {}, `crew bonus ${k} `, el('b', {}, `+${fmt(v)}%`)))),
+      el('div', {class: 'help', style: 'margin:0 0 6px'}, 'Jewels that help it: ', ...m.fits.flatMap((f, i) => [i ? ', ' : '', el('span', {}, f)]),
+        total ? ` · these ${m.steps.length} together: ${jobWord(m)} +${fmt(total)}%` : ''),
+      el('div', {class: 'scroll'}, table));
+  });
+  $('#up-plan').replaceChildren();
+  $('#up-machines').replaceChildren(...cards);
 }
 
 async function loadAnalytics() {

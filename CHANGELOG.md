@@ -2,6 +2,24 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.29.1 — 2026-12-13
+
+### Improved
+- Jewels in Next upgrades are now shown by war machine. Each machine has its job (Thunderclap deals damage, Goliath takes the hits, the healer heals with its damage), its crew, its crew bonuses, which jewels help that job, and its best next jewel enchants. Each enchant is ranked by what it does for that machine's job.
+
+### Fixed
+- 0.29.0 was not published: its changelog entry was missing.
+
+## 0.29.0 — 2026-12-13 (not published)
+
+### New
+- Analytics → Next upgrades: what to enchant next, in large print, and the next ten enchants in the best order for what they cost. Each step shows the item's effect before and after, the cost, and running totals with a line where your crystals run out.
+- The same plan for soulstones (party damage per soulstone dust) and jewels (war machine strength per jewel dust).
+
+### Improved
+- An enchant that makes a held seal raise the item's rarity now counts that jump in its gain.
+- Enchant costs from level 8 up follow the game (×1.5 a level instead of ×2).
+
 ## 0.28.2 — 2026-12-13
 
 ### Fixed

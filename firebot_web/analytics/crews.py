@@ -94,26 +94,34 @@ def _crew_sum(bonus: dict, crew, stat: int) -> float:
     return 1 + sum(bonus.get(h, (0, 0, 0))[stat] for h in crew)
 
 
+def armour_model(bonus: dict, goliath_crew, battle: list | None) -> tuple[float, float, str]:
+    """(enemy attack, Goliath's armour without its crew's bonus, a note on where they come from)."""
+    seen = armour_in_battle(battle) if battle else None
+    if seen:
+        attack, armour = seen
+        return (attack, armour / _crew_sum(bonus, goliath_crew, ARMOUR),
+                f"Enemy attack {attack / 1e6:.1f}M, Goliath's armour {armour / 1e6:.1f}M (latest campaign battle).")
+    return (1.0, FALLBACK_ARMOUR_SHARE / _crew_sum(bonus, goliath_crew, ARMOUR),
+            "No campaign battle seen yet: Goliath's armour is taken as 18% of the enemy attack.")
+
+
+def toughness_of(bonus: dict, crew, attack: float, base_armour: float) -> float:
+    """Health / what an enemy hit takes off (its attack minus the armour)."""
+    taken = attack - base_armour * _crew_sum(bonus, crew, ARMOUR)
+    return _crew_sum(bonus, crew, HEALTH) / max(taken, attack * 0.01)
+
+
 def recommend(heroes: list[dict], formation: dict[int, list[int]], battle: list | None = None) -> dict:
     """The best crews for the machines in `formation` (machine code -> hero codes on it now)."""
     bonus = hero_bonuses(heroes)
     sizes = {code: len(crew) for code, crew in formation.items()}
     if GOLIATH not in sizes or THUNDERCLAP not in sizes:
         return {"ready": False, "reason": "Goliath or Thunderclap isn't built yet."}
-    seen = armour_in_battle(battle) if battle else None
     goliath_now = formation[GOLIATH]
-    if seen:
-        attack, armour = seen
-        base_armour = armour / _crew_sum(bonus, goliath_now, ARMOUR)
-        armour_note = (f"Enemy attack {attack / 1e6:.1f}M, Goliath's armour {armour / 1e6:.1f}M "
-                       f"(latest campaign battle).")
-    else:
-        attack, base_armour = 1.0, FALLBACK_ARMOUR_SHARE / _crew_sum(bonus, goliath_now, ARMOUR)
-        armour_note = "No campaign battle seen yet: Goliath's armour is taken as 18% of the enemy attack."
+    attack, base_armour, armour_note = armour_model(bonus, goliath_now, battle)
 
     def toughness(crew) -> float:
-        taken = attack - base_armour * _crew_sum(bonus, crew, ARMOUR)
-        return _crew_sum(bonus, crew, HEALTH) / max(taken, attack * 0.01)
+        return toughness_of(bonus, crew, attack, base_armour)
 
     def score(t_crew, g_crew) -> float:
         return math.log(_crew_sum(bonus, t_crew, DAMAGE)) + math.log(toughness(g_crew))

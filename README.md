@@ -62,10 +62,18 @@ research talents by priority, and the start screen after the game reloads.
 | ![Dark mode](docs/screenshots/bot-dark.png) | ![Help tab: getting started and problem reports](docs/screenshots/help.png) |
 | **Bot**, in dark mode: the queue can be reordered by dragging | **Help**: getting started, and a privacy-safe problem report |
 
+![Next upgrades: what to enchant next and the next ten enchants in order](docs/screenshots/next-upgrades.png)
+**Analytics → Next upgrades**: what to enchant next, in large print, and the next enchants in the order that gains
+the most per crystal or dust, each with the item's effect before and after, its cost and running totals that show
+how far what you have reaches. Gear and soulstones count party damage (every item is its own multiplier, so an
+enchant that doubles an item's effect doubles the damage). Jewels are shown by war machine: each machine's job
+(Thunderclap deals damage, Goliath takes the hits, the healer heals with its damage), its crew and crew bonuses,
+which jewels help that job, and its best next jewel enchants.
+
 ![Team: each party hero's level, next milestone, share of party damage and gear](docs/screenshots/team.png)
 **Analytics → Team**: levels, the next ×2 milestone, each hero's share of party damage, and every gear piece
-with its picture, its enchant level and what the next enchant adds. A round badge and "Legendary seal" mark an
-item a seal can be applied to now.
+with its picture, its enchant level and what the next enchant adds. A round badge and "Legendary seal" mark a
+slot that holds the seal: it raises the item by itself at enchant 6 (9 for mythic).
 
 ![Heroes to develop: heroes ranked by the beast and artifact bonuses that boost them](docs/screenshots/heroes-to-develop.png)
 **Analytics → Heroes to develop**: your heroes ranked by how many of your beast and artifact bonuses boost them
