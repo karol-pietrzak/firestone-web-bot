@@ -27,11 +27,21 @@ def test_soulstone_plan_counts_only_damage_and_caps_at_twice_the_rarity():
     assert plan[0]["affordable"] and not plan[1]["affordable"] and plan[1]["total_cost"] == 240 + 960
 
 
-def test_jewel_plan_values_the_machine_the_hero_crews():
-    heroes = [{"code": 0, "jewelsRaw": [{"s": 0, "r": 3, "e": 4}]},          # Boris, a tank: damage jewel
-              {"code": 1, "jewelsRaw": [{"s": 0, "r": 3, "e": 4}]},          # Solaine, a damage hero
-              {"code": 2, "jewelsRaw": [{"s": 0, "r": 3, "e": 0}]}]          # on no machine
-    plan = jewel_plan(heroes, {2: [0, 1]}, dust=480)
-    assert plan[0]["hero"] == "Solaine" and plan[0]["machine"] == "Thunderclap"   # her own role: x1.4
-    assert set(plan[0]["stats"]) == {"damage"} and all(p["hero"] != "Talia" for p in plan)
-    assert plan[0]["effect_from"] == 1200 and plan[0]["effect_to"] == 1400
+def test_jewel_plan_is_by_war_machine_and_its_job():
+    heroes = [{"code": 0, "jewelsRaw": [{"s": 0, "r": 3, "e": 4}, {"s": 1, "r": 3, "e": 4}]},   # Boris
+              {"code": 1, "jewelsRaw": [{"s": 0, "r": 3, "e": 4}, {"s": 1, "r": 3, "e": 4}]},   # Solaine
+              {"code": 2, "jewelsRaw": [{"s": 0, "r": 3, "e": 0}]}]                             # Talia: no machine
+    result = jewel_plan(heroes, {2: [1], 0: [0]}, dust=480)
+    thunderclap, goliath = result["machines"]
+    assert (thunderclap["name"], thunderclap["role"], goliath["name"], goliath["role"]) == \
+        ("Thunderclap", "Damage dealer", "Goliath", "Tank")
+    # Thunderclap counts only damage: Solaine's damage jewel, never her health jewel
+    assert [x["slot"] for x in thunderclap["steps"]] and all(x["slot"] == "Damage jewel" for x in thunderclap["steps"])
+    # Goliath counts toughness: health, never damage
+    assert goliath["steps"] and all(x["slot"] == "Health jewel" for x in goliath["steps"])
+    assert all(x["hero"] != "Talia" for x in result["steps"])
+    first = thunderclap["steps"][0]
+    assert first["effect_from"] == 1200 and first["effect_to"] == 1400 and first["cost"] == 480
+    orders = sorted(x["order"] for x in result["steps"])
+    assert orders == list(range(1, len(orders) + 1))
+    assert [x["affordable"] for x in sorted(result["steps"], key=lambda x: x["order"])][:1] == [True]

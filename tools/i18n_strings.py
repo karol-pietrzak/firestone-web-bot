@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORDS = re.compile(r"[A-Za-z]{3,}")
-NOT_TEXT = {"#settings, .help, option", "chip bonus", "sealline need", "next none", "Content-Type", "shots/", ", minute:", "}. Every 25 levels doubles a hero"}
+NOT_TEXT = {"#settings, .help, option", "chip bonus", "sealline need", "next none", "margin:0 0 6px", "margin:4px 0", "t plan", "Content-Type", "shots/", ", minute:", "}. Every 25 levels doubles a hero"}
 NAMES = {"English", "Polski", "Português", "Español", "Deutsch", "Українська", "tlhIngan Hol (Klingon)", "Firestone Bot"}
 
 
@@ -124,7 +124,14 @@ EXTRA = ["{0} (bench)", "all heroes: {0}", "this hero: {0}", "armor", "damage", 
          "reloading the game to get the run moving again", "resumed while you play (until you stop playing for a while)",
          "{0} next at {1} (after what you did in the game)", "Common", "Uncommon", "Rare", "Epic", "Mythic",
          "Titan", "Angel", "Celestial", "Damage", "Tank", "Healer", "{0}: next at {1}", "{0}: done",
-         "Started {0} (you asked)", "paused", "From the last game load", "connecting…"]
+         "Started {0} (you asked)", "paused", "From the last game load", "connecting…",
+         # analytics/upgrades.py: war machine jobs, jewel and soulstone names shown on the Next upgrades card
+         "Damage dealer", "toughness", "The strongest hitter: only damage counts.",
+         "Takes the hits: health, and armor that cuts what each enemy hit takes off.",
+         "Its heals grow with its damage, so damage counts.", "Damage counts.", "Damage jewel", "Health jewel",
+         "Armor jewel", "Damage + health jewel", "Damage + armor jewel", "Health + armor jewel", "Damage soulstone",
+         "Health soulstone", "Armor soulstone", "Gold soulstone", "Firestone soulstone", "All-heroes soulstone",
+         "Legendary", "(becomes {0})"]
 
 
 def main() -> None:
