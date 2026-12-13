@@ -131,7 +131,7 @@ EXTRA = ["{0} (bench)", "all heroes: {0}", "this hero: {0}", "armor", "damage", 
          "Its heals grow with its damage, so damage counts.", "Damage counts.", "Damage jewel", "Health jewel",
          "Armor jewel", "Damage + health jewel", "Damage + armor jewel", "Health + armor jewel", "Damage soulstone",
          "Health soulstone", "Armor soulstone", "Gold soulstone", "Firestone soulstone", "All-heroes soulstone",
-         "Legendary", "(becomes {0})"]
+         "Legendary", "(becomes {0})", "titan seal", "angel seal", "celestial seal"]
 
 
 def main() -> None:

@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.31.0 — 2026-12-13
+
+### New
+- Analytics → Goal: Titan map missions. The game unlocks them at 5,000,000,000 gear power, and this shows the way there. Your gear power now; first the enchants with the most power per crystal, with milestones and dates at the void crystals you earn; then which items to seal (and which seal each needs) once enchanting is maxed. Gear power is worked out the game's way: 100 × 3 per rarity × 2 per level, ×1.5 or ×2.5 for tiers 2 and 3.
+- Analytics → Goal: next map rank. Honor still needed, the honor you earn a day, the expected date, and what the next rank brings (squads, missions on the map, honor effect, and how much that raises your heroes' attributes). The map missions task reads your rank off the map each visit.
+
 ## 0.30.0 — 2026-12-13
 
 ### New

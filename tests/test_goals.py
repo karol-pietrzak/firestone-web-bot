@@ -1,0 +1,42 @@
+"""Goals: Titan missions' gear power and the next map rank, as the game's screens showed them on 2026-12-13."""
+
+from pathlib import Path
+
+import cv2
+
+from firebot_web.analytics import goals
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def test_item_power_matches_the_item_cards():
+    assert goals.item_power(5, 7, 0) == 1_036_800       # legendary weapon 7
+    assert goals.item_power(4, 1, 1) == 5_400           # epic chest 1
+    assert goals.item_power(2, 4, 6) == 12_000          # uncommon ring 4 (tier 3)
+    assert goals.item_power(3, 6, 7) == 144_000         # rare relic 6 (tier 3)
+    muriel = [{"s": 0, "r": 5, "e": 7}, {"s": 1, "r": 5, "e": 6}, {"s": 2, "r": 5, "e": 6}, {"s": 3, "r": 4, "e": 7},
+              {"s": 4, "r": 5, "e": 6}, {"s": 5, "r": 4, "e": 3}, {"s": 6, "r": 4, "e": 6}, {"s": 7, "r": 5, "e": 6}]
+    assert goals.gear_power([{"gearsRaw": muriel}]) == 5_130_000   # her Hero equipment tab
+
+
+def test_reads_the_map_rank():
+    assert goals.read_rank(cv2.imread(str(FIXTURES / "map_rank.png"))) == \
+        {"name": "Warlord", "progress": 4044, "needed": 6000, "honor": 12644}
+
+
+def test_rank_forecast_from_the_reading_and_the_honor_rate():
+    reading = {"name": "Warlord", "progress": 4044, "needed": 6000, "honor": 12644, "t": 200_000.0}
+    history = [(200_000.0 - 2 * 86400, 11644.0)]                  # 500 honor a day
+    f = goals.rank_forecast([reading], history, None)
+    assert (f["next_at"], f["missing"], f["per_day"], f["days"]) == (14600, 1956, 500.0, 3.9)
+    assert f["next"]["name"] == "Hero" and f["next"]["squads"] == 7 and f["attributes_x"] == 5.0
+    assert not goals.rank_forecast([], [], None)["ready"]
+
+
+def test_titan_path_enchants_then_seals():
+    # one mythic weapon at 12 (maxed): enchanting can't help, a titan seal can
+    heroes = [{"code": 0, "gearsRaw": [{"s": 0, "r": 6, "e": 12}, {"s": 1, "r": 1, "e": 0}], "gearSealsRaw": {}}]
+    t = goals.titan_path(heroes, crystals=0, per_day=1000, target=1e9)
+    assert t["cap"]["enchants"] == 2 and t["first"][0]["slot"] == "Chest"
+    assert t["seals"] and t["seals"][0]["seal"] == "titan seal" and t["seals_by_type"] == {"titan seal": 1}
+    assert t["reachable"] and t["power_with_seals"] == goals.item_power(7, 14, 0) + goals.item_power(1, 2, 1)
