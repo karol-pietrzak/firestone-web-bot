@@ -2,7 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
-## 0.32.1 — 2026-12-13
+## 0.32.2 — 2026-12-13
+
+### Fixed
+- The fix from 0.32.1, published: 0.32.1's Windows build stopped on a test that needs a browser.
+
+## 0.32.1 — 2026-12-13 (not published)
 
 ### Fixed
 - Screens opened slowly after 0.32.0, and some tasks failed with "did not open". The new 60-frames-a-second limit let only one of the game's animation loops run in each frame; now every loop runs.
