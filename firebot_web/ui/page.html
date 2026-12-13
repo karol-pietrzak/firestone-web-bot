@@ -256,6 +256,18 @@
   .notes { margin: 10px 0 0; padding-left: 18px; font-size: 13px; color: var(--muted); }
   .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin-top: 10px; }
   .bar > div { height: 100%; background: var(--accent); width: 0; transition: width .3s; }
+  .next { display: flex; gap: 16px; align-items: center; padding: 14px 16px; margin: 12px 0 4px; border-radius: var(--radius);
+    border: 2px solid var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
+  .next .big { font-size: 22px; font-weight: 700; line-height: 1.2; }
+  .next .what { font-size: 15px; margin-top: 4px; }
+  .next .gainbig { font-size: 30px; font-weight: 800; color: var(--accent); white-space: nowrap; }
+  .next .meta { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .next.none { border-color: var(--line); background: none; }
+  .plan tr.later td { opacity: .55; }
+  .plan tr.reach td { border-top: 2px dashed var(--accent); }
+  .plan .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .ptabs { display: flex; gap: 6px; margin-top: 10px; }
+  .ptabs button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 </style>
 </head>
 <body>
@@ -376,6 +388,12 @@
       <button id="refresh-data">Refresh data</button></div>
     <div class="kpis" id="an-kpis" style="margin-top:12px"></div>
   </section>
+  <section class="card" id="up-card"><h2 style="margin:0">Next upgrades</h2>
+    <div class="ptabs" id="up-tabs"></div>
+    <div id="up-next"></div>
+    <p class="help" id="up-note"></p>
+    <div class="scroll"><table class="t plan" id="up-plan"></table></div>
+  </section>
   <section class="card"><h2>Team</h2>
     <p class="help" id="team-note"></p>
     <div class="team" id="team-party"></div>
@@ -402,8 +420,8 @@
     <p class="help" id="crew-verdict" style="margin-top:10px"></p>
     <div class="scroll"><table class="t" id="crew-table"></table></div>
     <p class="help" id="crew-note"></p></section>
-  <section class="card"><h2>Best enchants for party damage</h2>
-    <p class="help">Each enchant level roughly doubles that item's effect. Ranked by party damage gained per void crystal.</p>
+  <section class="card"><h2>Every enchant, ranked</h2>
+    <p class="help">Each item's next enchant on its own, ranked by party damage gained per void crystal.</p>
     <div class="scroll"><table class="t" id="an-plan"></table></div></section>
   <section class="card"><h2>Items waiting for a seal</h2>
     <p class="help">Enchanted far enough for the next rarity, but their slot holds no seal for it: epic → legendary from enchant 6,
@@ -935,6 +953,50 @@ async function loadRuns() {
     }));
 }
 
+const UPGRADE_KINDS = [['gear', 'Gear', 'void crystals']];
+let upgradeKind = 'gear';
+
+function showUpgrades(r) {
+  const kinds = UPGRADE_KINDS.filter(([k]) => k === 'gear' || r[k + '_plan']);
+  $('#up-tabs').replaceChildren(...(kinds.length > 1 ? kinds.map(([k, label]) => el('button',
+    {class: k === upgradeKind ? 'on' : '', onclick: () => { upgradeKind = k; showUpgrades(r); }}, label)) : []));
+  const [, , currency] = kinds.find(([k]) => k === upgradeKind) || kinds[0];
+  const plan = (upgradeKind === 'gear' ? r.upgrade_plan : r[upgradeKind + '_plan']) || [];
+  const have = upgradeKind === 'gear' ? r.void_crystals : r[upgradeKind + '_currency'];
+  const first = plan[0];
+  const times = pct => '×' + (1 + pct / 100).toLocaleString(undefined, {maximumFractionDigits: pct < 900 ? 2 : 0});
+  const item = o => `${o.rarity} ${o.slot} ${o.from} → ${o.to}` + (o.becomes ? ` (becomes ${o.becomes})` : '');
+  if (!first) {
+    $('#up-next').replaceChildren(el('div', {class: 'next none'}, el('div', {}, el('div', {class: 'big'}, 'Nothing to upgrade'),
+      el('div', {class: 'meta'}, 'Every item that adds party damage is at its maximum level.'))));
+    $('#up-plan').replaceChildren(); $('#up-note').textContent = ''; return;
+  }
+  const short = first.cost - (have || 0);
+  $('#up-next').replaceChildren(el('div', {class: 'next'},
+    el('div', {style: 'flex:1'}, el('div', {class: 'help', style: 'margin:0'}, 'Do this next'),
+      el('div', {class: 'big'}, first.hero + (first.in_party ? '' : ' (bench)')),
+      el('div', {class: 'what'}, item(first)),
+      el('div', {class: 'meta'}, `${fmt(first.cost)} ${currency}`, ' · ',
+        short > 0 ? `${fmt(short)} more needed` : `you have ${fmt(have)}`)),
+    el('div', {style: 'text-align:right'}, el('div', {class: 'gainbig'}, `+${fmt(first.gain_pct)}%`),
+      el('div', {class: 'meta'}, 'party damage', ' ', `(${times(first.gain_pct)})`))));
+  const reach = plan.filter(o => o.affordable).length;
+  $('#up-note').replaceChildren(reach ? `Your ${fmt(have)} ${currency} cover the first ${reach} of these:` : '',
+    reach ? ' ' : '', `all ${reach} together give ${times(plan[Math.max(reach, 1) - 1].total_gain_pct)} party damage.`,
+    ' ', 'Each step is chosen after the ones before it, so an item can come back once its next level is worth it.');
+  const head = row(['#', 'Hero', 'Item', 'Party damage', 'Cost', 'Per 1,000', 'Total cost', 'Total'], true);
+  [3, 4, 5, 6, 7].forEach(c => head.cells[c].classList.add('num'));
+  $('#up-plan').replaceChildren(head,
+    ...plan.map((o, i) => {
+      const tr = row([String(i + 1), o.hero + (o.in_party ? '' : ' (bench)'), item(o), `+${fmt(o.gain_pct)}%`,
+        fmt(o.cost) + (o.cost_confirmed === false ? ' ?' : ''), `+${fmt(o.per_1000)}%`, fmt(o.total_cost), times(o.total_gain_pct)]);
+      [3, 4, 5, 6, 7].forEach(c => tr.cells[c].classList.add('num'));
+      if (!o.affordable) tr.classList.add('later');
+      if (i === reach && reach > 0) tr.classList.add('reach');
+      return tr;
+    }));
+}
+
 async function loadAnalytics() {
   const r = await (await fetch('/api/analytics')).json();
   if (!r.ready) { $('#an-updated').textContent = r.reason; return; }
@@ -953,6 +1015,7 @@ async function loadAnalytics() {
     ...r.seal_upgrades.map(x => row([x.hero + (x.in_party ? '' : ' (bench)'), x.slot,
       (x.scope === 'all' ? 'all heroes: ' : 'this hero: ') + x.attribute, `${x.from} → ${x.to} (${x.seal})`,
       x.multiplier ? '×' + x.multiplier : '?', x.new_cap])));
+  showUpgrades(r);
   showTeam(r);
   showLevels(r.history || {t: [], stage: [], heroes: {}});
   showChanges(r.changes || []);
@@ -990,12 +1053,12 @@ function gearTiles(h, best) {
 }
 
 function showTeam(r) {
-  const best = (r.damage_plan || [])[0];
+  const best = (r.upgrade_plan || [])[0];
   const party = r.heroes.filter(h => h.in_party).sort((a, b) => a.slot_index - b.slot_index);
   $('#team-note').replaceChildren(          // pieces, so each one is translated on its own
     r.live_updated ? `Live from the game's saves, updated ${ago(r.live_updated)}` : 'From the last game load',
     r.stage ? ` · stage ${fmt(r.stage)}` : '', ` · ${fmt(r.void_crystals)} void crystals`,
-    best ? ` · best next enchant: ${best.hero}'s ${best.slot} (+${best.party_damage_gain_pct}% party damage for ${fmt(best.cost)} crystals)` : '');
+    best ? ` · best next enchant: ${best.hero}'s ${best.slot} (+${best.gain_pct}% party damage for ${fmt(best.cost)} crystals)` : '');
   $('#team-party').replaceChildren(...party.map((h, i) => {
     const m = h.milestone || {};
     const into = m.target ? 25 - m.levels : 0;

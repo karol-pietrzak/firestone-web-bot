@@ -92,3 +92,19 @@ def test_seals_the_slot_holds():
     assert gear_of["Chest"]["seals_held"] == ["Legendary"] and "seal_needed" not in gear_of["Chest"]
     assert gear_of["Boots"]["seals_held"] == ["Mythic"]                  # needs a legendary one before it is used
     assert "seals_held" not in gear_of["Wrist"] and gear_of["Wrist"]["seal_needed"] == "Legendary"
+
+
+def test_upgrade_plan_orders_by_gain_per_crystal_and_counts_held_seals():
+    from firebot_web.analytics.model import upgrade_plan
+    heroes = [
+        # bench hero: an epic wrist at 5 whose slot holds a legendary seal: 5 -> 6 also makes it legendary
+        {"code": 0, "gearsRaw": [{"s": 3, "r": 4, "e": 5}], "gearSealsRaw": {"ls": [3]}},
+        # a rare wrist at 1: cheap, x2
+        {"code": 1, "gearsRaw": [{"s": 3, "r": 3, "e": 1}], "gearSealsRaw": {}},
+    ]
+    plan = upgrade_plan(heroes, party=[], crystals=200, steps=4)
+    assert [(p["hero"], p["from"]) for p in plan[:2]] == [("Solaine", 1), ("Solaine", 2)]   # cheapest x2 first
+    seal_step = next(p for p in plan if p["hero"] == "Boris")
+    assert seal_step["becomes"] == "Legendary" and seal_step["gain_pct"] == round((183 * 60 / (62 * 30) - 1) * 100, 1)
+    assert plan[0]["affordable"] and plan[0]["total_cost"] == plan[0]["cost"]
+    assert all(b["total_cost"] == a["total_cost"] + b["cost"] for a, b in zip(plan, plan[1:]))

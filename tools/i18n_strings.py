@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORDS = re.compile(r"[A-Za-z]{3,}")
-NOT_TEXT = {"#settings, .help, option", "chip bonus", "sealline need", "Content-Type", "shots/", ", minute:", "}. Every 25 levels doubles a hero"}
+NOT_TEXT = {"#settings, .help, option", "chip bonus", "sealline need", "next none", "Content-Type", "shots/", ", minute:", "}. Every 25 levels doubles a hero"}
 NAMES = {"English", "Polski", "Português", "Español", "Deutsch", "Українська", "tlhIngan Hol (Klingon)", "Firestone Bot"}
 
 
