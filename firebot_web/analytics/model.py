@@ -118,22 +118,25 @@ def hero_info(name: str) -> tuple:
     return (None, None, AVERAGE_BASE_DAMAGE)
 
 
-def damage_weight(name: str, gears: list[dict]) -> float:
-    """How much of the party's damage this hero deals, relative to the others: base damage x weapon."""
-    base = hero_info(name)[2]
+def damage_weight(name: str, gears: list[dict], soulstones: list[dict] | None = None) -> float:
+    """How much of the party's damage this hero deals, relative to the others: base damage x weapon x its
+    damage soulstone (slot 0: 1 + rarity x level, analytics/upgrades.py)."""
+    weight = float(hero_info(name)[2])
     weapon = next((g for g in gears if g["s"] == 0), None)
-    if not weapon or not weapon.get("r"):
-        return float(base)
-    mult = rarity_mult(weapon["r"], 0) or 1
-    level = min(weapon.get("e", 0), len(LEVEL_MULT) - 1)
-    return base * mult * LEVEL_MULT[level]
+    if weapon and weapon.get("r"):
+        weight *= (rarity_mult(weapon["r"], 0) or 1) * LEVEL_MULT[min(weapon.get("e", 0), len(LEVEL_MULT) - 1)]
+    stone = next((x for x in soulstones or [] if x.get("s") == 0 and x.get("r")), None)
+    if stone:
+        weight *= 1 + (rarity_mult(stone["r"], 0) or 0) * LEVEL_MULT[min(stone.get("e", 0), len(LEVEL_MULT) - 1)]
+    return weight
 
 
 def enchant_cost(level: int, tier: int) -> tuple[int, bool]:
-    """Void crystals to go from `level` to `level + 1`, and whether the number is confirmed in-game."""
-    if level <= 8:
-        return 15 * 2 ** level * TIER_COST[tier], level <= 7
-    return round(1920 * 1.5 ** (level - 7) * TIER_COST[tier]), False
+    """Void crystals to go from `level` to `level + 1`, and whether the number is confirmed in-game. Doubles up to
+    level 7, then x1.5 a level (a soulstone, priced like gear, cost 5,760 at 8 -> 9 on 2026-12-13: 3,840 x 1.5)."""
+    if level <= 7:
+        return 15 * 2 ** level * TIER_COST[tier], True
+    return round(15 * 2 ** 7 * TIER_COST[tier] * 1.5 ** (level - 7)), level == 8
 
 
 def level_ratio(level: int) -> float:
@@ -164,6 +167,88 @@ def gear_mult(rarity: int, level: int, slot: int) -> float | None:
     if not mult:
         return None
     return mult * LEVEL_MULT[min(max(level, 0), len(LEVEL_MULT) - 1)]
+
+
+# A held seal raises the item by itself once it is enchanted this far: epic -> legendary at 6, legendary ->
+# mythic at 9 (rarity before the seal: level needed).
+SEAL_LEVEL = {4: 6, 5: 9}
+
+
+def held_seals(hero: dict, slot: int) -> set[int]:
+    """Rarities the seals held for this slot raise an item to (gearSealsRaw)."""
+    raw = hero.get("gearSealsRaw") or {}
+    return {SEAL_RARITY[k] for k in SEAL_RARITY if slot in (raw.get(k) or [])}
+
+
+def enchant_step(rarity: int, level: int, slot: int, seals: set[int]) -> tuple[int, int, float] | None:
+    """The next enchant of an item: (rarity after, level after, what the item's multiplier is multiplied by),
+    a held seal's rarity jump included; None when the item can't be enchanted further."""
+    if rarity == 0 or level >= 2 * rarity:
+        return None
+    new_rarity = rarity + 1 if rarity + 1 in seals and level + 1 >= SEAL_LEVEL.get(rarity, 99) else rarity
+    before, after = gear_mult(rarity, level, slot), gear_mult(new_rarity, level + 1, slot)
+    ratio = after / before if before and after else level_ratio(level)
+    return new_rarity, level + 1, ratio
+
+
+def damage_gain(slot: int, ratio: float, code: int, shares: dict) -> float:
+    """log of the party damage multiplier from an item multiplied by `ratio` on hero `code`."""
+    _, _, scope, attr = SLOTS[slot]
+    if "damage" not in attr:
+        return 0.0
+    if scope == "all":
+        return math.log(ratio)
+    if code in shares:
+        return math.log(1 + (ratio - 1) * shares[code])
+    return 0.0
+
+
+def upgrade_plan(heroes: list[dict], party: list[int], crystals: int, steps: int = 10) -> list[dict]:
+    """The next `steps` enchants in the order that gains the most party damage per void crystal, each chosen
+    after the ones before it (an enchanted item costs more and may gain more or less next time; a weapon
+    enchant shifts the party's damage shares). Running totals say how far the crystals you have reach."""
+    heroes = [dict(h, gearsRaw=[dict(g) for g in h.get("gearsRaw", [])]) for h in heroes]
+
+    def shares() -> dict:
+        w = {h["code"]: damage_weight(hero_name(h["code"], ""), h["gearsRaw"], h.get("soulstonesRaw"))
+             for h in heroes if h["code"] in party}
+        total = sum(w.values()) or 1.0
+        return {c: x / total for c, x in w.items()}
+
+    plan, spent, total = [], 0, 0.0
+    for _ in range(steps):
+        sh, best = shares(), None
+        for h in heroes:
+            for g in h["gearsRaw"]:
+                if g.get("s") not in SLOTS:
+                    continue
+                step = enchant_step(g.get("r", 0), g.get("e", 0), g["s"], held_seals(h, g["s"]))
+                if step is None:
+                    continue
+                gain = damage_gain(g["s"], step[2], h["code"], sh)
+                if gain <= 0:
+                    continue
+                cost, confirmed = enchant_cost(g.get("e", 0), SLOTS[g["s"]][1])
+                if best is None or gain / cost > best[0]:
+                    best = (gain / cost, h, g, step, gain, cost, confirmed)
+        if best is None:
+            break
+        _, h, g, (r2, e2, ratio), gain, cost, confirmed = best
+        spent += cost
+        total += gain
+        plan.append({"hero": hero_name(h["code"]), "in_party": h["code"] in party, "slot": SLOTS[g["s"]][0],
+                     "scope": SLOTS[g["s"]][2], "rarity": RARITY.get(g.get("r", 0)), "from": g.get("e", 0),
+                     "to": e2, "becomes": RARITY.get(r2) if r2 != g.get("r", 0) else None,
+                     "cost": cost, "cost_confirmed": confirmed,
+                     # the item's own effect as the game shows it (+1,463,900% -> +2,927,900%)
+                     "effect_from": round((gear_mult(g.get("r", 0), g.get("e", 0), g["s"]) - 1) * 100),
+                     "effect_to": round((gear_mult(r2, e2, g["s"]) - 1) * 100),
+                     "gain_pct": round((math.exp(gain) - 1) * 100, 1),
+                     "per_1000": round((math.exp(gain * 1000 / cost) - 1) * 100, 1),
+                     "total_cost": spent, "total_gain_pct": round((math.exp(total) - 1) * 100, 1),
+                     "affordable": spent <= crystals})
+        g["r"], g["e"] = r2, e2
+    return plan
 
 
 def _apply_changes(heroes: list[dict], changes: list[dict], shares: dict) -> list[dict]:
@@ -212,6 +297,16 @@ def _apply_changes(heroes: list[dict], changes: list[dict], shares: dict) -> lis
     return list(reversed(out))
 
 
+def _other_plans(store, heroes, party, currencies) -> dict:
+    """Jewel and soulstone plans (analytics/upgrades.py); none if their data is odd, so the report still shows."""
+    from firebot_web.analytics import upgrades
+    try:
+        return upgrades.plans(store, heroes, party, {c["c"]: c["q"] for c in currencies if c.get("t", "Currency") == "Currency"})
+    except Exception as e:     # noqa: BLE001 - one plan must not take the whole report down
+        print(f"[analytics] jewel/soulstone plans failed: {e}")
+        return {}
+
+
 def build_report(store, live=None) -> dict:
     heroes_msg = store.get("SetHeroesReply")
     character = store.get("CharacterLoad") or []
@@ -239,7 +334,7 @@ def build_report(store, live=None) -> dict:
     crystals = next((c["q"] for c in currencies if c["c"] == VOID_CRYSTALS), 0)
 
     def party_shares() -> dict:
-        weights = {h["code"]: damage_weight(hero_name(h["code"], ""), h.get("gearsRaw", []))
+        weights = {h["code"]: damage_weight(hero_name(h["code"], ""), h.get("gearsRaw", []), h.get("soulstonesRaw"))
                    for h in heroes if h["code"] in party}
         total = sum(weights.values()) or 1.0
         return {code: w / total for code, w in weights.items()}
@@ -279,19 +374,12 @@ def build_report(store, live=None) -> dict:
                                   "attribute": attr, "from": RARITY[rarity], "to": to, "seal": seal,
                                   "multiplier": round(after / now, 2) if now and after else None,
                                   "new_cap": 2 * (rarity + 1)})
-            if level >= cap or rarity == 0:
+            step = enchant_step(rarity, level, g["s"], held_seals(h, g["s"]))
+            if step is None:
                 continue
-            ratio = level_ratio(level)
+            ratio = step[2]                                    # a held seal's rarity jump included
             cost, confirmed = enchant_cost(level, tier)
-            if "damage" in attr:
-                if scope == "all":
-                    dmg = math.log(ratio)                      # every hero's damage x ratio
-                elif in_party:
-                    dmg = math.log(1 + (ratio - 1) * shares.get(code, 1 / PARTY_SIZE))   # its share x ratio
-                else:
-                    dmg = 0.0
-            else:
-                dmg = 0.0
+            dmg = damage_gain(g["s"], ratio, code, shares)
             gear[-1]["next"] = {"multiplier": round(ratio, 2), "cost": cost, "affordable": cost <= crystals,
                                 "party_damage_pct": round((math.exp(dmg) - 1) * 100, 1)}
             options.append({
@@ -342,6 +430,8 @@ def build_report(store, live=None) -> dict:
         "party": [hero_name(c, str(c)) for c in party], "leader": hero_name(leader, str(leader)),
         "heroes": sorted(hero_rows, key=lambda r: (not r["in_party"], r["name"])),
         "damage_plan": damage_plan[:15],
+        "upgrade_plan": upgrade_plan(heroes, party, crystals),
+        **_other_plans(store, heroes, party, currencies),
         "other_enchants": other[:15],
         "seal_upgrades": sorted(seals, key=lambda x: (x["scope"] != "all", "damage" not in x["attribute"],
                                                       not x["in_party"])),
