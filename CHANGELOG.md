@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.28.2 — 2026-12-13
+
+### Fixed
+- The bot no longer stalls overnight when the screen goes to sleep. On a Mac the game stops whenever the displays sleep, so the app now keeps the screen on while the bot runs. A paused bot lets it sleep, and you can turn this off in Settings → General → Keep the screen on.
+- When the game stops drawing, the activity log now says so plainly instead of showing a technical timeout.
+
 ## 0.28.1 — 2026-12-12
 
 ### Improved

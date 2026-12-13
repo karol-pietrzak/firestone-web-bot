@@ -34,6 +34,14 @@ KEEP_ALIVE_SCRIPT = """
 })();
 """
 
+SHOT_TIMEOUT_MS = 30_000
+NOT_DRAWING = ("The game isn't drawing (a screenshot took over 30 s). On a Mac that happens while the "
+               "screen sleeps: keep it on (Settings → General → Keep the screen on).")
+
+
+class NotDrawing(RuntimeError):
+    """Chrome draws no frames for the game, so screenshots and the game itself wait."""
+
 
 @dataclass(frozen=True)
 class CanvasBox:
@@ -246,7 +254,13 @@ class GameSession:
         c = self.canvas
         # scale="css": one image pixel per CSS pixel, so image coordinates are click coordinates even on a
         # Retina screen (which would otherwise double the image size).
-        png = self.page.screenshot(clip={"x": c.x, "y": c.y, "width": c.width, "height": c.height}, scale="css")
+        try:
+            png = self.page.screenshot(clip={"x": c.x, "y": c.y, "width": c.width, "height": c.height},
+                                       scale="css", timeout=SHOT_TIMEOUT_MS)
+        except Exception as e:
+            if "Timeout" not in type(e).__name__:
+                raise
+            raise NotDrawing(NOT_DRAWING) from e
         return cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_COLOR)
 
     def click(self, cx: float, cy: float) -> None:

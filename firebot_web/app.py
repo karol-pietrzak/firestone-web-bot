@@ -14,7 +14,7 @@ import threading
 import webview
 
 from firebot_web.bot import BotRunner
-from firebot_web.runtime import AlreadyRunning, keep_awake, single_instance
+from firebot_web.runtime import AlreadyRunning, keep_awake, screen_wanted, single_instance
 from firebot_web.config import ROOT
 from firebot_web.scheduler import Control
 from firebot_web.settings import Settings
@@ -43,9 +43,9 @@ def main() -> None:
         webview.start()
         return
 
-    keep_awake()
     settings, control = Settings(), Control(log_file=ROOT / "logs" / "bot.log",
                                           pause_file=ROOT / "data" / "paused")
+    keep_awake(screen=lambda: screen_wanted(settings, control))
     port = _free_port(int(settings.section("bot")["ui_port"]))
     runner = BotRunner(settings, control)
     bot = threading.Thread(target=runner.run, name="bot", daemon=True)
