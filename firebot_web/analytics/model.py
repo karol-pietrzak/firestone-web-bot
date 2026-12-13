@@ -236,6 +236,9 @@ def upgrade_plan(heroes: list[dict], party: list[int], crystals: int, steps: int
                      "scope": SLOTS[g["s"]][2], "rarity": RARITY.get(g.get("r", 0)), "from": g.get("e", 0),
                      "to": e2, "becomes": RARITY.get(r2) if r2 != g.get("r", 0) else None,
                      "cost": cost, "cost_confirmed": confirmed,
+                     # the item's own effect as the game shows it (+1,463,900% -> +2,927,900%)
+                     "effect_from": round((gear_mult(g.get("r", 0), g.get("e", 0), g["s"]) - 1) * 100),
+                     "effect_to": round((gear_mult(r2, e2, g["s"]) - 1) * 100),
                      "gain_pct": round((math.exp(gain) - 1) * 100, 1),
                      "per_1000": round((math.exp(gain * 1000 / cost) - 1) * 100, 1),
                      "total_cost": spent, "total_gain_pct": round((math.exp(total) - 1) * 100, 1),

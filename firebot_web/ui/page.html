@@ -976,6 +976,8 @@ function showUpgrades(r) {
     el('div', {style: 'flex:1'}, el('div', {class: 'help', style: 'margin:0'}, 'Do this next'),
       el('div', {class: 'big'}, first.hero + (first.in_party ? '' : ' (bench)')),
       el('div', {class: 'what'}, item(first)),
+      el('div', {class: 'meta'}, `item effect +${fmt(first.effect_from)}% → +${fmt(first.effect_to)}%`,
+        first.scope === 'all' ? ' · ' : '', first.scope === 'all' ? 'every hero, party or bench, is multiplied by it' : ''),
       el('div', {class: 'meta'}, `${fmt(first.cost)} ${currency}`, ' · ',
         short > 0 ? `${fmt(short)} more needed` : `you have ${fmt(have)}`)),
     el('div', {style: 'text-align:right'}, el('div', {class: 'gainbig'}, `+${fmt(first.gain_pct)}%`),
@@ -983,14 +985,16 @@ function showUpgrades(r) {
   const reach = plan.filter(o => o.affordable).length;
   $('#up-note').replaceChildren(reach ? `Your ${fmt(have)} ${currency} cover the first ${reach} of these:` : '',
     reach ? ' ' : '', `all ${reach} together give ${times(plan[Math.max(reach, 1) - 1].total_gain_pct)} party damage.`,
-    ' ', 'Each step is chosen after the ones before it, so an item can come back once its next level is worth it.');
-  const head = row(['#', 'Hero', 'Item', 'Party damage', 'Cost', 'Per 1,000', 'Total cost', 'Total'], true);
-  [3, 4, 5, 6, 7].forEach(c => head.cells[c].classList.add('num'));
+    ' ', 'Each step is chosen after the ones before it, so an item can come back once its next level is worth it.',
+    ' ', 'Every item is its own multiplier: an item at +1,000,000% multiplies damage by 10,001, so doubling its effect doubles the damage.');
+  const head = row(['#', 'Hero', 'Item', 'Item effect', 'Party damage', 'Cost', 'Per 1,000', 'Total cost', 'Total'], true);
+  [3, 4, 5, 6, 7, 8].forEach(c => head.cells[c].classList.add('num'));
   $('#up-plan').replaceChildren(head,
     ...plan.map((o, i) => {
-      const tr = row([String(i + 1), o.hero + (o.in_party ? '' : ' (bench)'), item(o), `+${fmt(o.gain_pct)}%`,
+      const tr = row([String(i + 1), o.hero + (o.in_party ? '' : ' (bench)'), item(o),
+        `+${fmt(o.effect_from)}% → +${fmt(o.effect_to)}%`, `+${fmt(o.gain_pct)}%`,
         fmt(o.cost) + (o.cost_confirmed === false ? ' ?' : ''), `+${fmt(o.per_1000)}%`, fmt(o.total_cost), times(o.total_gain_pct)]);
-      [3, 4, 5, 6, 7].forEach(c => tr.cells[c].classList.add('num'));
+      [3, 4, 5, 6, 7, 8].forEach(c => tr.cells[c].classList.add('num'));
       if (!o.affordable) tr.classList.add('later');
       if (i === reach && reach > 0) tr.classList.add('reach');
       return tr;
