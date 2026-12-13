@@ -2,6 +2,14 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.30.0 — 2026-12-13
+
+### New
+- Next upgrades counts gold too. Rings and gold soulstones are ranked by the damage their gold buys: gold pays for hero levels, so ×2 gold is worth about +21% damage. Damage and gold together are shown as "Progress", and gold items show their gold gain beside it.
+
+### Fixed
+- Jewels: "can afford" now means that enchant on its own, as the game's green Enchant button shows it. Before, an enchant you could pay for was marked "need more" when cheaper steps on other machines came before it. Checked against the game: Muriel's jewel levels, effects, costs and your jewel dust all match.
+
 ## 0.29.1 — 2026-12-13
 
 ### Improved
