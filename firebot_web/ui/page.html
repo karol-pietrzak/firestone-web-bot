@@ -953,22 +953,29 @@ async function loadRuns() {
     }));
 }
 
-const UPGRADE_KINDS = [['gear', 'Gear', 'void crystals']];
+const UPGRADE_KINDS = [['gear', 'Gear', 'void crystals'], ['jewels', 'Jewels', 'jewel dust'],
+                       ['soulstones', 'Soulstones', 'soulstone dust']];
 let upgradeKind = 'gear';
 
 function showUpgrades(r) {
   const kinds = UPGRADE_KINDS.filter(([k]) => k === 'gear' || r[k + '_plan']);
+  if (!kinds.some(([k]) => k === upgradeKind)) upgradeKind = 'gear';
   $('#up-tabs').replaceChildren(...(kinds.length > 1 ? kinds.map(([k, label]) => el('button',
     {class: k === upgradeKind ? 'on' : '', onclick: () => { upgradeKind = k; showUpgrades(r); }}, label)) : []));
-  const [, , currency] = kinds.find(([k]) => k === upgradeKind) || kinds[0];
+  const [, , currency] = kinds.find(([k]) => k === upgradeKind);
+  const jewels = upgradeKind === 'jewels';
   const plan = (upgradeKind === 'gear' ? r.upgrade_plan : r[upgradeKind + '_plan']) || [];
   const have = upgradeKind === 'gear' ? r.void_crystals : r[upgradeKind + '_currency'];
   const first = plan[0];
   const times = pct => '×' + (1 + pct / 100).toLocaleString(undefined, {maximumFractionDigits: pct < 900 ? 2 : 0});
   const item = o => `${o.rarity} ${o.slot} ${o.from} → ${o.to}` + (o.becomes ? ` (becomes ${o.becomes})` : '');
+  const what = o => jewels ? `${o.machine}: ` + Object.entries(o.stats).map(([k, v]) => `${k} +${v}%`).join(', ')
+                           : `+${fmt(o.gain_pct)}%`;
   if (!first) {
     $('#up-next').replaceChildren(el('div', {class: 'next none'}, el('div', {}, el('div', {class: 'big'}, 'Nothing to upgrade'),
-      el('div', {class: 'meta'}, 'Every item that adds party damage is at its maximum level.'))));
+      el('div', {class: 'meta'}, jewels ? 'No jewel of a hero on a war machine can be enchanted further.'
+        : upgradeKind === 'soulstones' ? 'Every soulstone that adds party damage is at its maximum level.'
+        : 'Every item that adds party damage is at its maximum level.'))));
     $('#up-plan').replaceChildren(); $('#up-note').textContent = ''; return;
   }
   const short = first.cost - (have || 0);
@@ -977,24 +984,27 @@ function showUpgrades(r) {
       el('div', {class: 'big'}, first.hero + (first.in_party ? '' : ' (bench)')),
       el('div', {class: 'what'}, item(first)),
       el('div', {class: 'meta'}, `item effect +${fmt(first.effect_from)}% → +${fmt(first.effect_to)}%`,
-        first.scope === 'all' ? ' · ' : '', first.scope === 'all' ? 'every hero, party or bench, is multiplied by it' : ''),
+        first.scope === 'all' ? ' · ' : '', first.scope === 'all' ? 'every hero, party or bench, is multiplied by it' : '',
+        jewels ? ' · ' : '', jewels ? `while this hero crews ${first.machine}` : ''),
       el('div', {class: 'meta'}, `${fmt(first.cost)} ${currency}`, ' · ',
         short > 0 ? `${fmt(short)} more needed` : `you have ${fmt(have)}`)),
     el('div', {style: 'text-align:right'}, el('div', {class: 'gainbig'}, `+${fmt(first.gain_pct)}%`),
-      el('div', {class: 'meta'}, 'party damage', ' ', `(${times(first.gain_pct)})`))));
+      el('div', {class: 'meta'}, jewels ? 'war machine stats' : 'party damage', ' ', `(${times(first.gain_pct)})`))));
   const reach = plan.filter(o => o.affordable).length;
   $('#up-note').replaceChildren(reach ? `Your ${fmt(have)} ${currency} cover the first ${reach} of these:` : '',
-    reach ? ' ' : '', `all ${reach} together give ${times(plan[Math.max(reach, 1) - 1].total_gain_pct)} party damage.`,
+    reach ? ' ' : '', jewels ? `all ${reach} together give ${times(plan[Math.max(reach, 1) - 1].total_gain_pct)} war machine stats.`
+      : `all ${reach} together give ${times(plan[Math.max(reach, 1) - 1].total_gain_pct)} party damage.`,
     ' ', 'Each step is chosen after the ones before it, so an item can come back once its next level is worth it.',
-    ' ', 'Every item is its own multiplier: an item at +1,000,000% multiplies damage by 10,001, so doubling its effect doubles the damage.');
-  const head = row(['#', 'Hero', 'Item', 'Item effect', 'Party damage', 'Cost', 'Per 1,000', 'Total cost', 'Total'], true);
-  [3, 4, 5, 6, 7, 8].forEach(c => head.cells[c].classList.add('num'));
+    ' ', jewels ? 'A jewel raises the stats of the war machine its hero crews, in proportion to what it adds to the crew bonus of that machine.'
+      : 'Every item is its own multiplier: an item at +1,000,000% multiplies damage by 10,001, so doubling its effect doubles the damage.');
+  const head = row(['#', 'Hero', 'Item', 'Item effect', jewels ? 'War machine' : 'Party damage', 'Cost', 'Per 1,000', 'Total cost', 'Total'], true);
+  [3, 5, 6, 7, 8].concat(jewels ? [] : [4]).forEach(c => head.cells[c].classList.add('num'));
   $('#up-plan').replaceChildren(head,
     ...plan.map((o, i) => {
       const tr = row([String(i + 1), o.hero + (o.in_party ? '' : ' (bench)'), item(o),
-        `+${fmt(o.effect_from)}% → +${fmt(o.effect_to)}%`, `+${fmt(o.gain_pct)}%`,
+        `+${fmt(o.effect_from)}% → +${fmt(o.effect_to)}%`, what(o),
         fmt(o.cost) + (o.cost_confirmed === false ? ' ?' : ''), `+${fmt(o.per_1000)}%`, fmt(o.total_cost), times(o.total_gain_pct)]);
-      [3, 4, 5, 6, 7, 8].forEach(c => tr.cells[c].classList.add('num'));
+      [3, 5, 6, 7, 8].concat(jewels ? [] : [4]).forEach(c => tr.cells[c].classList.add('num'));
       if (!o.affordable) tr.classList.add('later');
       if (i === reach && reach > 0) tr.classList.add('reach');
       return tr;

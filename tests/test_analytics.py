@@ -35,6 +35,7 @@ def test_costs_match_the_game():
     # Prices seen in Hall of heroes > Gear enchanting on 2026-12-01.
     assert enchant_cost(6, 1)[0] == 1920 and enchant_cost(6, 2)[0] == 3840
     assert enchant_cost(6, 3)[0] == 7680 and enchant_cost(7, 3)[0] == 15360
+    assert enchant_cost(8, 1) == (5760, True)          # x1.5 from level 8 (a soulstone, 2026-12-13)
     assert level_ratio(6) == 2.0 and level_ratio(8) == 2.0
 
 

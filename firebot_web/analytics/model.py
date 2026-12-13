@@ -118,22 +118,25 @@ def hero_info(name: str) -> tuple:
     return (None, None, AVERAGE_BASE_DAMAGE)
 
 
-def damage_weight(name: str, gears: list[dict]) -> float:
-    """How much of the party's damage this hero deals, relative to the others: base damage x weapon."""
-    base = hero_info(name)[2]
+def damage_weight(name: str, gears: list[dict], soulstones: list[dict] | None = None) -> float:
+    """How much of the party's damage this hero deals, relative to the others: base damage x weapon x its
+    damage soulstone (slot 0: 1 + rarity x level, analytics/upgrades.py)."""
+    weight = float(hero_info(name)[2])
     weapon = next((g for g in gears if g["s"] == 0), None)
-    if not weapon or not weapon.get("r"):
-        return float(base)
-    mult = rarity_mult(weapon["r"], 0) or 1
-    level = min(weapon.get("e", 0), len(LEVEL_MULT) - 1)
-    return base * mult * LEVEL_MULT[level]
+    if weapon and weapon.get("r"):
+        weight *= (rarity_mult(weapon["r"], 0) or 1) * LEVEL_MULT[min(weapon.get("e", 0), len(LEVEL_MULT) - 1)]
+    stone = next((x for x in soulstones or [] if x.get("s") == 0 and x.get("r")), None)
+    if stone:
+        weight *= 1 + (rarity_mult(stone["r"], 0) or 0) * LEVEL_MULT[min(stone.get("e", 0), len(LEVEL_MULT) - 1)]
+    return weight
 
 
 def enchant_cost(level: int, tier: int) -> tuple[int, bool]:
-    """Void crystals to go from `level` to `level + 1`, and whether the number is confirmed in-game."""
-    if level <= 8:
-        return 15 * 2 ** level * TIER_COST[tier], level <= 7
-    return round(1920 * 1.5 ** (level - 7) * TIER_COST[tier]), False
+    """Void crystals to go from `level` to `level + 1`, and whether the number is confirmed in-game. Doubles up to
+    level 7, then x1.5 a level (a soulstone, priced like gear, cost 5,760 at 8 -> 9 on 2026-12-13: 3,840 x 1.5)."""
+    if level <= 7:
+        return 15 * 2 ** level * TIER_COST[tier], True
+    return round(15 * 2 ** 7 * TIER_COST[tier] * 1.5 ** (level - 7)), level == 8
 
 
 def level_ratio(level: int) -> float:
@@ -207,7 +210,8 @@ def upgrade_plan(heroes: list[dict], party: list[int], crystals: int, steps: int
     heroes = [dict(h, gearsRaw=[dict(g) for g in h.get("gearsRaw", [])]) for h in heroes]
 
     def shares() -> dict:
-        w = {h["code"]: damage_weight(hero_name(h["code"], ""), h["gearsRaw"]) for h in heroes if h["code"] in party}
+        w = {h["code"]: damage_weight(hero_name(h["code"], ""), h["gearsRaw"], h.get("soulstonesRaw"))
+             for h in heroes if h["code"] in party}
         total = sum(w.values()) or 1.0
         return {c: x / total for c, x in w.items()}
 
@@ -293,6 +297,16 @@ def _apply_changes(heroes: list[dict], changes: list[dict], shares: dict) -> lis
     return list(reversed(out))
 
 
+def _other_plans(store, heroes, party, currencies) -> dict:
+    """Jewel and soulstone plans (analytics/upgrades.py); none if their data is odd, so the report still shows."""
+    from firebot_web.analytics import upgrades
+    try:
+        return upgrades.plans(store, heroes, party, {c["c"]: c["q"] for c in currencies if c.get("t", "Currency") == "Currency"})
+    except Exception as e:     # noqa: BLE001 - one plan must not take the whole report down
+        print(f"[analytics] jewel/soulstone plans failed: {e}")
+        return {}
+
+
 def build_report(store, live=None) -> dict:
     heroes_msg = store.get("SetHeroesReply")
     character = store.get("CharacterLoad") or []
@@ -320,7 +334,7 @@ def build_report(store, live=None) -> dict:
     crystals = next((c["q"] for c in currencies if c["c"] == VOID_CRYSTALS), 0)
 
     def party_shares() -> dict:
-        weights = {h["code"]: damage_weight(hero_name(h["code"], ""), h.get("gearsRaw", []))
+        weights = {h["code"]: damage_weight(hero_name(h["code"], ""), h.get("gearsRaw", []), h.get("soulstonesRaw"))
                    for h in heroes if h["code"] in party}
         total = sum(weights.values()) or 1.0
         return {code: w / total for code, w in weights.items()}
@@ -417,6 +431,7 @@ def build_report(store, live=None) -> dict:
         "heroes": sorted(hero_rows, key=lambda r: (not r["in_party"], r["name"])),
         "damage_plan": damage_plan[:15],
         "upgrade_plan": upgrade_plan(heroes, party, crystals),
+        **_other_plans(store, heroes, party, currencies),
         "other_enchants": other[:15],
         "seal_upgrades": sorted(seals, key=lambda x: (x["scope"] != "all", "damage" not in x["attribute"],
                                                       not x["in_party"])),

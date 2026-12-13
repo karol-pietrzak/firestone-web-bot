@@ -42,23 +42,25 @@ class SnapshotStore:
 
     def on_message(self, msg: Message) -> None:
         # Besides the snapshot itself, what the player changes before the next one (for the crew advice):
-        # the war machine crews they save, and jewels they enchant (hero, slot).
+        # the war machine crews they save, and jewels and soulstones they enchant (hero, slot).
         if msg.incoming and msg.name in KEEP:
             name, data = msg.name, msg.data
         elif not msg.incoming and msg.name == "ChangeWarMachinesFormation":
             name, data = msg.name, msg.args
-        elif msg.incoming and msg.name == "EnchantJewelReply":
+        elif msg.incoming and msg.name in ("EnchantJewelReply", "EnchantSoulstoneReply"):
             try:
                 hero, slot = (int(x) for x in msg.data[:2])
             except (TypeError, ValueError):
                 return
-            name, data = "JewelEnchants", (self.get("JewelEnchants") or []) + [[hero, slot]]
+            name = "JewelEnchants" if msg.name == "EnchantJewelReply" else "SoulstoneEnchants"
+            data = (self.get(name) or []) + [[hero, slot]]
         else:
             return
         with self._lock:
             self.messages[name] = {"t": msg.t, "data": data}
             if name == "SetHeroesReply":
                 self.messages.pop("JewelEnchants", None)
+                self.messages.pop("SoulstoneEnchants", None)
             if name == "LoadWarfrontReply":
                 self.messages.pop("ChangeWarMachinesFormation", None)
             self.updated = time.time()
