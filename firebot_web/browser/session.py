@@ -31,10 +31,12 @@ KEEP_ALIVE_SCRIPT = """
   window.addEventListener('blur', swallow, true);
   // At most 60 frames a second: Chrome runs with --disable-frame-rate-limit on a Mac (flags.py), which would
   // otherwise draw the game as fast as it can (~270 a second, 145% CPU; capped: ~15%).
+  // Every callback of an allowed frame runs in it (they all get the same timestamp): a single "last frame" check
+  // let only the first loop of each frame through and starved the game's own (2026-12-13: screens opened late).
   const raf = window.requestAnimationFrame.bind(window);
-  let last = 0;
+  let last = -1e9;
   window.requestAnimationFrame = cb => raf(function frame(t) {
-    if (t - last >= 15.5) { last = t; cb(t); } else raf(frame);
+    if (t === last || t - last >= 15.5) { last = t; cb(t); } else raf(frame);
   });
   window.__firebotRaf = 0;
   const tick = () => { window.__firebotRaf++; requestAnimationFrame(tick); };
