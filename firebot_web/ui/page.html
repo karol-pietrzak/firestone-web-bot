@@ -272,6 +272,10 @@
     background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600; }
   .wm .bon { display: flex; gap: 14px; flex-wrap: wrap; margin: 6px 0; font-size: 13px; }
   .wm .bon b { font-variant-numeric: tabular-nums; }
+  .goalbar { height: 14px; border-radius: 999px; background: var(--line); overflow: hidden; margin: 8px 0 4px; }
+  .goalbar i { display: block; height: 100%; background: var(--accent); }
+  .gfacts { display: flex; gap: 22px; flex-wrap: wrap; margin: 8px 0; }
+  .gfacts div { min-width: 120px; } .gfacts b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
   .ptabs { display: flex; gap: 6px; margin-top: 10px; }
   .ptabs button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 </style>
@@ -401,6 +405,8 @@
     <div class="scroll"><table class="t plan" id="up-plan"></table></div>
     <div id="up-machines"></div>
   </section>
+  <section class="card" id="goal-titan"><h2>Goal: Titan map missions</h2><div id="titan-body"></div></section>
+  <section class="card" id="goal-rank"><h2>Goal: next map rank</h2><div id="rank-body"></div></section>
   <section class="card"><h2>Team</h2>
     <p class="help" id="team-note"></p>
     <div class="team" id="team-party"></div>
@@ -1084,6 +1090,64 @@ function showJewelMachines(r, plan, have, currency) {
   $('#up-machines').replaceChildren(...cards);
 }
 
+const days = d => d == null ? 'unknown' : d === 0 ? 'now' : d < 1 ? 'today' :
+  new Date(Date.now() + d * 86400000).toLocaleDateString(undefined, {day: 'numeric', month: 'short'});
+const inDays = d => d == null ? '' : d === 0 ? '' : ` (${Math.round(d)} d)`;
+const bigNum = n => n >= 1e9 ? `${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : fmt(Math.round(n));
+
+function showGoals(g) {
+  const t = g && g.titan, k = g && g.rank;
+  if (t) {
+    const pct = Math.min(100, 100 * t.power / t.target);
+    const facts = el('div', {class: 'gfacts'},
+      el('div', {}, el('b', {}, bigNum(t.power)), 'gear power now'),
+      el('div', {}, el('b', {}, bigNum(t.target)), 'unlocks Titan missions'),
+      el('div', {}, el('b', {}, t.per_day ? fmt(t.per_day) : '?'), 'void crystals a day (last 3 days)'));
+    const marks = el('table', {class: 't plan'}, row(['Gear power', 'Enchants', 'Void crystals', 'When'], true),
+      ...t.milestones.map(m => row([bigNum(m.power), fmt(m.enchants), fmt(m.crystals), days(m.days) + inDays(m.days)])),
+      row([el('b', {}, `${bigNum(t.cap.power)}: every item at its maximum level`), fmt(t.cap.enchants), fmt(t.cap.crystals),
+           days(t.cap.days) + inDays(t.cap.days)]));
+    const first = el('table', {class: 't plan'}, row(['Hero', 'Item', 'Gear power', 'Cost'], true),
+      ...t.first.map(o => row([o.hero, itemLabel(o), `+${bigNum(o.power_gain)}`, fmt(o.cost)])));
+    const seals = t.seals.length ? el('table', {class: 't plan'}, row(['Hero', 'Item', 'Seal', 'Gear power', 'Then'], true),
+      ...t.seals.map(o => row([o.hero, `${o.from} ${o.slot} → ${o.to}`, o.seal, `+${bigNum(o.power_gain)}`, bigNum(o.power_after)]))) : '';
+    $('#titan-body').replaceChildren(
+      el('p', {class: 'help'}, 'The game unlocks Titan missions on the map at 5,000,000,000 gear power (Profile → Statistics → Gear’s power).',
+        ' ', 'An item’s power is 100 × 3 per rarity × 2 per level (×1.5 for tier 2, ×2.5 for tier 3), so every enchant doubles it.'),
+      facts, el('div', {class: 'goalbar'}, el('i', {style: `width:${pct.toFixed(1)}%`})),
+      el('h3', {class: 'sub'}, '1. Enchant: the most power per crystal first'),
+      el('div', {class: 'scroll'}, first),
+      el('p', {class: 'help'}, 'Milestones on the way, at the void crystals you earn now:'),
+      el('div', {class: 'scroll'}, marks),
+      el('h3', {class: 'sub'}, '2. Seal the strongest maxed items'),
+      el('p', {class: 'help'}, ...(t.reachable && t.seals.length ? [
+          `Enchanting alone stops at ${bigNum(t.cap.power)}. A seal raises a maxed item one rarity (×3) and two more levels (×4):`, ' ',
+          Object.entries(t.seals_by_type).map(([s, n]) => n + ' × ' + s).join(', '), ' ', 'take you past the goal.']
+        : t.reachable ? ['Enchanting alone reaches the goal.']
+        : [`Even with seals on every maxed item it reaches ${bigNum(t.power_with_seals)}: better items are needed.`])),
+      seals ? el('div', {class: 'scroll'}, seals) : '');
+  }
+  if (k && k.ready) {
+    const n = k.next;
+    $('#rank-body').replaceChildren(
+      el('div', {class: 'gfacts'},
+        el('div', {}, el('b', {}, k.rank), `rank ${k.rank_number || '?'} now`),
+        el('div', {}, el('b', {}, fmt(k.missing)), n ? `honor to ${n.name}` : 'honor to the next rank'),
+        el('div', {}, el('b', {}, k.per_day ? fmt(Math.round(k.per_day)) : '?'), 'honor a day (last 3 days)'),
+        el('div', {}, el('b', {}, days(k.days)), k.days ? `in about ${Math.round(k.days * 10) / 10} days` : 'expected')),
+      el('div', {class: 'goalbar'}, el('i', {style: `width:${k.progress_pct}%`})),
+      n && n.squads ? el('div', {class: 'scroll'}, el('table', {class: 't plan'}, row(['', k.rank, n.name], true),
+        row(['Squads', String(k.now.squads), String(n.squads)]),
+        row(['Missions on the map', String(k.now.missions), String(n.missions)]),
+        row(['Honor effect', `+${fmt(k.now.honor_effect)}%`, `+${fmt(n.honor_effect)}%`]))) : '',
+      el('p', {class: 'help'}, 'Honor is what map missions pay, and it raises the rank. The honor effect × your honor raises all main attributes of your heroes',
+        k.attributes_x ? ` (at ${n.name} with the honor you have: ×${k.attributes_x})` : '', '.',
+        ' ', 'Read off the map when the bot last opened it; the rate is the honor you earned in the last 3 days.'));
+  } else if (k) {
+    $('#rank-body').replaceChildren(el('p', {class: 'help'}, k.reason || ''));
+  }
+}
+
 async function loadAnalytics() {
   const r = await (await fetch('/api/analytics')).json();
   if (!r.ready) { $('#an-updated').textContent = r.reason; return; }
@@ -1103,6 +1167,7 @@ async function loadAnalytics() {
       (x.scope === 'all' ? 'all heroes: ' : 'this hero: ') + x.attribute, `${x.from} → ${x.to} (${x.seal})`,
       x.multiplier ? '×' + x.multiplier : '?', x.new_cap])));
   showUpgrades(r);
+  showGoals(r.goals);
   showTeam(r);
   showLevels(r.history || {t: [], stage: [], heroes: {}});
   showChanges(r.changes || []);

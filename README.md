@@ -71,6 +71,11 @@ about 6 hero levels, worth about +21% damage). Jewels are shown by war machine: 
 (Thunderclap deals damage, Goliath takes the hits, the healer heals with its damage), its crew and crew bonuses,
 which jewels help that job, and its best next jewel enchants.
 
+**Analytics → Goals**: the way to 5,000,000,000 gear power, where the game unlocks Titan map missions (the
+enchants with the most power per crystal first, milestones with dates at the void crystals you earn, then which
+items to seal), and when your next map rank comes (honor still needed, honor a day, what the rank brings). The map
+missions task reads your rank off the map each visit.
+
 ![Team: each party hero's level, next milestone, share of party damage and gear](docs/screenshots/team.png)
 **Analytics → Team**: levels, the next ×2 milestone, each hero's share of party damage, and every gear piece
 with its picture, its enchant level and what the next enchant adds. A round badge and "Legendary seal" mark a

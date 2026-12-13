@@ -243,6 +243,7 @@ class MapMissions(Task):
 
     def run(self, game: Game) -> datetime:
         game.go("map")
+        self._read_rank(game)
         self._collect_finished(game)
         self._free_speedups(game)
         framed = frame_map(game)
@@ -256,6 +257,17 @@ class MapMissions(Task):
             report(game, f"[map_missions] squads are free but missions {', '.join(map(str, sorted(idle)))} still "
                          f"wait ({game.save_shot('map-missions-left')})")
         return self._next_run(game)
+
+    @staticmethod
+    def _read_rank(game: Game) -> None:
+        """The map rank and the honor towards the next one, for the forecast in Analytics (analytics/goals.py)."""
+        from firebot_web.analytics import goals
+        try:
+            reading = goals.read_rank(game.shot())
+            if reading:
+                goals.remember_rank(reading)
+        except Exception as e:     # noqa: BLE001 - reading the rank must never stop the missions
+            print(f"[map_missions] reading the map rank failed: {e}")
 
     # A finished mission shows a green Claim button in the left list instead of its timer. Claiming opens
     # "Mission Rewards" with a green Okay. Only green buttons are pressed: a running mission's card opens a

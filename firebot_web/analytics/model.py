@@ -331,6 +331,17 @@ def _other_plans(store, heroes, party, currencies) -> dict:
         return {}
 
 
+def _goals(store, heroes, crystals) -> dict:
+    """Titan missions' gear power and the next map rank (analytics/goals.py); empty if their data is odd."""
+    from firebot_web.analytics import goals
+    from firebot_web.analytics.runs import LOG_DIR
+    try:
+        return goals.build(store, heroes, crystals, LOG_DIR)
+    except Exception as e:     # noqa: BLE001 - a goal must not take the whole report down
+        print(f"[analytics] goals failed: {e}")
+        return {}
+
+
 def build_report(store, live=None) -> dict:
     heroes_msg = store.get("SetHeroesReply")
     character = store.get("CharacterLoad") or []
@@ -460,6 +471,7 @@ def build_report(store, live=None) -> dict:
         "damage_plan": damage_plan[:15],
         "upgrade_plan": upgrade_plan(heroes, party, crystals),
         **_other_plans(store, heroes, party, currencies),
+        "goals": _goals(store, heroes, crystals),
         "other_enchants": other[:15],
         "seal_upgrades": sorted(seals, key=lambda x: (x["scope"] != "all", "damage" not in x["attribute"],
                                                       not x["in_party"])),
