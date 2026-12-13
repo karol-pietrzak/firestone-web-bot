@@ -189,8 +189,9 @@ python3 -m venv .venv
    `.venv/bin/python -m firebot_web` runs it with the settings page in your browser at
    <http://127.0.0.1:8787/>. Settings are created in `config.yaml` on first start.
 
-The bot keeps the Mac awake while it runs (the display may still turn off). A closed laptop lid still sleeps
-the Mac. How the app is packaged: see [PACKAGING.md](PACKAGING.md).
+The bot keeps the computer awake while it runs, and the screen on too (Settings → General → Keep the screen on):
+on a Mac the game stops while the displays sleep, because Chrome draws nothing then. A paused bot lets the screen
+sleep. A closed laptop lid still sleeps the Mac unless it runs on power with an external display. How the app is packaged: see [PACKAGING.md](PACKAGING.md).
 
 ## How it works
 
