@@ -1,0 +1,248 @@
+{
+ "screen_alchemist": [
+  772,
+  122,
+  968,
+  158
+ ],
+ "screen_arcane_crystal": [
+  498,
+  48,
+  696,
+  90
+ ],
+ "screen_artifacts": [
+  168,
+  62,
+  492,
+  104
+ ],
+ "screen_bag": [
+  950,
+  185,
+  1000,
+  290
+ ],
+ "screen_bag_chests": [
+  1075,
+  38,
+  1160,
+  64
+ ],
+ "screen_battle_pass": [
+  35,
+  185,
+  180,
+  215
+ ],
+ "screen_beasts": [
+  262,
+  62,
+  398,
+  104
+ ],
+ "screen_chaos_rift": [
+  1150,
+  390,
+  1272,
+  416
+ ],
+ "screen_engineer": [
+  58,
+  18,
+  200,
+  46
+ ],
+ "screen_engineer_menu": [
+  582,
+  143,
+  700,
+  176
+ ],
+ "screen_events": [
+  575,
+  58,
+  705,
+  102
+ ],
+ "screen_expeditions": [
+  530,
+  32,
+  750,
+  60
+ ],
+ "screen_guild": [
+  585,
+  4,
+  695,
+  36
+ ],
+ "screen_guild_market": [
+  30,
+  302,
+  125,
+  340
+ ],
+ "screen_hero": [
+  785,
+  48,
+  935,
+  172
+ ],
+ "screen_library": [
+  1150,
+  268,
+  1266,
+  490
+ ],
+ "screen_magic_quarter": [
+  757,
+  428,
+  1073,
+  452
+ ],
+ "screen_mailbox": [
+  560,
+  15,
+  720,
+  55
+ ],
+ "screen_main": [
+  1222,
+  266,
+  1256,
+  298
+ ],
+ "screen_main_alt": [
+  1222,
+  265,
+  1256,
+  297
+ ],
+ "screen_map": [
+  1105,
+  664,
+  1265,
+  706
+ ],
+ "screen_meteorite": [
+  1150,
+  268,
+  1266,
+  490
+ ],
+ "screen_mission_preview": [
+  540,
+  377,
+  740,
+  402
+ ],
+ "screen_oracle": [
+  78,
+  18,
+  232,
+  46
+ ],
+ "screen_oracle_market": [
+  30,
+  308,
+  215,
+  346
+ ],
+ "screen_profile": [
+  740,
+  8,
+  900,
+  45
+ ],
+ "screen_scarab": [
+  1160,
+  182,
+  1255,
+  224
+ ],
+ "screen_scarab_market": [
+  858,
+  18,
+  908,
+  58
+ ],
+ "screen_store": [
+  560,
+  40,
+  740,
+  95
+ ],
+ "screen_tavern": [
+  1165,
+  255,
+  1250,
+  302
+ ],
+ "screen_tavern_market": [
+  470,
+  160,
+  810,
+  207
+ ],
+ "screen_tavern_menu": [
+  585,
+  145,
+  695,
+  178
+ ],
+ "screen_temple": [
+  765,
+  98,
+  1065,
+  134
+ ],
+ "screen_town": [
+  525,
+  2,
+  755,
+  36
+ ],
+ "screen_warfront": [
+  72,
+  30,
+  278,
+  58
+ ],
+ "screen_wm_crew": [
+  540,
+  12,
+  740,
+  48
+ ],
+ "screen_wm_daily": [
+  548,
+  46,
+  732,
+  80
+ ],
+ "screen_wm_dungeon": [
+  560,
+  28,
+  720,
+  64
+ ],
+ "screen_wm_liberation": [
+  522,
+  30,
+  758,
+  64
+ ],
+ "screen_wm_mission": [
+  820,
+  66,
+  1032,
+  116
+ ],
+ "screen_wm_squad": [
+  960,
+  25,
+  1150,
+  78
+ ]
+}
