@@ -152,3 +152,10 @@ def test_older_summaries_get_their_stats_added(tmp_path):
     runs.backfill(path, tmp_path, now=t0 + 2 * 3600)
     row = runs.load(path)[0]
     assert row["best_stage"] == 1950 and row["stats"]["stage"] == 1950
+
+
+def test_firestone_effect_is_shown_as_the_temple_shows_it():
+    """The temple showed "Firestone effect 5.132e4%" (2026-12-14) when the game's summary said 10^2.7103."""
+    assert runs._stat_text("temple", 2.7103015) == "5.132e4%"
+    assert runs._stat_text("temple", 1.0) == "1,000%"
+    assert runs._change_text("temple", 2.71, 2.77) == "×0.871"
