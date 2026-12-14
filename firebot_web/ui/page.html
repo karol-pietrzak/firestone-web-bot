@@ -281,6 +281,13 @@
   .gfacts { display: flex; gap: 22px; flex-wrap: wrap; margin: 8px 0; }
   .gfacts div { min-width: 120px; } .gfacts b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
   .ptabs { display: flex; gap: 6px; margin-top: 10px; }
+  .bsrc { margin-top: 14px; } .bhead { font-size: 15px; } .bhead .num { font-variant-numeric: tabular-nums; color: var(--muted); }
+  .sbar { display: flex; gap: 2px; height: 12px; margin: 6px 0; }
+  .sbar i { display: block; height: 100%; border-radius: 3px; }
+  .c1 { background: #d9622b; } .c2 { background: #2f7fd1; } .c3 { background: #1f9e89; } .rest { background: #9a948c; }
+  .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: baseline; }
+  table.bparts td:nth-child(2), table.bparts td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.bparts td:first-child { white-space: nowrap; }
   .ptabs button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 </style>
 </head>
@@ -411,6 +418,7 @@
   </section>
   <section class="card" id="goal-titan"><h2>Goal: Titan map missions</h2><div id="titan-body"></div></section>
   <section class="card" id="goal-rank"><h2>Goal: next map rank</h2><div id="rank-body"></div></section>
+  <section class="card" id="buff-card" hidden><h2>Where your buffs come from</h2><div id="buff-body"></div></section>
   <section class="card"><h2>Team</h2>
     <p class="help" id="team-note"></p>
     <div class="team" id="team-party"></div>
@@ -934,6 +942,7 @@ function row(cells, head = false) { return el('tr', {}, ...cells.map(c => el(hea
 
 // A run's lasting stats from the game's own summary (sent each time the best stage passes a multiple of 25),
 // and how much each grew since the summary before.
+const BUFF_COLUMNS = ['BasicDamageForAllHeroes', 'WaveGoldMultiplier', 'FirestonesBonusMultiplier', 'FirestoneEffectTotal'];
 const buffChange = (r, key) => ((((r.buffs || {}).list || []).find(b => b.key === key) || {}).change) || '–';
 function showBuffs(r) {
   const b = r.buffs;
@@ -957,14 +966,14 @@ async function loadRuns() {
   const open = new Set([...document.querySelectorAll('#runs tr.run.open')].map(tr => tr.dataset.end));
   const lg = r => ((r.firestones || {}).gained_log10);
   $('#runs').replaceChildren(
-    row(['', 'Ended', 'Length', 'Best stage', 'Stages / h', 'Reached 1000 after', 'Firestones gained', 'vs run before', 'Damage buffs', 'Level', 'Peak gold'], true),
+    row(['', 'Ended', 'Length', 'Best stage', 'Stages / h', 'Reached 1000 after', 'Firestones gained', 'vs run before', 'Damage buff', 'Gold buff', 'Firestones found buff', 'Firestone effect buff', 'Level', 'Peak gold'], true),
     ...list.flatMap((r, i) => {
       const fs = r.firestones || {}, prev = list[i + 1];
       const ratio = lg(r) != null && prev && lg(prev) != null ? Math.pow(10, lg(r) - lg(prev)) : null;
       const tr = row(['▸', when(r.end), r.duration, String(r.best_stage ?? '–'), String(r.stages_per_hour ?? '–'),
         (r.reached || {})['1000'] || '–', fs.gained && fs.gained !== '–' ? '+' + fs.gained : '–',
         ratio == null ? '–' : '×' + (ratio >= 100 ? ratio.toExponential(1).replace('+', '') : ratio.toFixed(ratio < 10 ? 2 : 0)),
-        buffChange(r, 'BasicDamageForAllHeroes'), String(r.level ?? '–'), r.gold_peak || '–']);
+        ...BUFF_COLUMNS.map(k => buffChange(r, k)), String(r.level ?? '–'), r.gold_peak || '–']);
       tr.className = 'run'; tr.dataset.end = r.end;
       const lo = r.longest_on_one_stage;
       const facts = [
@@ -976,7 +985,7 @@ async function loadRuns() {
         ['Longest on one stage', lo ? `${lo.stage} for ${lo.for}` : '–'],
       ];
       const done = Object.entries({...(r.actions || {}), ...(r.bot_events || {})});
-      const detail = el('tr', {class: 'run-detail'}, el('td', {colspan: '11'},
+      const detail = el('tr', {class: 'run-detail'}, el('td', {colspan: '14'},
         el('div', {class: 'facts'}, ...facts.map(([k, v]) => el('div', {}, el('span', {class: 'k'}, k), ' ', String(v)))),
         done.length ? el('div', {class: 'chips'}, ...done.map(([k, v]) => el('span', {class: 'chip'}, `${k}: ${v}`)))
                     : 'No actions recorded.',
@@ -1119,6 +1128,33 @@ const days = d => d == null ? 'unknown' : d === 0 ? 'now' : d < 1 ? 'today' :
 const inDays = d => d == null ? '' : d === 0 ? '' : ` (${Math.round(d)} d)`;
 const bigNum = n => n >= 1e9 ? `${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : fmt(Math.round(n));
 
+// Hero damage, gold and the firestone buffs: the game's totals, and the share of each part the bot can work out
+// (gear and soulstones, item by item); the rest is what the game counts without saying from where.
+function showBuffSources(b) {
+  $('#buff-card').hidden = !(b && b.ready);
+  if (!b || !b.ready) return;
+  const times = log => '×' + sci(log);
+  $('#buff-body').replaceChildren(
+    el('p', {class: 'help', style: 'margin:0 0 4px'}, `The game's own totals, from its stat summary at stage ${fmt(b.stage)}.`, ' ',
+      'Every all-heroes item multiplies a total by its own factor, so its share is counted in powers of ten: a part at 25% gives a quarter of the zeros.'),
+    ...b.buffs.map(x => {
+      const parts = x.parts.filter(p => p.log10 > 0);
+      const segs = parts.map((p, i) => ({label: p.label, pct: p.share_pct, cls: 'c' + (i + 1)}))
+        .concat(x.rest_log10 > 0 ? [{label: 'rest', pct: x.rest_share_pct, cls: 'rest'}] : []);
+      return el('div', {class: 'bsrc'},
+        el('div', {class: 'bhead'}, el('b', {}, x.label), ' ', el('span', {class: 'num'}, times(x.log10))),
+        segs.length > 1 ? el('div', {class: 'sbar'}, ...segs.map(s => el('i', {class: s.cls, style: `width:${Math.max(s.pct, 0.5)}%`, title: `${s.label}: ${s.pct}%`}))) : '',
+        el('table', {class: 't bparts'},
+          ...parts.map((p, i) => row([el('span', {}, el('i', {class: 'sw c' + (i + 1)}), p.label),
+            `${p.share_pct}%`, times(p.log10),
+            el('span', {class: 'help'}, p.items.map(it => `${it.hero} ${it.rarity} ${it.level} ${times(it.log10)}`).join(' · '),
+              p.count > p.items.length ? ` · +${p.count - p.items.length} more` : '')])),
+          row([el('span', {}, el('i', {class: 'sw rest'}), parts.length ? 'Everything else' : 'All of it'),
+            parts.length ? `${x.rest_share_pct}%` : '', times(x.rest_log10),
+            el('span', {class: 'help'}, 'Firestone research, beasts, artifacts, guild, honor and the rest: the game sends only their combined total.')])));
+    }));
+}
+
 function showGoals(g) {
   const t = g && g.titan, k = g && g.rank;
   if (t) {
@@ -1203,6 +1239,7 @@ async function loadAnalytics() {
       x.multiplier ? '×' + x.multiplier : '?', x.new_cap])));
   showUpgrades(r);
   showGoals(r.goals);
+  showBuffSources(r.buff_sources);
   showTeam(r);
   showLevels(r.history || {t: [], stage: [], heroes: {}});
   showChanges(r.changes || []);

@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.34.0 — 2026-12-14
+
+### New
+- Runs: four columns show how much each run raised your damage, gold, firestones found and firestone effect buffs, compared with the run before.
+- Analytics → Where your buffs come from: hero damage, gold, firestones found and firestone effect as the game totals them, and how much of each comes from your wrists, relics, rings and soulstones, hero by hero. The rest (Firestone research, beasts, artifacts, guild, honor…) is shown as one part, because the game only sends its combined total.
+
 ## 0.33.0 — 2026-12-14
 
 ### New
