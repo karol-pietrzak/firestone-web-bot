@@ -342,6 +342,16 @@ def _goals(store, heroes, crystals) -> dict:
         return {}
 
 
+def _buffs(heroes) -> dict:
+    """Where hero damage, gold and the firestone buffs come from (analytics/buffs.py); empty if that fails."""
+    from firebot_web.analytics import buffs, runs
+    try:
+        return buffs.build(heroes, buffs.latest_stats(runs.LOG_DIR))
+    except Exception as e:     # noqa: BLE001 - this part must not take the whole report down
+        print(f"[analytics] buff sources failed: {e}")
+        return {}
+
+
 def build_report(store, live=None) -> dict:
     heroes_msg = store.get("SetHeroesReply")
     character = store.get("CharacterLoad") or []
@@ -472,6 +482,7 @@ def build_report(store, live=None) -> dict:
         "upgrade_plan": upgrade_plan(heroes, party, crystals),
         **_other_plans(store, heroes, party, currencies),
         "goals": _goals(store, heroes, crystals),
+        "buff_sources": _buffs(heroes),
         "other_enchants": other[:15],
         "seal_upgrades": sorted(seals, key=lambda x: (x["scope"] != "all", "damage" not in x["attribute"],
                                                       not x["in_party"])),

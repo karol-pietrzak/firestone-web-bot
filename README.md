@@ -89,6 +89,8 @@ brings). The map missions task reads your rank off the map each visit. The table
 game's Rank List, a walkthrough for later ones, estimates between), with the date each is expected as your squads
 grow.
 
+**Analytics → Where your buffs come from**: hero damage, gold, firestones found and firestone effect as the game totals them, with the share from your wrists, relics, rings and soulstones, hero by hero, and the rest (research, beasts, artifacts, guild…) as one part.
+
 ![Team: each party hero's level, next milestone, share of party damage and gear](docs/screenshots/team.png)
 **Analytics → Team**: levels, the next ×2 milestone, each hero's share of party damage, and every gear piece
 with its picture, its enchant level and what the next enchant adds. A round badge and "Legendary seal" mark a
@@ -106,7 +108,7 @@ for some heroes only are in bold, with the heroes they help.
 **Analytics → Levels**: the party's levels and the stage, run after run.
 
 ![Runs: one row per run](docs/screenshots/runs.png)
-**Runs**: how each run went: its length, best stage, speed and firestones gained, and how much your lasting buffs grew (hero damage, health, armor, guardian damage, gold, firestones found and more, from the stat summary the game sends each time your best stage passes a multiple of 25).
+**Runs**: how each run went: its length, best stage, speed and firestones gained, and how much your lasting buffs grew (columns for damage, gold, firestones found and firestone effect) (hero damage, health, armor, guardian damage, gold, firestones found and more, from the stat summary the game sends each time your best stage passes a multiple of 25).
 
 ## The app (macOS and Windows)
 
