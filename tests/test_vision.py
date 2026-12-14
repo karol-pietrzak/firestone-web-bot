@@ -458,3 +458,13 @@ def test_alchemist_paid_speedup_is_not_free():
     shot = img("alchemist")
     for x1, x2 in Alchemist.CARDS:
         assert not v.is_free_speedup(shot, (x1 + 30, Alchemist.BUTTON_Y[0] + 10, x2 - 30, Alchemist.BUTTON_Y[1] - 15))
+
+
+def test_alchemist_comes_back_for_its_short_free_window():
+    """The alchemist's free claim shows only in an experiment's last minute (2026-12-14): it comes back 50 s
+    before the end, not 3 minutes before as for the map and the library."""
+    from datetime import datetime, timedelta
+    from firebot_web.tasks.more import Alchemist, after_timer
+    a = Alchemist({"free_speedup_seconds": 170})
+    back = after_timer(timedelta(minutes=10), {**a.settings, "free_speedup_seconds": a.FREE_SECONDS}) - datetime.now()
+    assert timedelta(minutes=9, seconds=5) < back < timedelta(minutes=9, seconds=15)
