@@ -263,9 +263,12 @@ Changes go through a pull request; releases are tagged `vX.Y.Z`.
 
 ## Credits
 
-The task rules were derived from the behaviour of the MIT-licensed
-[firestone-bot](https://github.com/Myxoceph/firestone-bot) MelonLoader mod for the desktop game (© danilogmoura).
-No code was copied; this is an independent implementation for the browser version.
+The idea and the first list of routine tasks (map missions, expeditions, research, guardian training, upgrades
+and skills, and a few more) were inspired by the MIT-licensed [firestone-bot](https://github.com/Myxoceph/firestone-bot)
+MelonLoader mod for the desktop game (© danilogmoura). No code was copied, and everything else was designed and
+written for this project: playing the browser version through its own Chrome, reading the screen and the
+game's own messages, the queue and scheduling, learning new heroes, beasts and artifacts by itself, the analytics
+(next upgrades, war machine crews, goals) and the app for Mac and Windows.
 
 ## License
 
