@@ -64,7 +64,7 @@ MILESTONES = (100, 500, 1000, 1500, 2000)
 STATS_MESSAGE = "AttributesValidationSnapshot"
 _STAT = re.compile(r"([A-Za-z]+)=(10\^-?[\d.]+(?:[eE][-+]?\d+)?|-?[\d.]+(?:[eE][-+]?\d+)?)")
 # (key, label, kind): "x" a multiplier (10^x), "less" a reduction (10^x below 1), "pct" an addend shown in %,
-# "plain" a number as it is.
+# "temple" a multiplier the game shows in % (the Temple of eternals: 10^2.71 is "5.132e4%"), "plain" as it is.
 STATS = [
     ("BasicDamageForAllHeroes", "Hero damage", "x"),
     ("BasicMaximumHealthForAllHeroes", "Hero health", "x"),
@@ -72,7 +72,7 @@ STATS = [
     ("GuardianDamageCommonMultiplier", "Guardian damage", "x"),
     ("WaveGoldMultiplier", "Gold", "x"),
     ("FirestonesBonusMultiplier", "Firestones found", "x"),
-    ("FirestoneEffectTotal", "Firestone effect", "x"),
+    ("FirestoneEffectTotal", "Firestone effect", "temple"),   # the temple's "Firestone effect": 10^x × 100 %
     ("MissionsAllBasicAttributesMultiplier", "Honor (map missions)", "x"),
     ("TeamBonusMultiplier", "Team bonus", "x"),
     ("LeadershipMultiplier", "Leadership", "x"),
@@ -123,7 +123,17 @@ def stats_in(start: float, end: float, log_dir: Path = LOG_DIR) -> dict | None:
     return found
 
 
+def _pct_text(log10: float) -> str:
+    """A percentage written as the game writes big ones: 51,320% as "5.132e4%"."""
+    if log10 < 4:
+        return f"{10 ** log10:,.0f}%"
+    exp = math.floor(log10)
+    return f"{10 ** (log10 - exp):.3f}e{exp}%"
+
+
 def _stat_text(kind: str, v: float) -> str:
+    if kind == "temple":
+        return _pct_text(v + 2)
     if kind == "x":
         return "×" + (f"{10 ** v:,.3g}" if v < 3 else fmt_big(v))
     if kind == "less":
@@ -137,7 +147,7 @@ def _change_text(kind: str, now: float, before: float) -> str | None:
     d = now - before
     if abs(d) < 1e-9:
         return None
-    if kind == "x":
+    if kind in ("x", "temple"):
         return "×" + (f"{10 ** d:,.3g}" if d < 3 else fmt_big(d))
     if kind == "less":
         return f"{(10 ** now - 10 ** before) * 100:+.1f} points"
@@ -163,7 +173,7 @@ def with_buffs(rows: list[dict]) -> list[dict]:
             v = st["values"][key]
             buffs.append({"key": key, "label": label, "now": _stat_text(kind, v),
                           "change": _change_text(kind, v, before[key]) if key in before else None,
-                          "log10_change": round(v - before[key], 4) if kind == "x" and key in before else None})
+                          "log10_change": round(v - before[key], 4) if kind in ("x", "temple") and key in before else None})
         out.append({**r, "buffs": {"stage": st.get("stage"), "at": st.get("at"), "since": (last or {}).get("at"),
                                    "list": buffs}})
         last = st

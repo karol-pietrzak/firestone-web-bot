@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.35.1 — 2026-12-14
+
+### Fixed
+- The firestone effect is shown as the Temple of eternals shows it, as a percentage (5.132e4%), not as ×513: the same number written another way.
+
 ## 0.35.0 — 2026-12-14
 
 ### Improved

@@ -1155,7 +1155,7 @@ function showBuffSources(b) {
       const segs = parts.map((p, i) => ({label: p.label, pct: p.share_pct, cls: 'c' + (i + 1)}))
         .concat(x.rest_log10 > 0 ? [{label: 'rest', pct: x.rest_share_pct, cls: 'rest'}] : []);
       return el('div', {class: 'bsrc'},
-        el('div', {class: 'bhead'}, el('b', {}, x.label), ' ', el('span', {class: 'num'}, times(x.log10))),
+        el('div', {class: 'bhead'}, el('b', {}, x.label), ' ', el('span', {class: 'num'}, x.shown || times(x.log10))),
         segs.length > 1 ? el('div', {class: 'sbar'}, ...segs.map(s => el('i', {class: s.cls, style: `width:${Math.max(s.pct, 0.5)}%`, title: `${s.label}: ${s.pct}%`}))) : '',
         el('table', {class: 't bparts'},
           ...parts.map((p, i) => row([el('span', {}, el('i', {class: 'sw c' + (i + 1)}), p.label),

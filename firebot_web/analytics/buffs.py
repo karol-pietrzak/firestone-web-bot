@@ -72,7 +72,8 @@ def build(heroes: list[dict], stats: dict | None) -> dict:
         rest = total - known
         for p in parts:
             p["share_pct"] = round(100 * p["log10"] / total, 1) if total > 0 else None
-        out.append({"key": key, "label": label, "log10": round(total, 2), "parts": parts,
+        shown = runs._stat_text(next(k for kk, _, k in runs.STATS if kk == key), total)
+        out.append({"key": key, "label": label, "log10": round(total, 2), "shown": shown, "parts": parts,
                     "rest_log10": round(rest, 2),
                     "rest_share_pct": round(100 * rest / total, 1) if total > 0 else None})
     return {"ready": True, "stage": stats.get("stage"), "at": stats.get("at"), "buffs": out}

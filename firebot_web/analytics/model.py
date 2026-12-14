@@ -133,7 +133,9 @@ def damage_weight(name: str, gears: list[dict], soulstones: list[dict] | None = 
 
 def enchant_cost(level: int, tier: int) -> tuple[int, bool]:
     """Void crystals to go from `level` to `level + 1`, and whether the number is confirmed in-game. Doubles up to
-    level 7, then x1.5 a level (a soulstone, priced like gear, cost 5,760 at 8 -> 9 on 2026-12-13: 3,840 x 1.5)."""
+    level 7, then x1.5 a level (a soulstone, priced like gear, cost 5,760 at 8 -> 9 on 2026-12-13: 3,840 x 1.5).
+    The game's Gear enchanting tab (2026-12-14, Talia): epic weapon 5 -> 6 960, legendary chest 6 -> 7 1,920,
+    legendary belt 6 -> 7 3,840, legendary wrist 8 -> 9 11,520, epic ring and relic 6 -> 7 7,680: all as here."""
     if level <= 7:
         return 15 * 2 ** level * TIER_COST[tier], True
     return round(15 * 2 ** 7 * TIER_COST[tier] * 1.5 ** (level - 7)), level == 8
