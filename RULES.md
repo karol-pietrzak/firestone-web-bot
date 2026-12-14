@@ -191,8 +191,9 @@ turns itself off.
    button, e.g. Strange dust 40, Exotic coin 1250 — "more than 0" is not enough). If none remain:
    `next_run = now + 1h`, stop.
 3. Start an experiment for each remaining resource whose slot is not already running.
-5. `next_run` = the earliest end time among the configured slots minus the free window. If no timer can be
-   read, `now + 1h`.
+5. `next_run` = the earliest end time among the configured slots minus 50 s: an experiment's button turns into
+   a green free claim only in its last minute or so (claimed with 41 s left; nothing free with 2:01 left). If no
+   timer can be read, `now + 1h`.
 
 ### Firestone research (library)
 The library has several trees (Tree I, II, III … switched by the arrows at the top); each is wider than

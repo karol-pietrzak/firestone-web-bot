@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.35.2 — 2026-12-14
+
+### Fixed
+- The alchemist now comes back 50 seconds before an experiment ends, when the game offers the free claim. Its free window is shorter than the map's and the library's 3 minutes, so it used to arrive too early, find nothing free, and wait for the timer to run out.
+
 ## 0.35.1 — 2026-12-14
 
 ### Fixed

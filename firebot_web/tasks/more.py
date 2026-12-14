@@ -180,6 +180,9 @@ class Alchemist(Task):
     CARDS = [(517, 737), (765, 985), (1013, 1233)]   # x ranges of the three experiment cards
     BUTTON_Y = (485, 570)
     TIMER_Y = (446, 474)
+    # An experiment's button turns into a green free claim only in its last minute or so (2026-12-14: claimed
+    # with 41 s left; nothing free with 2:01 left), later than the map's and library's 3 minutes.
+    FREE_SECONDS = 50
 
     @property
     def resources(self) -> list[int]:
@@ -211,10 +214,10 @@ class Alchemist(Task):
         soonest = earliest(*timers)
         if soonest is None:
             return datetime.now() + timedelta(hours=1)
-        if soonest <= free_window(self.settings) - timedelta(seconds=10):
-            # Inside the free window but no "Free" button was found: keep the screen, to see why.
+        if soonest <= timedelta(seconds=self.FREE_SECONDS - 15):
+            # Inside the free window but nothing free was pressed: keep the screen, to see why.
             report(game, f"[alchemist] no free speed-up found with {soonest} left ({game.save_shot('alchemist-no-free')})")
-        return after_timer(soonest, self.settings)
+        return after_timer(soonest, {**self.settings, "free_speedup_seconds": self.FREE_SECONDS})
 
 
     def _free_speedups(self, game: Game) -> None:
