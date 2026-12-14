@@ -468,3 +468,13 @@ def test_alchemist_comes_back_for_its_short_free_window():
     a = Alchemist({"free_speedup_seconds": 170})
     back = after_timer(timedelta(minutes=10), {**a.settings, "free_speedup_seconds": a.FREE_SECONDS}) - datetime.now()
     assert timedelta(minutes=9, seconds=5) < back < timedelta(minutes=9, seconds=15)
+
+
+def test_alchemist_free_button():
+    """2026-12-14: the exotic coin card's orange "Free" with 33 s left; the other card's gem "Speed up 121"."""
+    from firebot_web.tasks.more import Alchemist
+    shot = img("alchemist_free")
+    rects = [(x1 + 30, Alchemist.BUTTON_Y[0] + 10, x2 - 30, Alchemist.BUTTON_Y[1] - 15) for x1, x2 in Alchemist.CARDS]
+    assert [v.is_free_orange_button(shot, r) for r in rects] == [False, False, True]
+    assert not any(v.is_free_orange_button(img("alchemist"), r) for r in rects)
+    assert not any(v.is_free_orange_button(img(name), (335, 615, 450, 695)) for name in ("library",))

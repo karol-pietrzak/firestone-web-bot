@@ -180,8 +180,8 @@ class Alchemist(Task):
     CARDS = [(517, 737), (765, 985), (1013, 1233)]   # x ranges of the three experiment cards
     BUTTON_Y = (485, 570)
     TIMER_Y = (446, 474)
-    # An experiment's button turns into a green free claim only in its last minute or so (2026-12-14: claimed
-    # with 41 s left; nothing free with 2:01 left), later than the map's and library's 3 minutes.
+    # An experiment's button turns into an orange "Free" only in its last minute or so (2026-12-14: free with 33 s
+    # and 41 s left; nothing free with 2:01 left), later than the map's and library's 3 minutes.
     FREE_SECONDS = 50
 
     @property
@@ -221,12 +221,12 @@ class Alchemist(Task):
 
 
     def _free_speedups(self, game: Game) -> None:
-        """A running experiment's last minutes: its orange Speed up says "Free" and shows no gem (the paid one
-        has a gem), as on the map and in the library. Pressed only then, on any card: it spends nothing."""
+        """A running experiment's last minute: its orange button says only "Free", with no gem (the paid "Speed up"
+        has a gem and a price). Pressed only then, on any card: it spends nothing."""
         for x1, x2 in self.CARDS:
             img = game.shot()
             button = (x1 + 30, self.BUTTON_Y[0] + 10, x2 - 30, self.BUTTON_Y[1] - 15)
-            if v.recognise(img) != "alchemist" or not v.is_free_speedup(img, button):
+            if v.recognise(img) != "alchemist" or not (v.is_free_orange_button(img, button) or v.is_free_speedup(img, button)):
                 continue
             sent = time.time()
             game.click(((button[0] + button[2]) // 2, (button[1] + button[3]) // 2), wait=1.5)

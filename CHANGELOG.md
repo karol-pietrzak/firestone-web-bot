@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.35.3 — 2026-12-14
+
+### Fixed
+- The alchemist now recognises its "Free" button: a big orange button with only the word Free on it, unlike the map's. It never presses the gem "Speed up".
+
 ## 0.35.2 — 2026-12-14
 
 ### Fixed

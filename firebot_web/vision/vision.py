@@ -181,6 +181,19 @@ def is_free_speedup(img: np.ndarray, rect: Rect) -> bool:
     return float(gem.mean()) < 0.01 and has(img, "map_free_word", rect, threshold=0.9)
 
 
+def is_free_orange_button(img: np.ndarray, rect: Rect) -> bool:
+    """A big orange button that only says "Free" (the alchemist's experiment in its last minute, 2026-12-14): almost
+    all orange, no gem, and the word read off it. The paid "Speed up" is half orange with a pink gem and a price."""
+    x1, y1, x2, y2 = rect
+    hsv = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)
+    h, sat, val = hsv[..., 0], hsv[..., 1], hsv[..., 2]
+    gem = (sat > 90) & (val > 80) & (h >= 140) & (h <= 170)
+    orange = (h >= 5) & (h <= 22) & (sat > 120) & (val > 150)
+    if float(gem.mean()) >= 0.01 or float(orange.mean()) < 0.6:
+        return False
+    return read_white_text(img, rect, whitelist="FrePpdSeu ").replace(" ", "").lower() == "free"
+
+
 def brightness(img: np.ndarray, rect: Rect) -> float:
     """Mean brightness (0-255) of an area: the game darkens buttons that are cooling down."""
     x1, y1, x2, y2 = rect

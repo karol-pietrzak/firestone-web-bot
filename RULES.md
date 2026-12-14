@@ -184,15 +184,15 @@ Claim the tools. `next_run` = the engineer timer.
 ### Alchemist experiments (town)
 Config `resource_type`: list of 0 = Dragon blood, 1 = Strange dust, 2 = Exotic coin. If empty, the task
 turns itself off.
-1. For each of the 3 experiment slots: if the free speedup is offered (the orange Speed up reads "Free" and shows
-   no gem), use it and wait for `DoExperimentSpeedUpReply`; if claimable, claim. If a timer is inside the free
+1. For each of the 3 experiment slots: if the free speedup is offered (the orange button reads only "Free" and
+   shows no gem), use it and wait for `DoExperimentSpeedUpReply`; if claimable, claim. If a timer is inside the free
    window and no free button was found, save a screenshot (`alchemist-no-free`).
 2. Keep only configured resources whose quantity covers the experiment's cost (shown on the slot's start
    button, e.g. Strange dust 40, Exotic coin 1250 — "more than 0" is not enough). If none remain:
    `next_run = now + 1h`, stop.
 3. Start an experiment for each remaining resource whose slot is not already running.
 5. `next_run` = the earliest end time among the configured slots minus 50 s: an experiment's button turns into
-   a green free claim only in its last minute or so (claimed with 41 s left; nothing free with 2:01 left). If no
+   an orange "Free" only in its last minute or so (free with 33 s and 41 s left; nothing free with 2:01 left). If no
    timer can be read, `now + 1h`.
 
 ### Firestone research (library)
