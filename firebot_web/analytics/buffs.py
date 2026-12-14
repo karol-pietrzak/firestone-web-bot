@@ -66,7 +66,9 @@ def build(heroes: list[dict], stats: dict | None) -> dict:
             log = sum(i["log10"] for i in items)
             known += log
             parts.append({"label": name, "log10": round(log, 2), "count": len(items),
-                          "items": [{**i, "log10": round(i["log10"], 2)} for i in items[:6]]})
+                          "items": [{**i, "log10": round(i["log10"], 2),
+                                     "share_pct": round(100 * i["log10"] / total, 1) if total > 0 else None}
+                                    for i in items]})
         rest = total - known
         for p in parts:
             p["share_pct"] = round(100 * p["log10"] / total, 1) if total > 0 else None

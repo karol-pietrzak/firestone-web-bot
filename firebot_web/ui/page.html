@@ -206,6 +206,7 @@
   .facts { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-bottom: 8px; font-size: 13px; }
   .facts .k { color: var(--muted); }
   .buffcols { display: flex; flex-wrap: wrap; gap: 0 32px; align-items: flex-start; }
+  .rsec { margin: 4px 0 14px; } .rsec h4 { margin: 0 0 6px; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
   table.buffs { width: auto; min-width: 380px; font-size: 13px; }
   table.buffs td.up { font-weight: 600; }
   table.buffs .num { text-align: right; font-variant-numeric: tabular-nums; }
@@ -286,8 +287,11 @@
   .sbar i { display: block; height: 100%; border-radius: 3px; }
   .c1 { background: #d9622b; } .c2 { background: #2f7fd1; } .c3 { background: #1f9e89; } .rest { background: #9a948c; }
   .sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: baseline; }
-  table.bparts td:nth-child(2), table.bparts td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  table.bparts td:first-child { white-space: nowrap; }
+  table.bparts > tbody > tr > td:nth-child(2), table.bparts > tbody > tr > td:nth-child(3) { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  table.bparts > tbody > tr > td:first-child { white-space: nowrap; } table.bparts > tbody > tr > td { vertical-align: top; }
+  details.bitems summary { cursor: pointer; color: var(--muted); }
+  details.bitems table { margin-top: 6px; font-size: 13px; width: auto; }
+  details.bitems .num { text-align: right; font-variant-numeric: tabular-nums; }
   .ptabs button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
 </style>
 </head>
@@ -943,21 +947,26 @@ function row(cells, head = false) { return el('tr', {}, ...cells.map(c => el(hea
 // A run's lasting stats from the game's own summary (sent each time the best stage passes a multiple of 25),
 // and how much each grew since the summary before.
 const BUFF_COLUMNS = ['BasicDamageForAllHeroes', 'WaveGoldMultiplier', 'FirestonesBonusMultiplier', 'FirestoneEffectTotal'];
-const buffChange = (r, key) => ((((r.buffs || {}).list || []).find(b => b.key === key) || {}).change) || '–';
+const buffNow = (r, key) => ((((r.buffs || {}).list || []).find(b => b.key === key) || {}).now) || '–';
 function showBuffs(r) {
   const b = r.buffs;
   if (!b) return el('p', {class: 'help', style: 'margin:8px 0 0'},
     'No stat summary from the game in this run: the game sends one when your best stage passes a multiple of 25.');
-  return el('div', {style: 'margin-top:10px'},
+  return el('div', {},
     el('div', {class: 'help', style: 'margin:0 0 6px'}, `Your lasting buffs at stage ${fmt(b.stage)}, from the game's own summary`,
       b.since ? ', ' : '', b.since ? 'change since the summary before' : '', ':'),
-    el('div', {class: 'buffcols'}, ...[0, 1].map(half => {
-      const n = Math.ceil(b.list.length / 2), part = b.list.slice(half * n, (half + 1) * n);
-      return el('table', {class: 't buffs'}, row(['Buff', 'Now', 'Change'], true),
-        ...part.map(x => { const tr = row([x.label, x.now, x.change || '–']);
-          tr.cells[1].classList.add('num'); tr.cells[2].classList.add('num');
-          if (x.change) tr.cells[2].classList.add('up'); return tr; }));
-    })));
+    splitTable(['Buff', 'Now', 'Change'], b.list.map(x => [x.label, x.now, x.change || '–']), [1, 2]));
+}
+
+// A list of rows as two tables side by side (one under the other on a narrow window); `nums` are right-aligned.
+function splitTable(head, rows, nums = []) {
+  const n = Math.ceil(rows.length / 2);
+  return el('div', {class: 'buffcols'}, ...[rows.slice(0, n), rows.slice(n)].filter(p => p.length).map(part =>
+    el('table', {class: 't buffs'}, row(head, true), ...part.map(cells => {
+      const tr = row(cells);
+      nums.forEach(i => tr.cells[i].classList.add('num'));
+      return tr;
+    }))));
 }
 
 async function loadRuns() {
@@ -973,7 +982,7 @@ async function loadRuns() {
       const tr = row(['▸', when(r.end), r.duration, String(r.best_stage ?? '–'), String(r.stages_per_hour ?? '–'),
         (r.reached || {})['1000'] || '–', fs.gained && fs.gained !== '–' ? '+' + fs.gained : '–',
         ratio == null ? '–' : '×' + (ratio >= 100 ? ratio.toExponential(1).replace('+', '') : ratio.toFixed(ratio < 10 ? 2 : 0)),
-        ...BUFF_COLUMNS.map(k => buffChange(r, k)), String(r.level ?? '–'), r.gold_peak || '–']);
+        ...BUFF_COLUMNS.map(k => buffNow(r, k)), String(r.level ?? '–'), r.gold_peak || '–']);
       tr.className = 'run'; tr.dataset.end = r.end;
       const lo = r.longest_on_one_stage;
       const facts = [
@@ -986,12 +995,16 @@ async function loadRuns() {
       ];
       const done = Object.entries({...(r.actions || {}), ...(r.bot_events || {})});
       const detail = el('tr', {class: 'run-detail'}, el('td', {colspan: '14'},
-        el('div', {class: 'facts'}, ...facts.map(([k, v]) => el('div', {}, el('span', {class: 'k'}, k), ' ', String(v)))),
-        done.length ? el('div', {class: 'chips'}, ...done.map(([k, v]) => el('span', {class: 'chip'}, `${k}: ${v}`)))
-                    : 'No actions recorded.',
-        r.chest_loot ? el('div', {class: 'facts', style: 'margin-top:8px'},
-                          el('div', {}, el('span', {class: 'k'}, 'In the chests the bot opened'), ' ', r.chest_loot)) : '',
-        showBuffs(r)));
+        el('div', {class: 'rsec'}, el('h4', {}, 'This run'),
+          el('div', {class: 'facts'}, ...facts.map(([k, v]) => el('div', {}, el('span', {class: 'k'}, k), ' ', String(v))))),
+        el('div', {class: 'rsec'}, el('h4', {}, 'What was done'),
+          done.length ? splitTable(['What', 'Times', 'By the bot'], done.map(([k, v]) => {
+            const m = String(v).match(/^(\d+) \((\d+) by the bot\)$/);
+            return [k, m ? m[1] : String(v), m ? m[2] : '–'];
+          }), [1, 2]) : el('p', {class: 'help'}, 'No actions recorded.')),
+        r.chest_loot ? el('div', {class: 'rsec'}, el('h4', {}, 'In the chests the bot opened'),
+          el('div', {class: 'chips'}, ...r.chest_loot.split(', ').map(x => el('span', {class: 'chip'}, x)))) : '',
+        el('div', {class: 'rsec'}, el('h4', {}, 'Lasting buffs'), showBuffs(r))));
       const toggle = show => { tr.classList.toggle('open', show); detail.hidden = !show; tr.cells[0].textContent = show ? '▾' : '▸'; };
       tr.onclick = () => toggle(detail.hidden);
       toggle(open.has(r.end));
@@ -1147,8 +1160,11 @@ function showBuffSources(b) {
         el('table', {class: 't bparts'},
           ...parts.map((p, i) => row([el('span', {}, el('i', {class: 'sw c' + (i + 1)}), p.label),
             `${p.share_pct}%`, times(p.log10),
-            el('span', {class: 'help'}, p.items.map(it => `${it.hero} ${it.rarity} ${it.level} ${times(it.log10)}`).join(' · '),
-              p.count > p.items.length ? ` · +${p.count - p.items.length} more` : '')])),
+            el('details', {class: 'bitems'}, el('summary', {}, p.items.slice(0, 3).map(it => it.hero).join(', '),
+                p.count > 3 ? ` · +${p.count - 3} more` : ''),
+              el('table', {class: 't'}, row(['Hero', 'Item', 'Multiplies by', 'Share'], true),
+                ...p.items.map(it => { const tr = row([it.hero, `${it.rarity} ${it.level}`, times(it.log10), `${it.share_pct}%`]);
+                  tr.cells[2].classList.add('num'); tr.cells[3].classList.add('num'); return tr; })))])),
           row([el('span', {}, el('i', {class: 'sw rest'}), parts.length ? 'Everything else' : 'All of it'),
             parts.length ? `${x.rest_share_pct}%` : '', times(x.rest_log10),
             el('span', {class: 'help'}, 'Firestone research, beasts, artifacts, guild, honor and the rest: the game sends only their combined total.')])));

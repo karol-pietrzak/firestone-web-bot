@@ -2,6 +2,13 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.35.0 — 2026-12-14
+
+### Improved
+- Runs: the buff columns now show your total buffs at each run (damage, gold, firestones found, firestone effect); the change since the run before is in the run's details.
+- Runs: a run's details are easier to read: sections for the run, what was done (a table of each action, how many times and how many by the bot), what the bot's chests held, and your buffs.
+- Analytics → Where your buffs come from: each part opens into a full list of its items, hero by hero, with what each multiplies by and its share.
+
 ## 0.34.0 — 2026-12-14
 
 ### New
