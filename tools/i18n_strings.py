@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORDS = re.compile(r"[A-Za-z]{3,}")
-NOT_TEXT = {"#settings, .help, option", "chip bonus", "sealline need", "next none", "margin:0 0 6px", "margin:4px 0", "t plan", "Content-Type", "shots/", ", minute:", "}. Every 25 levels doubles a hero"}
+NOT_TEXT = {"buffcols", "margin:8px 0 0", "BasicDamageForAllHeroes", "t buffs", "#settings, .help, option", "chip bonus", "sealline need", "next none", "margin:0 0 6px", "margin:4px 0", "t plan", "Content-Type", "shots/", ", minute:", "}. Every 25 levels doubles a hero"}
 NAMES = {"English", "Polski", "Português", "Español", "Deutsch", "Українська", "tlhIngan Hol (Klingon)", "Firestone Bot"}
 
 
@@ -131,7 +131,13 @@ EXTRA = ["{0} (bench)", "all heroes: {0}", "this hero: {0}", "armor", "damage", 
          "Its heals grow with its damage, so damage counts.", "Damage counts.", "Damage jewel", "Health jewel",
          "Armor jewel", "Damage + health jewel", "Damage + armor jewel", "Health + armor jewel", "Damage soulstone",
          "Health soulstone", "Armor soulstone", "Gold soulstone", "Firestone soulstone", "All-heroes soulstone",
-         "Legendary", "(becomes {0})", "titan seal", "angel seal", "celestial seal"]
+         "Legendary", "(becomes {0})", "titan seal", "angel seal", "celestial seal",
+         # analytics/runs.py: the buffs in the game's stat summary, on the Runs tab
+         "Hero damage", "Hero health", "Hero armor", "Guardian damage", "Gold", "Firestones found",
+         "Firestone effect", "Honor (map missions)", "Team bonus", "Leadership", "Damage heroes", "Tank heroes",
+         "Healer heroes", "Melee heroes", "Ranged heroes", "Spellcaster heroes", "Rage heroes", "Mana heroes",
+         "Energy heroes", "Enemy health", "Boss health", "Enemy damage", "Boss damage", "Attack speed multiplier",
+         "Critical chance", "Critical damage", "Dodge", "{0} points"]
 
 
 def main() -> None:

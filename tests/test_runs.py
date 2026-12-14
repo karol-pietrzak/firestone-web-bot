@@ -97,3 +97,58 @@ def test_what_the_bots_chests_held(tmp_path):
     _write_day(tmp_path, rows)
     s = runs.summarise(t0, t0 + 3600, tmp_path)
     assert s["chest_loot"] == "1 epic gear, CB003 ×2"
+
+
+def _stats(t, damage, gold, stage, crit=0.03):
+    """The game's stat summary as it goes out (2026-12-14), cut down to a few values."""
+    text = ("AttributesValidationSnapshot|==|-|==|-|==|2530|==|battleAttributes@EnemyHealthReduction=10^-0.28;"
+            "BossHealthReduction=10^-0.24;EnemyDamageMultiplier=10^-0.09;BossDamageMultiplier=10^-0.09;"
+            "MissionsAllBasicAttributesMultiplier=10^5.42;BasicMaximumHealthForAllHeroes=10^257.2;"
+            "BasicArmorForAllHeroes=10^251.1;BasicDamageForAllHeroes=10^%s;GuardianDamageCommonMultiplier=10^310.8;"
+            "LeadershipMultiplier=10^14.1;TeamBonusMultiplier=10^7.2;SpecializationDamageMultiplier=10^14.1;"
+            "FirestonesBonusMultiplier=10^43.8;FirestoneEffectTotal=10^2.71;WaveGoldMultiplier=10^%s;"
+            "BasicAttackSpeedMultiplier=0.96;BasicCriticalChanceAddend=0;BasicCriticalDamageAddend=%s;"
+            "BasicDodgeAddend=0.004|Battle@ThisRunStageMax=%d;ThisRunGold=10^1093.0|customUpgrades@Level=3655;"
+            "HeroDamage=10^280.4|-+-|Mechanospire|-+-|915") % (damage, gold, crit, stage)
+    return {"t": t, "dir": "out", "data": text}
+
+
+def test_buffs_from_the_games_stat_summary(tmp_path):
+    t0 = datetime(2026, 12, 3, 1, 0).timestamp()
+    h = 3600
+    _write_day(tmp_path, [
+        _save(t0 + 1, stage=1, empowered=t0, firestones=(1.1, 250)), _stats(t0 + 600, 280.0, 150.0, 1950),
+        _stats(t0 + 1200, 281.5, 150.0, 1975),                    # the later one in the run counts
+        _save(t0 + h + 1, stage=1, empowered=t0 + h, firestones=(5.33, 250)),
+        _save(t0 + 2 * h + 1, stage=1, empowered=t0 + 2 * h, firestones=(6.0, 250)),   # a run with none
+        _stats(t0 + 2 * h + 600, 289.37, 152.0, 2000, crit=0.05),
+        _save(t0 + 3 * h + 1, stage=1, empowered=t0 + 3 * h, firestones=(7.0, 250))])
+    path = tmp_path / "runs.jsonl"
+    runs.backfill(path, tmp_path, now=t0 + 4 * h)
+    rows = runs.with_buffs(runs.load(path))
+    assert [r["stats"]["stage"] if r["stats"] else None for r in rows] == [1975, None, 2000]
+    first, none, last = rows
+    assert "buffs" not in none
+    damage = {b["key"]: b for b in last["buffs"]["list"]}["BasicDamageForAllHeroes"]
+    assert damage["change"] == "×7.41e7" and damage["log10_change"] == 7.87   # compared with the run before last
+    assert {b["key"]: b for b in last["buffs"]["list"]}["WaveGoldMultiplier"]["change"] == "×100"
+    crit = {b["key"]: b for b in last["buffs"]["list"]}["BasicCriticalDamageAddend"]
+    assert (crit["now"], crit["change"]) == ("+5.0%", "+2.0 points")
+    assert all(b["change"] is None for b in first["buffs"]["list"])          # nothing before it to compare
+    enemy = {b["key"]: b for b in first["buffs"]["list"]}["EnemyHealthReduction"]
+    assert enemy["now"] == "-47.5%"
+    assert runs.read_stats("AttributesValidationSnapshot|==|battleAttributes@ResourceEnergyMultiplier=10^9.3") is None
+
+
+def test_older_summaries_get_their_stats_added(tmp_path):
+    """A summary made before the stats were read gets them from the logs, without being made again."""
+    t0 = datetime(2026, 12, 3, 1, 0).timestamp()
+    _write_day(tmp_path, [_save(t0 + 1, stage=1, empowered=t0, firestones=(1.1, 250)),
+                          _stats(t0 + 600, 280.0, 150.0, 1950),
+                          _save(t0 + 3600 + 1, stage=1, empowered=t0 + 3600, firestones=(5.33, 250))])
+    path = tmp_path / "runs.jsonl"
+    end = datetime.fromtimestamp(t0 + 3600).isoformat(timespec="seconds")
+    path.write_text(json.dumps({"end": end, "version": runs.VERSION, "best_stage": 1950}) + "\n")
+    runs.backfill(path, tmp_path, now=t0 + 2 * 3600)
+    row = runs.load(path)[0]
+    assert row["best_stage"] == 1950 and row["stats"]["stage"] == 1950

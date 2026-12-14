@@ -190,8 +190,9 @@ class Alchemist(Task):
         if not self.resources:
             return datetime.now() + timedelta(hours=6)  # nothing configured
         game.go("alchemist")
-        # Claim finished experiments (and free speedups) on the configured cards only: a green button on
-        # another card could be that card's Start, spending a resource the user didn't choose.
+        self._free_speedups(game)
+        # Claim finished experiments on the configured cards only: a green button on another card could be
+        # that card's Start, spending a resource the user didn't choose.
         for r in self.resources:
             x1, x2 = self.CARDS[r]
             click_green(game, (x1, self.BUTTON_Y[0], x2, self.BUTTON_Y[1]), limit=1, screen="alchemist")
@@ -210,7 +211,26 @@ class Alchemist(Task):
         soonest = earliest(*timers)
         if soonest is None:
             return datetime.now() + timedelta(hours=1)
+        if soonest <= free_window(self.settings) - timedelta(seconds=10):
+            # Inside the free window but no "Free" button was found: keep the screen, to see why.
+            report(game, f"[alchemist] no free speed-up found with {soonest} left ({game.save_shot('alchemist-no-free')})")
         return after_timer(soonest, self.settings)
+
+
+    def _free_speedups(self, game: Game) -> None:
+        """A running experiment's last minutes: its orange Speed up says "Free" and shows no gem (the paid one
+        has a gem), as on the map and in the library. Pressed only then, on any card: it spends nothing."""
+        for x1, x2 in self.CARDS:
+            img = game.shot()
+            button = (x1 + 30, self.BUTTON_Y[0] + 10, x2 - 30, self.BUTTON_Y[1] - 15)
+            if v.recognise(img) != "alchemist" or not v.is_free_speedup(img, button):
+                continue
+            sent = time.time()
+            game.click(((button[0] + button[2]) // 2, (button[1] + button[3]) // 2), wait=1.5)
+            reply = game.wait_for_message("DoExperimentSpeedUpReply", since=sent)
+            report(game, "[alchemist] finished an experiment with the free speed-up" if reply else
+                         f"[alchemist] the free speed-up got no reply ({game.save_shot('alchemist-free-no-reply')})")
+            game.back_to("alchemist")
 
 
 class FirestoneResearch(Task):
