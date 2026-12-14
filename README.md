@@ -65,17 +65,29 @@ research talents by priority, and the start screen after the game reloads.
 ![Next upgrades: what to enchant next and the next ten enchants in order](docs/screenshots/next-upgrades.png)
 **Analytics → Next upgrades**: what to enchant next, in large print, and the next enchants in the order that gains
 the most per crystal or dust, each with the item's effect before and after, its cost and running totals that show
-how far what you have reaches. Gear and soulstones count progress: party damage (every item is its own multiplier,
-so an enchant that doubles an item's effect doubles the damage) and gold, as the damage it buys (×2 gold pays for
-about 6 hero levels, worth about +21% damage). Jewels are shown by war machine: each machine's job
-(Thunderclap deals damage, Goliath takes the hits, the healer heals with its damage), its crew and crew bonuses,
-which jewels help that job, and its best next jewel enchants.
+how far what you have reaches (the dashed line). Gear and soulstones count progress: party damage (every item is
+its own multiplier, so an enchant that doubles an item's effect doubles the damage) and gold, as the damage it buys
+(×2 gold pays for about 6 hero levels, worth about +21% damage).
 
-**Analytics → Goals**: the way to 5,000,000,000 gear power, where the game unlocks Titan map missions (the
-enchants with the most power per crystal first, milestones with dates at the void crystals you earn, then which
-items to seal), and when your next map rank comes (honor still needed, honor a day, what the rank brings). The map
-missions task reads your rank off the map each visit. The rank table lists every rank known (the game's Rank List,
-a walkthrough for later ones, estimates between), with the date each is expected as your squads grow.
+![Next upgrades, Jewels: each war machine's job, crew, crew bonuses and best next jewel enchants](docs/screenshots/next-upgrades-jewels.png)
+**Next upgrades → Jewels** is shown by war machine: each machine's job (Thunderclap deals damage, Goliath takes the
+hits, the healer heals with its damage), its crew and crew bonuses, which jewels help that job, and its best next
+jewel enchants, with "can afford" for each one as the game's green Enchant button shows it.
+
+![War machine crews: the crew now and the best crew for your jewels](docs/screenshots/crews.png)
+**Analytics → War machine crews**: the crew each machine has and the one your jewels make best; **Apply best crews
+now** puts them on.
+
+![Goal: Titan map missions: gear power now, the enchants and seals that reach 5 billion, with dates](docs/screenshots/goal-titan.png)
+**Analytics → Goal: Titan map missions**: the way to 5,000,000,000 gear power, where the game unlocks Titan map
+missions: the enchants with the most power per crystal first, milestones with dates at the void crystals you earn,
+then which maxed items to seal.
+
+![Goal: next map rank: honor still needed, honor a day, and every rank with its squads, missions and expected date](docs/screenshots/goal-rank.png)
+**Analytics → Goal: next map rank**: when your next map rank comes (honor still needed, honor a day, what the rank
+brings). The map missions task reads your rank off the map each visit. The table lists every rank known (the
+game's Rank List, a walkthrough for later ones, estimates between), with the date each is expected as your squads
+grow.
 
 ![Team: each party hero's level, next milestone, share of party damage and gear](docs/screenshots/team.png)
 **Analytics → Team**: levels, the next ×2 milestone, each hero's share of party damage, and every gear piece

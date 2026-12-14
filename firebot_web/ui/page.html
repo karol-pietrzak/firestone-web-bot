@@ -1013,8 +1013,8 @@ function showUpgrades(r) {
         : 'party damage', ' ', `(${times(first.gain_pct)})`))));
   const reach = plan.filter(o => o.affordable).length;
   $('#up-note').replaceChildren(reach ? `Your ${fmt(have)} ${currency} cover the first ${reach} of these:` : '',
-    reach ? ' ' : '', jewels ? `all ${reach} together give ${times(plan[Math.max(reach, 1) - 1].total_gain_pct)} war machine stats.`
-      : `all ${reach} together give ${times(plan[Math.max(reach, 1) - 1].total_gain_pct)} progress.`,
+    reach ? ' ' : '', jewels ? `all ${reach || plan.length} together give ${times(plan[(reach || plan.length) - 1].total_gain_pct)} war machine stats.`
+      : `all ${reach || plan.length} together give ${times(plan[(reach || plan.length) - 1].total_gain_pct)} progress.`,
     ' ', 'Each step is chosen after the ones before it, so an item can come back once its next level is worth it.',
     ' ', jewels ? 'A jewel raises the stats of the war machine its hero crews, in proportion to what it adds to the crew bonus of that machine.'
       : 'Every item is its own multiplier: an item at +1,000,000% multiplies damage by 10,001, so doubling its effect doubles the damage.',
