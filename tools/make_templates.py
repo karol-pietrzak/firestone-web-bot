@@ -7,6 +7,7 @@ Usage:
   .venv/bin/python tools/make_templates.py
 """
 
+import json
 import sys
 from pathlib import Path
 
@@ -102,6 +103,9 @@ def main() -> None:
         if img is None:
             sys.exit(f"Missing screenshot {SRC / src}")
         cv2.imwrite(str(DST / f"{name}.png"), img[y1:y2, x1:x2])
+    # Where each screen anchor sits, so the bot looks for it there and not across the whole picture.
+    anchors = {name: rect for name, _, rect in TEMPLATES if name.startswith("screen_")}
+    (DST / "anchors.json").write_text(json.dumps(anchors, indent=1, sort_keys=True) + "\n")
     print(f"Wrote {len(TEMPLATES)} templates to {DST}")
 
 

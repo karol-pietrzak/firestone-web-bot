@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 from dataclasses import dataclass
 from datetime import timedelta
@@ -35,6 +36,9 @@ def _use_bundled_tesseract() -> None:
 
 
 _use_bundled_tesseract()
+# Matching runs one picture at a time; OpenCV's thread pool over every core only made each search burn all
+# of them at once (the bot took 160 % of an M2 Max on 2026-12-14).
+cv2.setNumThreads(2)
 GAME_SIZE = (1280, 720)
 
 Rect = tuple[int, int, int, int]  # x1, y1, x2, y2
@@ -64,10 +68,32 @@ def template(name: str) -> np.ndarray:
     return img
 
 
+# Screen anchors sit in one place: they are looked for within this margin of it, not over the whole picture
+# (a whole-picture search for every screen cost a CPU second for each look at the screen).
+ANCHOR_MARGIN = 40
+
+
+@lru_cache(maxsize=None)
+def anchors() -> dict[str, Rect]:
+    path = TEMPLATES / "anchors.json"
+    return {k: tuple(r) for k, r in json.loads(path.read_text()).items()} if path.exists() else {}
+
+
+def anchor_region(name: str) -> Rect | None:
+    at = anchors().get(name)
+    if at is None:
+        return None
+    x1, y1, x2, y2 = at
+    m = ANCHOR_MARGIN
+    return max(0, x1 - m), max(0, y1 - m), min(GAME_SIZE[0], x2 + m), min(GAME_SIZE[1], y2 + m)
+
+
 def match(img: np.ndarray, name: str, region: Rect | None = None) -> tuple[float, tuple[int, int]]:
     """Best match score of a template, and the centre of the match in game coordinates."""
     t = template(name)
     ox, oy = 0, 0
+    if region is None and img.shape[:2] == (GAME_SIZE[1], GAME_SIZE[0]):
+        region = anchor_region(name)
     if region:
         x1, y1, x2, y2 = region
         img, ox, oy = img[y1:y2, x1:x2], x1, y1

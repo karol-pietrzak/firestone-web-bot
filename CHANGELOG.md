@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.35.4 — 2026-12-14
+
+### Fixed
+- The bot uses far less CPU. To tell which screen the game shows, it searched the whole picture for each screen's marker, about a CPU second every time it looked. It now looks only where each marker sits, and the picture matching no longer spreads over every core.
+
 ## 0.35.3 — 2026-12-14
 
 ### Fixed
