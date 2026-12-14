@@ -108,7 +108,7 @@ for some heroes only are in bold, with the heroes they help.
 **Analytics → Levels**: the party's levels and the stage, run after run.
 
 ![Runs: one row per run](docs/screenshots/runs.png)
-**Runs**: how each run went: its length, best stage, speed and firestones gained, and how much your lasting buffs grew (columns for damage, gold, firestones found and firestone effect) (hero damage, health, armor, guardian damage, gold, firestones found and more, from the stat summary the game sends each time your best stage passes a multiple of 25).
+**Runs**: how each run went: its length, best stage, speed and firestones gained, and your lasting buffs (columns for damage, gold, firestones found and firestone effect, with what changed since the run before in its details) (hero damage, health, armor, guardian damage, gold, firestones found and more, from the stat summary the game sends each time your best stage passes a multiple of 25).
 
 ## The app (macOS and Windows)
 

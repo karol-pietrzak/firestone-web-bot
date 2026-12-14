@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 WORDS = re.compile(r"[A-Za-z]{3,}")
-NOT_TEXT = {"sw rest", "WaveGoldMultiplier", "FirestonesBonusMultiplier", "FirestoneEffectTotal", "t bparts", "margin:0 0 4px", "buff-card", "buffcols", "margin:8px 0 0", "BasicDamageForAllHeroes", "t buffs", "#settings, .help, option", "chip bonus", "sealline need", "next none", "margin:0 0 6px", "margin:4px 0", "t plan", "Content-Type", "shots/", ", minute:", "}. Every 25 levels doubles a hero"}
+NOT_TEXT = {"bitems", "rsec", "sw rest", "WaveGoldMultiplier", "FirestonesBonusMultiplier", "FirestoneEffectTotal", "t bparts", "margin:0 0 4px", "buff-card", "buffcols", "margin:8px 0 0", "BasicDamageForAllHeroes", "t buffs", "#settings, .help, option", "chip bonus", "sealline need", "next none", "margin:0 0 6px", "margin:4px 0", "t plan", "Content-Type", "shots/", ", minute:", "}. Every 25 levels doubles a hero"}
 NAMES = {"English", "Polski", "Português", "Español", "Deutsch", "Українська", "tlhIngan Hol (Klingon)", "Firestone Bot"}
 
 
