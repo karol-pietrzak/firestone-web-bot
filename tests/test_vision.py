@@ -450,3 +450,11 @@ def test_weak_matches_are_kept_for_a_warning_and_lost_screens_say_what_they_were
     finally:
         v.ALTERNATES["main"] = old
         v.WEAK_SCORE = weak_before
+
+
+def test_alchemist_paid_speedup_is_not_free():
+    """The alchemist presses an experiment's Speed up only when it says Free with no gem: never the gem one."""
+    from firebot_web.tasks.more import Alchemist
+    shot = img("alchemist")
+    for x1, x2 in Alchemist.CARDS:
+        assert not v.is_free_speedup(shot, (x1 + 30, Alchemist.BUTTON_Y[0] + 10, x2 - 30, Alchemist.BUTTON_Y[1] - 15))

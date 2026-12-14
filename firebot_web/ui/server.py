@@ -113,7 +113,7 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                 self._json(updater.view())
             elif self.path == "/api/runs":
                 from firebot_web.analytics import runs
-                self._json(list(reversed(runs.load()[-30:])))
+                self._json(list(reversed(runs.with_buffs(runs.load())[-30:])))
             elif self.path.split("?", 1)[0] == "/api/messages":
                 from urllib.parse import parse_qs, urlsplit
 

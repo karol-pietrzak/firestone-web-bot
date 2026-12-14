@@ -59,6 +59,117 @@ _INVENTORY_REPLY = '{"Function":"PlayerInventoryReplies"'
 MILESTONES = (100, 500, 1000, 1500, 2000)
 
 
+# The game's own summary of your stats, sent each time the best stage passes a multiple of 25
+# ("AttributesValidationSnapshot"). Multipliers come as 10^x and are kept as x; the rest as plain numbers.
+STATS_MESSAGE = "AttributesValidationSnapshot"
+_STAT = re.compile(r"([A-Za-z]+)=(10\^-?[\d.]+(?:[eE][-+]?\d+)?|-?[\d.]+(?:[eE][-+]?\d+)?)")
+# (key, label, kind): "x" a multiplier (10^x), "less" a reduction (10^x below 1), "pct" an addend shown in %,
+# "plain" a number as it is.
+STATS = [
+    ("BasicDamageForAllHeroes", "Hero damage", "x"),
+    ("BasicMaximumHealthForAllHeroes", "Hero health", "x"),
+    ("BasicArmorForAllHeroes", "Hero armor", "x"),
+    ("GuardianDamageCommonMultiplier", "Guardian damage", "x"),
+    ("WaveGoldMultiplier", "Gold", "x"),
+    ("FirestonesBonusMultiplier", "Firestones found", "x"),
+    ("FirestoneEffectTotal", "Firestone effect", "x"),
+    ("MissionsAllBasicAttributesMultiplier", "Honor (map missions)", "x"),
+    ("TeamBonusMultiplier", "Team bonus", "x"),
+    ("LeadershipMultiplier", "Leadership", "x"),
+    ("SpecializationDamageMultiplier", "Damage heroes", "x"),
+    ("SpecializationTankMultiplier", "Tank heroes", "x"),
+    ("SpecializationHealerMultiplier", "Healer heroes", "x"),
+    ("AttackStyleMeleeMultiplier", "Melee heroes", "x"),
+    ("AttackStyleRangedMultiplier", "Ranged heroes", "x"),
+    ("AttackStyleSpellcasterMultiplier", "Spellcaster heroes", "x"),
+    ("ResourceRageMultiplier", "Rage heroes", "x"),
+    ("ResourceManaMultiplier", "Mana heroes", "x"),
+    ("ResourceEnergyMultiplier", "Energy heroes", "x"),
+    ("EnemyHealthReduction", "Enemy health", "less"),
+    ("BossHealthReduction", "Boss health", "less"),
+    ("EnemyDamageMultiplier", "Enemy damage", "less"),
+    ("BossDamageMultiplier", "Boss damage", "less"),
+    ("BasicAttackSpeedMultiplier", "Attack speed multiplier", "plain"),
+    ("BasicCriticalChanceAddend", "Critical chance", "pct"),
+    ("BasicCriticalDamageAddend", "Critical damage", "pct"),
+    ("BasicDodgeAddend", "Dodge", "pct"),
+]
+_STAT_KEYS = {k for k, _, _ in STATS}
+
+
+def read_stats(text: str) -> dict | None:
+    """The stats in one of the game's summaries (its battleAttributes part), or None if it has too few."""
+    if not text.startswith(STATS_MESSAGE):
+        return None
+    part = text.split("battleAttributes@", 1)[-1].split("|", 1)[0]
+    values = {}
+    for key, raw in _STAT.findall(part):
+        if key in _STAT_KEYS:
+            values[key] = float(raw[3:]) if raw.startswith("10^") else float(raw)
+    stage = re.search(r"ThisRunStageMax=(\d+)", text)
+    if len(values) < len(STATS) // 2:      # a partial one (seen: a single value), not worth keeping
+        return None
+    return {"stage": int(stage.group(1)) if stage else None, "values": values}
+
+
+def stats_in(start: float, end: float, log_dir: Path = LOG_DIR) -> dict | None:
+    """The last of the game's stat summaries between start and end, with when it came."""
+    found = None
+    for row in _rows(start, end, log_dir):
+        if row["dir"] == "out" and row["data"].startswith(STATS_MESSAGE):
+            got = read_stats(row["data"])
+            if got:
+                found = {"at": datetime.fromtimestamp(row["t"]).isoformat(timespec="seconds"), **got}
+    return found
+
+
+def _stat_text(kind: str, v: float) -> str:
+    if kind == "x":
+        return "×" + (f"{10 ** v:,.3g}" if v < 3 else fmt_big(v))
+    if kind == "less":
+        return f"{(10 ** v - 1) * 100:+.1f}%"
+    if kind == "pct":
+        return f"{v * 100:+.1f}%"
+    return f"{v:.3f}"
+
+
+def _change_text(kind: str, now: float, before: float) -> str | None:
+    d = now - before
+    if abs(d) < 1e-9:
+        return None
+    if kind == "x":
+        return "×" + (f"{10 ** d:,.3g}" if d < 3 else fmt_big(d))
+    if kind == "less":
+        return f"{(10 ** now - 10 ** before) * 100:+.1f} points"
+    if kind == "pct":
+        return f"{d * 100:+.1f} points"
+    return f"{d:+.3f}"
+
+
+def with_buffs(rows: list[dict]) -> list[dict]:
+    """Each run (oldest first) with "buffs": its stats from the game's summary and the change since the last
+    run before it that had one (enchants, research, upgrades, beasts…: what changed for good)."""
+    out, last = [], None
+    for r in rows:
+        st = r.get("stats")
+        if not st:
+            out.append(r)
+            continue
+        before = (last or {}).get("values", {})
+        buffs = []
+        for key, label, kind in STATS:
+            if key not in st["values"]:
+                continue
+            v = st["values"][key]
+            buffs.append({"key": key, "label": label, "now": _stat_text(kind, v),
+                          "change": _change_text(kind, v, before[key]) if key in before else None,
+                          "log10_change": round(v - before[key], 4) if kind == "x" and key in before else None})
+        out.append({**r, "buffs": {"stage": st.get("stage"), "at": st.get("at"), "since": (last or {}).get("at"),
+                                   "list": buffs}})
+        last = st
+    return out
+
+
 def _log10(m: re.Match | None) -> float | None:
     if not m:
         return None
@@ -126,8 +237,14 @@ def summarise(start: float, end: float, log_dir: Path = LOG_DIR, bot_log: Path |
     by_bot: Counter = Counter()
     loot_bot: Counter = Counter()          # what the chests the bot opened held
     bot_opened = -1.0                      # when the bot last sent a chest opening
+    stats = None                           # the game's last stat summary in the run
     for row in _rows(start, end + 30, log_dir):   # the save right after `end` carries the new firestones
         text, t = row["data"], row["t"]
+        if row["dir"] == "out" and t <= end and text.startswith(STATS_MESSAGE):
+            got = read_stats(text)
+            if got:
+                stats = {"at": datetime.fromtimestamp(t).isoformat(timespec="seconds"), **got}
+            continue
         if row["dir"] == "in" and t >= end - 1 and empowered is None and text.startswith(_EMPOWER_REPLY):
             try:
                 data = json.loads(text)["Data"]
@@ -222,6 +339,7 @@ def summarise(start: float, end: float, log_dir: Path = LOG_DIR, bot_log: Path |
         "actions": counts,
         "bot_events": dict(events),
         "chest_loot": loot.describe(loot_bot) or None,
+        "stats": stats,
     }
 
 
@@ -299,6 +417,11 @@ def backfill(path: Path = RUNS_FILE, log_dir: Path = LOG_DIR, bot_log: Path | No
         s = summarise(start, end, log_dir, bot_log)
         if record(s, path):
             new.append(s)
+    for (start, end) in zip(times, times[1:]):
+        key = datetime.fromtimestamp(end).isoformat(timespec="seconds")
+        r = done.get(key)
+        if r is not None and "stats" not in r and key not in redone:
+            redone[key] = {**r, "stats": stats_in(start, end, log_dir)}
     if redone:   # rewrite the file with the remade summaries in their places
         rows = [redone.get(r.get("end"), r) for r in load(path)]
         tmp = path.with_suffix(".tmp")

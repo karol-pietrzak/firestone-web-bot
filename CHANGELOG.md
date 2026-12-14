@@ -2,6 +2,15 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.33.0 — 2026-12-14
+
+### New
+- Runs: each run now shows how much your lasting buffs grew: hero damage, health and armor, guardian damage, gold, firestones found, the honor effect, the class and role bonuses, enemy and boss health, critical hits and dodge. The numbers come from the game's own stat summary, which it sends each time your best stage passes a multiple of 25. The table has a new "Damage buffs" column; click a run for the full list.
+
+### Fixed
+- The alchemist now uses the free speed-up in an experiment's last minutes, as map missions and research do. Before, it came back for the free window but only looked for green buttons, so it waited for the timer to run out.
+- Next upgrades no longer says "all 0 together" when you can't afford the first enchant yet: it gives the total for the whole list.
+
 ## 0.32.2 — 2026-12-13
 
 ### Fixed

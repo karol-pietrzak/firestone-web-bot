@@ -37,7 +37,7 @@ behind your other windows (or with the screen off), and has a settings page in y
 | Event prizes | Claims rewards waiting in the mailbox (leaderboard prizes) and finished event challenges |
 | Open chests | Opens everything in the bag's Chests tab every hour: gear, jewel and celestial chests, mystery boxes, Oracle's gifts, Pharaoh's vaults; better gear from a gear chest is equipped |
 | Firestone research | Claims finished research and keeps both slots busy: scrolls each tree, moves on to the next tree when one has nothing left |
-| Alchemist | Starts experiments with the resources you choose, only when you can afford them |
+| Alchemist | Starts experiments with the resources you choose, only when you can afford them; uses the free speed-up in an experiment's last minutes |
 | Oracle rituals | Claims and starts rituals |
 | Temple: new run (prestige) | Empowers the temple when the game's own popup shows at least the gold gain you set and the run has lasted long enough (off by default) |
 | Tavern: beer for game tokens | Trades beer for Tavern game tokens whenever there is enough |
@@ -106,7 +106,7 @@ for some heroes only are in bold, with the heroes they help.
 **Analytics → Levels**: the party's levels and the stage, run after run.
 
 ![Runs: one row per run](docs/screenshots/runs.png)
-**Runs**: how each run went: its length, best stage, speed and firestones gained.
+**Runs**: how each run went: its length, best stage, speed and firestones gained, and how much your lasting buffs grew (hero damage, health, armor, guardian damage, gold, firestones found and more, from the stat summary the game sends each time your best stage passes a multiple of 25).
 
 ## The app (macOS and Windows)
 
