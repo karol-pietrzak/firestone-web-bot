@@ -413,11 +413,18 @@ class OracleRituals(Task):
     def run(self, game: Game) -> datetime:
         game.go("oracle")
         game.click(self.RITUALS_TAB, wait=1.5)
-        for card in self.CARDS:
-            for _ in range(2):                      # claim, then start
-                if not click_green(game, card, limit=1, screen="oracle"):
-                    break
-                game.click(self.RITUALS_TAB, wait=1.5)
+        # A claimed ritual frees the slot for any card, also one earlier in the grid (the player may have
+        # started them out of order), so go round until a whole pass finds nothing to claim or start.
+        for _ in range(3):
+            clicked = 0
+            for card in self.CARDS:
+                for _ in range(2):                  # claim, then start
+                    if not click_green(game, card, limit=1, screen="oracle"):
+                        break
+                    clicked += 1
+                    game.click(self.RITUALS_TAB, wait=1.5)
+            if not clicked:
+                break
         game.wait_for("oracle", timeout=6)        # a connection overlay can cover the timers for a moment
         img = game.shot()
         card_timers = [v.read_duration(img, (x1 + 10, y2 - 60, x2 - 10, y2 - 15)) for x1, _, x2, y2 in self.CARDS]
