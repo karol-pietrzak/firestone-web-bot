@@ -75,6 +75,7 @@ class Live:
         self.updated = 0.0
         self.samples: list[dict] = []    # {t, stage, levels: {hero: level}} for the party, this run
         self.changes: list[dict] = []    # {t, hero, slot, kind: enchant|seal|item, level?, rarity?}
+        self.crystals: dict = {}         # the void crystal balance last read off the screen: {t, q}
         self._seal: tuple[int, int, int | None] | None = None
         self._saved = 0.0
         try:
@@ -83,6 +84,7 @@ class Live:
             self.state["levels"] = {int(k): v for k, v in self.state.get("levels", {}).items()}
             self.samples = [dict(s, levels={int(k): v for k, v in s["levels"].items()}) for s in raw.get("samples", [])]
             self.changes = raw.get("changes", [])
+            self.crystals = raw.get("crystals", {})
         except (OSError, ValueError, KeyError, TypeError, AttributeError):
             pass
 
@@ -122,6 +124,16 @@ class Live:
         if save and time.time() - self._saved > SAVE_EVERY:
             self.save()
 
+    def note_crystals(self, t: float, quantity: int) -> None:
+        """The void crystal balance read off the Hall of heroes: newer than the one the game sent at load."""
+        with self._lock:
+            changed = self.crystals.get("q") != quantity
+            self.crystals = {"t": t, "q": quantity}
+        if changed:
+            self._saved = 0.0
+        if time.time() - self._saved > SAVE_EVERY:
+            self.save()
+
     def _on_save(self, t: float, data: dict) -> None:
         with self._lock:
             before = self.state.get("stage")
@@ -152,7 +164,7 @@ class Live:
     def save(self) -> None:
         with self._lock:
             body = json.dumps({"updated": self.updated, "state": self.state, "samples": self.samples,
-                               "changes": self.changes})
+                               "changes": self.changes, "crystals": self.crystals})
             self._saved = time.time()
         try:
             self.path.parent.mkdir(exist_ok=True)

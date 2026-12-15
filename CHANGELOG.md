@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.36.0 — 2026-12-15
+
+### Fixed
+- Next upgrades counted your void crystals wrong. The game sends the balance only when it loads, and gear from chests turns into crystals without telling anyone, so the bot thought you had less than you did. It now reads the balance off the top of the Hall of heroes whenever that window is open, including when you open it yourself (a screenshot only, no clicks), and takes off the enchants made since. Next upgrades says when the balance was last seen.
+
 ## 0.35.4 — 2026-12-14
 
 ### Fixed
