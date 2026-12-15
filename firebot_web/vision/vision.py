@@ -403,3 +403,18 @@ def read_count(img: np.ndarray, rect: Rect) -> int | None:
         if text.strip().isdigit():
             return int(text.strip())
     return None
+
+
+VOID_CRYSTAL_BAR = (740, 0, 830, 50)   # where the Hall of heroes shows its void crystal icon
+_THOUSANDS = re.compile(r"\d{1,3}(?:,\d{3})*")
+
+
+def read_void_crystals(img: np.ndarray) -> int | None:
+    """The void crystal balance at the top of the Hall of heroes (any of its tabs), or None when it isn't
+    showing. The game sends the balance only when it loads, and gear from chests turns into crystals without a
+    message, so this number on screen is the only up-to-date one (2026-12-15)."""
+    score, (cx, cy) = match(img, "void_crystal_icon", VOID_CRYSTAL_BAR)
+    if score < 0.9:
+        return None
+    text = read_white_text(img, (cx + 19, cy - 13, cx + 101, cy + 15), "0123456789,")
+    return int(text.replace(",", "")) if _THOUSANDS.fullmatch(text) else None

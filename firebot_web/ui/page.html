@@ -1053,7 +1053,10 @@ function showUpgrades(r) {
         first.scope === 'all' ? ' · ' : '', first.scope === 'all' ? 'every hero, party or bench, is multiplied by it' : '',
         jewels ? ' · ' : '', jewels ? `while this hero crews ${first.machine}` : ''),
       el('div', {class: 'meta'}, `${fmt(first.cost)} ${currency}`, ' · ',
-        short > 0 ? `${fmt(short)} more needed` : `you have ${fmt(have)}`)),
+        short > 0 ? `${fmt(short)} more needed` : `you have ${fmt(have)}`,
+        upgradeKind === 'gear' && r.void_crystals_at ? ' · ' : '',
+        upgradeKind === 'gear' && r.void_crystals_at
+          ? `balance seen at ${new Date(r.void_crystals_at * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}; open the Hall of heroes to update it` : '')),
     el('div', {style: 'text-align:right'}, el('div', {class: 'gainbig'}, `+${fmt(first.gain_pct)}%`),
       el('div', {class: 'meta'}, first.gold_pct > 0 ? `gold +${fmt(first.gold_pct)}%, worth this much damage`
         : 'party damage', ' ', `(${times(first.gain_pct)})`))));

@@ -387,9 +387,15 @@ def build_report(store, live=None) -> dict:
         return {code: w / total for code, w in weights.items()}
 
     changes = _apply_changes(heroes, changes_raw, party_shares())
-    # Void crystals are only sent at load: take off what the enchants since then cost.
+    # Void crystals are only sent at load, and gear from chests turns into crystals without a message: a balance
+    # read off the Hall of heroes since then is better. Take off what the enchants after it cost.
+    crystals_at = loaded_at
+    seen = getattr(live, "crystals", None) or {}
+    if seen.get("t", 0) > loaded_at:
+        crystals, crystals_at = seen["q"], seen["t"]
     crystals = max(0, crystals - sum(enchant_cost(c["level"] - 1, SLOTS[c["slot"]][1])[0]
-                                     for c in changes_raw if c["kind"] == "enchant" and c.get("slot") in SLOTS))
+                                     for c in changes_raw if c["kind"] == "enchant" and c.get("slot") in SLOTS
+                                     and c["t"] > crystals_at))
     shares = party_shares()
 
     hero_rows, options, seals = [], [], []
@@ -474,6 +480,7 @@ def build_report(store, live=None) -> dict:
         "changes": changes[:30],
         "history": history,
         "void_crystals": crystals,
+        "void_crystals_at": crystals_at,
         "gold_log10": gold_log10,
         "temple_firestones": firestones,
         "max_stage": live_now.get("max_stage") or (round(10 ** stats["STA002"]) if "STA002" in stats else None),

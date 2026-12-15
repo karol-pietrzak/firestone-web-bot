@@ -478,3 +478,11 @@ def test_alchemist_free_button():
     assert [v.is_free_orange_button(shot, r) for r in rects] == [False, False, True]
     assert not any(v.is_free_orange_button(img("alchemist"), r) for r in rects)
     assert not any(v.is_free_orange_button(img(name), (335, 615, 450, 695)) for name in ("library",))
+
+
+def test_void_crystals_read_off_the_hall_of_heroes():
+    """Any tab of the Hall of heroes shows the balance (2,860 here matched the game's next load exactly)."""
+    assert v.read_void_crystals(cv2.imread(str(F / "hall_of_heroes.png"))) == 7180
+    assert v.read_void_crystals(cv2.imread(str(F / "hall_of_heroes_gear.png"))) == 2860
+    assert v.read_void_crystals(cv2.imread(str(F / "main_bells.png"))) is None
+    assert v.read_void_crystals(cv2.imread(str(F / "alchemist_free.png"))) is None

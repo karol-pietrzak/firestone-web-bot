@@ -417,6 +417,26 @@ class Scheduler:
         self._stall_noted = False
         self.control.say("game reloaded" if ok else "reload did not finish; will retry later")
 
+    CRYSTALS_EVERY = 5.0
+
+    def _watch_crystals(self) -> None:
+        """While the bot waits (paused, you playing, or between tasks), glance at the game: when the Hall of
+        heroes is open, its void crystal balance is the only up-to-date one. A screenshot only, never a click."""
+        import time
+
+        live = getattr(self.control, "live", None)
+        if live is None or time.time() - getattr(self, "_crystals_at", 0.0) < self.CRYSTALS_EVERY:
+            return
+        self._crystals_at = time.time()
+        from firebot_web.vision import vision as v
+
+        try:
+            quantity = v.read_void_crystals(self.game.shot())
+        except Exception:     # a glance must never stop the bot
+            return
+        if quantity is not None:
+            live.note_crystals(time.time(), quantity)
+
     def _watch_empowerment(self) -> None:
         """When the temple has been empowered (by the bot or by you), summarise the run that just ended."""
         last = getattr(getattr(self.game, "socket", None), "last_empowerment", None)
@@ -471,6 +491,7 @@ class Scheduler:
             return
         if self.control.paused:
             self.publish()
+            self._watch_crystals()
             self.game.sleep(1)
             return
         if forced or forced_fillers:
@@ -492,6 +513,7 @@ class Scheduler:
             # You are playing: stay out of the way until you've been idle for a while.
             self.control.player_active = True
             self.publish()
+            self._watch_crystals()
             self.game.sleep(5)
             return
         self.control.player_active = False
@@ -523,6 +545,7 @@ class Scheduler:
                 return
             if self.due() is not None:
                 return
+            self._watch_crystals()
             self.game.sleep(min(1.0, max(0.0, end - time.time())))
 
     def run_forever(self, should_stop=lambda: False) -> None:

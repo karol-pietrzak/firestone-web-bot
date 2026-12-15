@@ -81,3 +81,26 @@ def test_changes_before_the_load_are_already_in_it(tmp_path):
     live.on_message(parse_incoming(50.0, '{"Function":"HeroesReplies","SubFunction":"EnchantGearReply","Data":["6","3",7]}'))
     r = build_report(_store(tmp_path, 100.0), live)
     assert r["changes"] == [] and r["live_updated"] is None
+
+
+def test_a_balance_read_off_the_screen_replaces_the_one_from_the_load(tmp_path):
+    """Gear from chests turns into void crystals without a message (2026-12-15: the bot counted 7,360, the
+    Hall of heroes showed 8,210): the balance read off the screen wins, less the enchants made after it."""
+    store = _store(tmp_path, 100.0)
+    live = Live(path=tmp_path / "live.json")
+    enchant = '{"Function":"HeroesReplies","SubFunction":"EnchantGearReply","Data":["6","3",7]}'
+    live.on_message(parse_incoming(160.0, enchant))                    # before the reading: already in it
+    live.note_crystals(170.0, 8210)
+    assert build_report(store, live)["void_crystals"] == 8210
+    live.on_message(parse_incoming(180.0, enchant.replace(",7]", ",8]")))
+    r = build_report(store, live)
+    assert r["void_crystals"] == 8210 - 15 * 2 ** 7 * 4 and r["void_crystals_at"] == 170.0
+    live.save()
+    assert Live(path=tmp_path / "live.json").crystals == {"t": 170.0, "q": 8210}
+
+
+def test_a_reading_older_than_the_load_is_not_used(tmp_path):
+    store = _store(tmp_path, 100.0)
+    live = Live(path=tmp_path / "live.json")
+    live.note_crystals(50.0, 3)
+    assert build_report(store, live)["void_crystals"] == 10000

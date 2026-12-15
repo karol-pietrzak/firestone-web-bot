@@ -90,6 +90,8 @@ TEMPLATES = [
     # The sword before a guardian's damage under "Main attributes": the panel's layout changes with the
     # guardian's evolution and with whether it is the active one, so the damage is found next to this.
     ("guardian_damage_icon", "magic_grace.png", (610, 316, 640, 346)),
+    # The void crystal icon at the top of the Hall of heroes (every tab): the balance is written right of it.
+    ("void_crystal_icon", "hall_of_heroes.png", (764, 6, 798, 40)),
     # Close buttons, large (full screens) and small (popups).
     ("close_large", "town.png", (1203, 15, 1250, 62)),
     ("close_small", "engineer.png", (995, 137, 1042, 183)),
