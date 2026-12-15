@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.36.1 — 2026-12-15
+
+### Fixed
+- Oracle rituals: after claiming a finished ritual, the bot sometimes didn't start the next one. It only looked at the cards after the one it had just claimed, so if the ritual on the last card finished first (for example one you started yourself), the rituals on the earlier cards were left waiting. It now checks all four cards again until there is nothing left to claim or start.
+
 ## 0.36.0 — 2026-12-15
 
 ### Fixed
