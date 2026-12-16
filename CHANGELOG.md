@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.36.2 — 2026-12-16
+
+### Fixed
+- The game flickered every time the bot looked at it. On a Retina screen, Chrome redrew the whole page at half size for a moment to make each screenshot smaller. The bot now takes the screenshot at your screen's full resolution and shrinks it itself, so nothing on screen changes, and each screenshot is just as accurate.
+
 ## 0.36.1 — 2026-12-15
 
 ### Fixed
