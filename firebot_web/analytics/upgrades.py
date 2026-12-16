@@ -129,18 +129,22 @@ MACHINE_JOBS = {
     7: ("damage", "Healer", "Its heals grow with its damage, so damage counts."),
 }
 DEFAULT_JOB = ("damage", "Damage", "Damage counts.")
+SUSTAIN_JOB = ("toughness", "Sustain", "Has to last: health, and armor that cuts what each enemy hit takes off.")
 
 
 # Jewel slots whose stats a job needs (crews.STAT_SLOTS: damage 0, 3, 4; health 1, 3, 5; armor 2, 4, 5).
 JOB_SLOTS = {"damage": (0, 3, 4), "toughness": (1, 2, 3, 4, 5)}
 
 
-def machine_job(code: int) -> tuple[str, str, str]:
-    return MACHINE_JOBS.get(code, DEFAULT_JOB)
+def machine_job(code: int, jobs: dict | None = None) -> tuple[str, str, str]:
+    """(job, role, why) of a machine: the player's choice on the War machines tab (`jobs`), else its usual one."""
+    usual = MACHINE_JOBS.get(code, DEFAULT_JOB)
+    job = (jobs or {}).get(code, usual[0])
+    return usual if job == usual[0] else SUSTAIN_JOB if job == "toughness" else DEFAULT_JOB
 
 
 def jewel_plan(heroes: list[dict], formation: dict[int, list[int]], dust: int, battle: list | None = None,
-               steps: int = 5) -> dict:
+               steps: int = 5, jobs: dict | None = None) -> dict:
     """The jewel enchants that help the war machines most for their jewel dust, by machine.
 
     A jewel raises the stats of the machine its hero crews (a machine's stat = base x (1 + its crew's bonuses)).
@@ -149,14 +153,16 @@ def jewel_plan(heroes: list[dict], formation: dict[int, list[int]], dust: int, b
     all machines, as they spend the same dust; heroes on no machine gain nothing until they crew one."""
     heroes = [dict(h, jewelsRaw=[dict(j) for j in h.get("jewelsRaw", [])]) for h in heroes]
     machine_of = {hero: m for m, crew in formation.items() for hero in crew}
-    attack, base_armour, armour_note = (crew_model.armour_model(crew_model.hero_bonuses(heroes),
-                                                                formation[crew_model.GOLIATH], battle)
-                                        if crew_model.GOLIATH in formation else (1.0, 0.0, ""))
+    start = crew_model.hero_bonuses(heroes)
+    armour_note = (crew_model.armour_model(start, formation[crew_model.GOLIATH], battle)[2]
+                   if crew_model.GOLIATH in formation else "")
+    models = {m: crew_model.toughness_model(start, formation, m, battle) for m in formation
+              if formation[m] and machine_job(m, jobs)[0] == "toughness"}
 
     def job_value(bonus: dict, machine: int) -> float:
         crew = formation[machine]
-        if machine_job(machine)[0] == "toughness":
-            return math.log(crew_model.toughness_of(bonus, crew, attack, base_armour))
+        if machine in models:
+            return math.log(crew_model.toughness_of(bonus, crew, *models[machine]))
         return math.log(crew_model._crew_sum(bonus, crew, crew_model.DAMAGE))
 
     def greedy(machine: int) -> list[dict]:
@@ -196,7 +202,7 @@ def jewel_plan(heroes: list[dict], formation: dict[int, list[int]], dust: int, b
                         "scope": "machine", "rarity": RARITY.get(j.get("r", 0)), "from": j.get("e", 0),
                         "to": j.get("e", 0) + 1, "becomes": None, "cost": cost, "cost_confirmed": confirmed,
                         "machine_code": machine, "machine": crew_model.MACHINE_NAMES.get(machine, f"War machine {machine}"),
-                        "stats": stats, "fits": j["s"] in JOB_SLOTS[machine_job(machine)[0]],
+                        "stats": stats, "fits": j["s"] in JOB_SLOTS[machine_job(machine, jobs)[0]],
                         "gain_pct": round((math.exp(gain) - 1) * 100, 1),
                         "per_1000": round((math.exp(gain * 1000 / cost) - 1) * 100, 1),
                         "machine_total_pct": round((math.exp(total) - 1) * 100, 1), "_eff": eff,
@@ -219,7 +225,7 @@ def jewel_plan(heroes: list[dict], formation: dict[int, list[int]], dust: int, b
     for code in order:
         if not formation[code]:
             continue
-        job, role, why = machine_job(code)
+        job, role, why = machine_job(code, jobs)
         machines.append({
             "code": code, "name": crew_model.MACHINE_NAMES.get(code, f"War machine {code}"),
             "job": job, "role": role, "why": why, "crew": [hero_name(c) for c in formation[code]],
@@ -231,7 +237,7 @@ def jewel_plan(heroes: list[dict], formation: dict[int, list[int]], dust: int, b
     return {"steps": plan, "machines": machines, "note": armour_note}
 
 
-def plans(store, heroes: list[dict], party: list[int], currencies: dict) -> dict:
+def plans(store, heroes: list[dict], party: list[int], currencies: dict, jobs: dict | None = None) -> dict:
     """The jewel and soulstone plans for the report, with the dust left after the enchants since the load."""
     out = {}
     soul_heroes, soul_done = _with_enchants(heroes, "soulstonesRaw", store.get("SoulstoneEnchants"))
@@ -244,7 +250,7 @@ def plans(store, heroes: list[dict], party: list[int], currencies: dict) -> dict
         jewel_heroes, jewel_done = _with_enchants(heroes, "jewelsRaw", store.get("JewelEnchants"))
         jewel_dust = max(0, currencies.get(JEWEL_DUST, 0) - sum(jewel_cost(e, s)[0] for _, s, e in jewel_done))
         battle = [crew_model._decode(x) for x in store.get("StartCampaignBattleReply") or []]
-        jewels = jewel_plan(jewel_heroes, formation[0], jewel_dust, battle or None)
+        jewels = jewel_plan(jewel_heroes, formation[0], jewel_dust, battle or None, jobs=jobs)
         out["jewels_plan"] = jewels["steps"]
         out["jewels_machines"] = jewels["machines"]
         out["jewels_note"] = jewels["note"]

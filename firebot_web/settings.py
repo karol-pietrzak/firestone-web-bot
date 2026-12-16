@@ -82,11 +82,10 @@ SECTIONS: list[Section] = [
                  "war machine campaign after the daily reset (10:00 in Poland); a lost one is tried again 3 hours later."),
     Section("tasks.war_machine_crews", "War machines: adjust crews", [
         _enabled(False),
-        Field("machine_order", "Machine order", "text", "",
-              help="Empty: the bot ranks the machines by the damage it measures in the campaign battles and gives "
-                   "the strongest damage heroes to the strongest machines. Or list them yourself, best first, by "
-                   "their names on the Analytics tab or their numbers, e.g. \"Golden horned, Thunderclap\". "
-                   "Machines you leave out come after. Goliath's crew is always picked for toughness."),
+        Field("machine_order", "Machine priority", "text", "",
+              help="Set on the War machines tab. Empty: the bot ranks the machines by the damage it measures in "
+                   "the campaign battles. Otherwise machines most important first, each with its job, e.g. "
+                   "\"4:damage, 0:sustain, 2:damage\" (numbers or names from the War machines tab)."),
     ],
             help="Needs level 50. When better war machine crews exist (see Analytics), the bot moves the heroes on "
                  "the Squad screen by itself (checked every hour). Off: only the 'Apply best crews' button on the "

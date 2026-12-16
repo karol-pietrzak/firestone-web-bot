@@ -145,7 +145,8 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                 from firebot_web.analytics.model import build_report
                 from firebot_web.analytics.snapshot import SnapshotStore
                 store = control.snapshot or SnapshotStore()
-                report = build_report(store, getattr(control, "live", None))
+                priority = settings.section("tasks.war_machine_crews").get("machine_order")
+                report = build_report(store, getattr(control, "live", None), dict(crews.parse_order(priority)))
                 try:
                     from firebot_web import collection
                     report["collection"] = collection.report(collection.Catalog(), party=set(report.get("party") or []))
@@ -157,8 +158,7 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                 except Exception as e:   # extra view only: the rest of the report still shows
                     report["collection"] = {"items": [], "heroes": [], "known_heroes": 0, "error": str(e)}
                 try:
-                    report["crews"] = crews.from_store(
-                        store, settings.section("tasks.war_machine_crews").get("machine_order"))
+                    report["crews"] = crews.from_store(store, priority)
                 except Exception as e:   # advice only: the rest of the report still shows
                     report["crews"] = {"ready": False, "reason": f"Could not work out the crews: {e}"}
                 self._json(report)

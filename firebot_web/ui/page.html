@@ -157,7 +157,15 @@
   @media (prefers-color-scheme: dark) { :root { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --bar: #338ced; } }
   h3.sub { font-size: 13px; color: var(--muted); font-weight: 500; margin: 16px 0 8px; }
   .team { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-  #analytics { max-width: 1280px; }
+  #analytics, #warmachines { max-width: 1280px; }
+  .prio { display: grid; gap: 6px; margin-top: 10px; }
+  .prow { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; }
+  .prow .n { width: 1.5em; text-align: right; color: var(--muted); }
+  .prow .name { flex: 1; font-weight: 600; }
+  .prow .str { width: 5em; text-align: right; color: var(--muted); }
+  .prow select { width: auto; }
+  .prow button { padding: 2px 9px; }
+  .prio.auto .prow { opacity: .75; }
   .hero { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 10px; background: var(--bg); }
   .hero .top { display: flex; align-items: center; gap: 8px; }
   .hero .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
@@ -299,7 +307,7 @@
 <header>
   <h1 style="flex:none">Firestone Bot</h1>
   <span id="ver" class="ver" title="App version: see Help for updates"></span>
-  <nav class="tabs"><button id="tab-bot" class="on">Bot</button><button id="tab-an">Analytics</button><button id="tab-set">Settings</button><button id="tab-help">Help</button><button id="tab-msg" title="The raw messages between the game and its server, for debugging">Messages</button></nav>
+  <nav class="tabs"><button id="tab-bot" class="on">Bot</button><button id="tab-an">Analytics</button><button id="tab-wm">War machines</button><button id="tab-set">Settings</button><button id="tab-help">Help</button><button id="tab-msg" title="The raw messages between the game and its server, for debugging">Messages</button></nav>
   <button id="upd-pill" class="pill upd" hidden title="A newer version is out"></button>
   <span id="state" class="pill">connecting…</span>
   <button id="resume-now" hidden title="Act now, even while you play, until you stop playing for 10 minutes">Resume now</button>
@@ -406,6 +414,23 @@
     <div class="scroll" style="margin-top:12px"><table class="t" id="msg-table"></table></div>
   </section>
 </div>
+<div class="an" id="warmachines" hidden>
+  <section class="card"><div class="connrow"><h2 style="flex:1;margin:0">Machine priority</h2>
+      <button id="prio-auto">Let the bot decide</button><button id="prio-save" disabled>Save priority</button></div>
+    <p class="help" id="prio-help" style="margin-top:10px"></p>
+    <div class="prio" id="prio-list"></div>
+    <p class="help" id="prio-msg"></p></section>
+  <section class="card"><div class="connrow"><h2 style="flex:1;margin:0">War machine crews</h2>
+      <button id="crew-apply" hidden>Apply best crews now</button></div>
+    <p class="help" id="crew-verdict" style="margin-top:10px"></p>
+    <div class="scroll"><table class="t" id="crew-table"></table></div>
+    <p class="help" id="crew-note"></p></section>
+  <section class="card"><h2 style="margin:0">Jewel upgrades</h2>
+    <div id="wm-jewel-next" style="margin-top:10px"></div>
+    <p class="help" id="wm-jewel-note"></p>
+    <div id="wm-jewel-machines"></div>
+  </section>
+</div>
 <div class="an" id="analytics" hidden>
   <section class="card">
     <div class="connrow"><div style="flex:1"><h2 style="margin:0">Your account</h2>
@@ -418,7 +443,6 @@
     <div id="up-next"></div>
     <p class="help" id="up-note"></p>
     <div class="scroll"><table class="t plan" id="up-plan"></table></div>
-    <div id="up-machines"></div>
   </section>
   <section class="card" id="goal-titan"><h2>Goal: Titan map missions</h2><div id="titan-body"></div></section>
   <section class="card" id="goal-rank"><h2>Goal: next map rank</h2><div id="rank-body"></div></section>
@@ -444,11 +468,6 @@
     <p class="help">Enchants, seals and better items from chests since the game last loaded, newest first, with what each one did.</p>
     <div id="an-changes"></div>
   </section>
-  <section class="card"><div class="connrow"><h2 style="flex:1;margin:0">War machine crews</h2>
-      <button id="crew-apply" hidden>Apply best crews now</button></div>
-    <p class="help" id="crew-verdict" style="margin-top:10px"></p>
-    <div class="scroll"><table class="t" id="crew-table"></table></div>
-    <p class="help" id="crew-note"></p></section>
   <section class="card"><h2>Every enchant, ranked</h2>
     <p class="help">Each item's next enchant on its own, ranked by progress per void crystal: party damage, and gold counted as the damage it buys.</p>
     <div class="scroll"><table class="t" id="an-plan"></table></div></section>
@@ -1017,8 +1036,7 @@ const itemLabel = o => el('span', {}, el('span', {}, o.rarity), ' ', el('span', 
   o.becomes ? ' ' : '', o.becomes ? `(becomes ${o.becomes})` : '');
 // A gold item's gain: what the gold is worth in damage, with the gold itself beside it.
 const goldNote = o => o.gold_pct > 0 ? [' ', el('span', {class: 'mini'}, `(gold +${fmt(o.gold_pct)}%)`)] : [];
-const UPGRADE_KINDS = [['gear', 'Gear', 'void crystals'], ['jewels', 'Jewels', 'jewel dust'],
-                       ['soulstones', 'Soulstones', 'soulstone dust']];
+const UPGRADE_KINDS = [['gear', 'Gear', 'void crystals'], ['soulstones', 'Soulstones', 'soulstone dust']];
 let upgradeKind = 'gear';
 
 function showUpgrades(r) {
@@ -1031,8 +1049,6 @@ function showUpgrades(r) {
   const plan = (upgradeKind === 'gear' ? r.upgrade_plan : r[upgradeKind + '_plan']) || [];
   const have = upgradeKind === 'gear' ? r.void_crystals : r[upgradeKind + '_currency'];
   const first = plan[0];
-  if (jewels) { showJewelMachines(r, plan, have, currency); return; }
-  $('#up-machines').replaceChildren();
   const times = pct => '×' + (1 + pct / 100).toLocaleString(undefined, {maximumFractionDigits: pct < 900 ? 2 : 0});
   const item = itemLabel;
   const what = o => jewels ? `${o.machine}: ` + Object.entries(o.stats).map(([k, v]) => `${k} +${v}%`).join(', ')
@@ -1082,19 +1098,21 @@ function showUpgrades(r) {
     }));
 }
 
-function showJewelMachines(r, plan, have, currency) {
+function showJewels(r) {
+  const plan = r.jewels_plan || [], have = r.jewels_currency, currency = 'jewel dust';
+  if (!r.jewels_machines) { $('#wm-jewel-next').replaceChildren(); $('#wm-jewel-note').textContent = ''; $('#wm-jewel-machines').replaceChildren(); return; }
   const first = plan[0];
   const machines = r.jewels_machines || [];
   const stats = o => Object.entries(o.stats).map(([k, v]) => `${k} +${v}%`).join(', ');
   const jobWord = m => m.job === 'toughness' ? 'toughness' : 'damage';
   const byCode = Object.fromEntries(machines.map(m => [m.code, m]));
   if (!first) {
-    $('#up-next').replaceChildren(el('div', {class: 'next none'}, el('div', {}, el('div', {class: 'big'}, 'Nothing to upgrade'),
+    $('#wm-jewel-next').replaceChildren(el('div', {class: 'next none'}, el('div', {}, el('div', {class: 'big'}, 'Nothing to upgrade'),
       el('div', {class: 'meta'}, 'No jewel of a hero on a war machine can be enchanted further.'))));
   } else {
     const m = byCode[first.machine_code] || {};
     const short = first.cost - (have || 0);
-    $('#up-next').replaceChildren(el('div', {class: 'next'},
+    $('#wm-jewel-next').replaceChildren(el('div', {class: 'next'},
       el('div', {style: 'flex:1'}, el('div', {class: 'help', style: 'margin:0'}, 'Do this next'),
         el('div', {class: 'big'}, first.machine, m.role ? el('span', {class: 'role'}, m.role) : ''),
         el('div', {class: 'what'}, first.hero, ': ', itemLabel(first)),
@@ -1105,8 +1123,8 @@ function showJewelMachines(r, plan, have, currency) {
         el('div', {class: 'meta'}, first.machine, ' ', jobWord(m)))));
   }
   const reach = plan.filter(o => o.affordable).length;
-  $('#up-note').replaceChildren(
-    'Each war machine counts what its job needs, as the crew advice does: Thunderclap and the others their damage, Goliath its toughness (health, and armor against each enemy hit).',
+  $('#wm-jewel-note').replaceChildren(
+    'Each war machine counts what its job needs (Machine priority above): damage, or sustain (health, and armor against each enemy hit).',
     ' ', 'A jewel helps only the machine its hero crews.', ' ',
     reach ? `Your ${fmt(have)} ${currency} cover the first ${reach} steps (the # column), best for the dust first.` : '',
     reach ? ' ' : '', '"Can afford" is each enchant on its own, as the green Enchant button in the game shows it.',
@@ -1135,8 +1153,7 @@ function showJewelMachines(r, plan, have, currency) {
         total ? ` · these ${m.steps.length} together: ${jobWord(m)} +${fmt(total)}%` : ''),
       el('div', {class: 'scroll'}, table));
   });
-  $('#up-plan').replaceChildren();
-  $('#up-machines').replaceChildren(...cards);
+  $('#wm-jewel-machines').replaceChildren(...cards);
 }
 
 const days = d => d == null ? 'unknown' : d === 0 ? 'now' : d < 1 ? 'today' :
@@ -1257,6 +1274,7 @@ async function loadAnalytics() {
       (x.scope === 'all' ? 'all heroes: ' : 'this hero: ') + x.attribute, `${x.from} → ${x.to} (${x.seal})`,
       x.multiplier ? '×' + x.multiplier : '?', x.new_cap])));
   showUpgrades(r);
+  showJewels(r);
   showGoals(r.goals);
   showBuffSources(r.buff_sources);
   showTeam(r);
@@ -1264,6 +1282,7 @@ async function loadAnalytics() {
   showChanges(r.changes || []);
   $('#an-notes').replaceChildren(...r.notes.map(n => el('li', {}, n)));
   showCrews(r.crews || {ready: false, reason: ''});
+  showPriority(r.crews || {});
   showCollection(r.collection || {items: [], heroes: [], known_heroes: 0});
 }
 
@@ -1444,6 +1463,50 @@ function showCollection(c) {
   }) : [el('div', {class: 'help'}, 'None read yet.')]));
 }
 
+// Machine priority (the crew task's machine_order setting): the order the machines pick their crews in, and each
+// one's job. "Let the bot decide" empties it: the bot then ranks the machines by the damage it measures.
+let prio = [], prioMine = false, prioDirty = false;
+const JOB_LABELS = [['damage', 'Damage'], ['toughness', 'Sustain']];
+function showPriority(c) {
+  if (!prioDirty) {
+    prioMine = c.ranked_by === 'order';
+    prio = (c.machines || []).filter(m => m.codes_now.length).map(m => ({code: m.code, name: m.name, job: m.job, pct: m.base_pct}));
+  } else {
+    const pct = Object.fromEntries((c.machines || []).map(m => [m.code, m.base_pct]));
+    prio.forEach(p => { p.pct = pct[p.code]; });
+  }
+  renderPriority();
+}
+function renderPriority() {
+  $('#prio-help').textContent = prioMine
+    ? 'Your priority: the first machine takes the best heroes for its job, then the next, and so on. Damage: the strongest damage heroes. Sustain: the crew that lasts longest (health, and armor against each enemy hit). Change the order with the arrows.'
+    : 'The bot decides: the strongest damage heroes go on the machines that hit hardest per crew point (measured in the campaign battles), and Goliath\'s crew is picked to last. Change anything below to set your own priority.';
+  $('#prio-list').classList.toggle('auto', !prioMine);
+  const edit = () => { prioMine = true; prioDirty = true; $('#prio-save').disabled = false; $('#prio-msg').textContent = ''; renderPriority(); };
+  const move = (i, d) => { const j = i + d; if (j < 0 || j >= prio.length) return; [prio[i], prio[j]] = [prio[j], prio[i]]; edit(); };
+  $('#prio-list').replaceChildren(...prio.map((p, i) => {
+    const job = el('select', {onchange: e => { p.job = e.target.value; edit(); }},
+      ...JOB_LABELS.map(([v, label]) => el('option', {value: v}, label)));
+    job.value = p.job;
+    return el('div', {class: 'prow'}, el('span', {class: 'n'}, String(i + 1)), el('span', {class: 'name'}, p.name),
+      el('span', {class: 'str', title: 'Measured damage per crew point (100% = the strongest)'}, p.pct ? p.pct + '%' : ''),
+      job, el('button', {onclick: () => move(i, -1), disabled: i === 0 ? '' : null, title: 'Up'}, '↑'),
+      el('button', {onclick: () => move(i, 1), disabled: i === prio.length - 1 ? '' : null, title: 'Down'}, '↓'));
+  }));
+  if (!prio.length) $('#prio-list').replaceChildren(el('div', {class: 'help'}, 'No war machine data yet.'));
+}
+async function savePriority(text) {
+  $('#prio-save').disabled = true;
+  const res = await fetch('/api/config', {method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({'tasks.war_machine_crews': {machine_order: text}})});
+  if (!res.ok) { $('#prio-msg').textContent = 'Saving failed.'; $('#prio-save').disabled = false; return; }
+  config = await res.json();
+  if (!dirty) renderSettings();
+  prioDirty = false;
+  $('#prio-msg').textContent = 'Saved. The crew advice below follows it; the bot moves the heroes on its next crew check (or press Apply best crews now).';
+  loadAnalytics();
+}
+
 function showCrews(c) {
   $('#crew-apply').hidden = !(c.ready && c.changes);
   if (!c.ready) { $('#crew-verdict').textContent = c.reason; $('#crew-table').replaceChildren(); $('#crew-note').textContent = ''; return; }
@@ -1453,7 +1516,7 @@ function showCrews(c) {
       ? 'Your crews are already the best for your jewels: Thunderclap deals the most damage and Goliath is the toughest.'
       : 'Your crews are already the best for your jewels: the strongest machines have the strongest crews and Goliath is the toughest.';
   const pct = x => (x >= 1 ? '+' : '') + Math.round((x - 1) * 1000) / 10 + '%';
-  const effect = m => !m.add.length ? '' : m.code === 0
+  const effect = m => !m.add.length ? '' : m.job === 'toughness' && m.toughness
     ? `toughness ${pct(m.toughness)} (health ${pct(m.health)}, armour ${pct(m.armour)})`
     : m.damage ? `damage ${pct(m.damage)}` : '';
   const crew = (names, bold) => el('span', {}, ...names.flatMap((n, i) =>
@@ -1464,8 +1527,8 @@ function showCrews(c) {
     ...c.machines.map(m => row([m.name, ...(measuredCol ? [strength(m)] : []), m.now.length ? crew(m.now, m.remove) : '–',
       m.best.length ? crew(m.best, m.add) : '–', effect(m)])));
   const how = {
-    measured: 'Strength is each machine\'s damage per crew point, measured in the campaign battles against the weakest enemies (100% = the strongest). The strongest damage heroes go on the strongest machines; the healer counts by its damage too, so you can move it up with Machine order in the settings.',
-    order: 'Machines in your order (Settings → War machines: adjust crews → Machine order): the first gets the strongest damage heroes. Strength is the measured damage per crew point (? = not measured yet).',
+    measured: 'Strength is each machine\'s damage per crew point, measured in the campaign battles against the weakest enemies (100% = the strongest). The strongest damage heroes go on the strongest machines; the healer counts by its damage too, so you can move it up in Machine priority above.',
+    order: 'Machines in your priority (above): each takes the best heroes left for its job, the first one first. Strength is the measured damage per crew point (? = not measured yet).',
     classic: 'Machine damage isn\'t measured yet (it is after the next campaign battle against weak enemies, like the daily missions\' first ones): until then Thunderclap gets the most damage and Goliath the most toughness.'};
   $('#crew-note').textContent = how[c.ranked_by || 'classic'] + ' ' + (c.spare.length ? 'Not on a machine: ' + c.spare.join(', ') + '. ' : '') +
     'From the heroes\' jewels (each jewel point adds to the machine\'s stats, 40% more in the hero\'s own role); ' +
@@ -1474,14 +1537,14 @@ function showCrews(c) {
 }
 
 let tab = 'bot';
-const TABS = {bot: 'main', an: '#analytics', set: '#settings-tab', help: '#help', msg: '#messages'};
+const TABS = {bot: 'main', an: '#analytics', wm: '#warmachines', set: '#settings-tab', help: '#help', msg: '#messages'};
 function showTab(which) {
   tab = which;
   for (const [t, sel] of Object.entries(TABS)) {
     $(sel).hidden = which !== t;
     $('#tab-' + t).classList.toggle('on', which === t);
   }
-  if (which === 'an') loadAnalytics();
+  if (which === 'an' || which === 'wm') loadAnalytics();
   if (which === 'msg') loadMessages();
 }
 
@@ -1509,6 +1572,7 @@ async function loadMessages() {
 async function init() {
   $('#tab-bot').addEventListener('click', () => showTab('bot'));
   $('#tab-an').addEventListener('click', () => showTab('an'));
+  $('#tab-wm').addEventListener('click', () => showTab('wm'));
   $('#tab-msg').addEventListener('click', () => showTab('msg'));
   $('#tab-set').addEventListener('click', () => showTab('set'));
   $('#tab-help').addEventListener('click', () => showTab('help'));
@@ -1518,7 +1582,10 @@ async function init() {
   $('#msg-dir').addEventListener('change', loadMessages);
   setInterval(() => { if (tab === 'msg' && $('#msg-live').checked) loadMessages(); }, 3000);
   // The team view follows the game's saves: refresh it while it is shown (not while a chart's tooltip is open).
-  setInterval(() => { if (tab === 'an' && ![...document.querySelectorAll('.chart .tip')].some(t => t.style.display === 'block')) loadAnalytics(); }, 20000);
+  setInterval(() => { if ((tab === 'an' || tab === 'wm') && ![...document.querySelectorAll('.chart .tip')].some(t => t.style.display === 'block')) loadAnalytics(); }, 20000);
+  $('#prio-save').addEventListener('click', () =>
+    savePriority(prio.map(p => `${p.code}:${p.job === 'toughness' ? 'sustain' : 'damage'}`).join(', ')));
+  $('#prio-auto').addEventListener('click', () => { prioMine = false; savePriority(''); });
   $('#crew-apply').addEventListener('click', async () => {
     await fetch('/api/run/war_machine_crews', {method: 'POST'});
     $('#crew-apply').hidden = true;
