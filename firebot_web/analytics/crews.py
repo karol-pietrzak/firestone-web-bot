@@ -139,21 +139,36 @@ def merge_bases(old: dict | None, new: dict | None) -> dict | None:
     return {"bases": {**(old or {}).get("bases", {}), **new["bases"]}, "enemy_hp": new["enemy_hp"]}
 
 
-def parse_order(text) -> list[int]:
-    """Machine codes from the "Machine order" setting: names (as on the Analytics tab) or codes, best first."""
+JOBS = ("damage", "toughness")   # a machine's job: deal damage, or last (health, and armour against each hit)
+JOB_WORDS = {"damage": "damage", "dmg": "damage", "toughness": "toughness", "sustain": "toughness",
+             "sustainability": "toughness", "tank": "toughness", "tough": "toughness"}
+
+
+def default_job(code: int) -> str:
+    return "toughness" if code == GOLIATH else "damage"
+
+
+def parse_order(text) -> list[tuple[int, str]]:
+    """(machine code, job) from the "Machine priority" setting, most important first: names (as on the War machines
+    tab) or codes, each with an optional ":damage" or ":sustain", e.g. "Golden horned:damage, 0:sustain"."""
     by_name = {n.lower(): c for c, n in MACHINE_NAMES.items()}
-    out: list[int] = []
+    out: list[tuple[int, str]] = []
     for part in str(text or "").replace(";", ",").split(","):
-        part = part.strip().lower()
-        if not part:
+        name, _, job = part.partition(":")
+        name = name.strip().lower()
+        if not name:
             continue
-        code = by_name.get(part)
+        code = by_name.get(name)
         if code is None:
-            digits = part.removeprefix("machine").strip()
+            digits = name.removeprefix("machine").strip()
             code = int(digits) if digits.isdigit() else None
-        if code is not None and code not in out:
-            out.append(code)
+        if code is not None and code not in [c for c, _ in out]:
+            out.append((code, JOB_WORDS.get(job.strip().lower(), default_job(code))))
     return out
+
+
+def format_order(order: list[tuple[int, str]]) -> str:
+    return ", ".join(f"{c}:{'sustain' if j == 'toughness' else 'damage'}" for c, j in order)
 
 
 def _crew_sum(bonus: dict, crew, stat: int) -> float:
@@ -177,6 +192,14 @@ def toughness_of(bonus: dict, crew, attack: float, base_armour: float) -> float:
     return _crew_sum(bonus, crew, HEALTH) / max(taken, attack * 0.01)
 
 
+def toughness_model(bonus: dict, formation: dict, code: int, battle: list | None) -> tuple[float, float]:
+    """(enemy attack, the machine's armour without its crew) for a machine that has to last. Goliath's comes from
+    the latest battle; any other machine's armour is taken, like Goliath's before a battle, as 18% of the attack."""
+    if code == GOLIATH:
+        return armour_model(bonus, formation[GOLIATH], battle)[:2]
+    return 1.0, FALLBACK_ARMOUR_SHARE / _crew_sum(bonus, formation.get(code, []), ARMOUR)
+
+
 def recommend(heroes: list[dict], formation: dict[int, list[int]], battle: list | None = None,
               bases: dict[int, float] | None = None, order: list[int] | None = None) -> dict:
     """The best crews for the machines in `formation` (machine code -> hero codes on it now).
@@ -195,13 +218,23 @@ def recommend(heroes: list[dict], formation: dict[int, list[int]], battle: list 
 
     bases = {c: b for c, b in (bases or {}).items() if c in formation}
     crewed = [c for c in formation if formation[c]]          # an empty machine (the airship) stays as it is
-    order = [c for c in (order or []) if c in crewed]
-    measured = all(c in bases for c in crewed)
-    if order or measured:
-        plan, ranked_by, weight = _plan_by_damage(bonus, formation, crewed, bases if measured else {}, order,
-                                                  toughness)
-        return _result(bonus, formation, plan, toughness, armour_note, ranked_by,
-                       {c: bases.get(c) for c in formation}, weight)
+    order = [(c, j) for c, j in ((o, default_job(o)) if isinstance(o, int) else o for o in (order or []))
+             if c in crewed]
+    jobs = {c: default_job(c) for c in formation} | dict(order)
+    models = {c: toughness_model(bonus, formation, c, battle) for c in crewed if jobs[c] == "toughness"}
+
+    def tough(code: int, crew) -> float:
+        attack_, armour_ = models[code]
+        return toughness_of(bonus, crew, attack_, armour_)
+
+    shown = {c: bases.get(c) for c in formation}
+    if order:
+        plan, rank = _plan_by_priority(bonus, formation, crewed, bases, order, jobs, tough)
+        return _result(bonus, formation, plan, tough, armour_note, "order", shown, rank, jobs)
+    if all(c in bases for c in crewed):
+        plan, weight = _plan_by_damage(bonus, formation, crewed, bases, toughness)
+        rank = sorted(formation, key=lambda c: (c != GOLIATH, -weight.get(c, 0), c))
+        return _result(bonus, formation, plan, tough, armour_note, "measured", shown, rank, jobs)
     if THUNDERCLAP not in sizes:
         return {"ready": False, "reason": "Goliath or Thunderclap isn't built yet."}
 
@@ -237,29 +270,17 @@ def recommend(heroes: list[dict], formation: dict[int, list[int]], battle: list 
             gap = sizes[code] - len(plan[code])
             plan[code], free = plan[code] + free[:gap], free[gap:]
 
-    return _result(bonus, formation, plan, toughness, armour_note, "classic", {}, {})
+    rank = sorted(formation, key=lambda c: (c != THUNDERCLAP, c != GOLIATH, c))
+    return _result(bonus, formation, plan, tough, armour_note, "classic", {}, rank, jobs)
 
 
-def _plan_by_damage(bonus: dict, formation: dict, crewed: list[int], bases: dict, order: list[int], toughness):
+def _plan_by_damage(bonus: dict, formation: dict, crewed: list[int], bases: dict, toughness):
     """Crews for the most squad damage with the toughest Goliath: log(total damage) + log(Goliath's toughness).
 
     For a given Goliath crew the rest is exact: the total is a sum of base x crew sum, so the strongest damage
-    heroes go on the machines that multiply them most (by base, or in the player's order), seat by seat."""
-    rest_machines = [c for c in crewed if c != GOLIATH]
-    if order:
-        rank = order + sorted((c for c in rest_machines if c not in order), key=lambda c: -bases.get(c, 0))
-        ranked_by = "order"
-    else:
-        rank = sorted(rest_machines, key=lambda c: -bases[c])
-        ranked_by = "measured"
-    rank = [c for c in rank if c != GOLIATH]
-    # What a crew point is worth on each machine: its measured base, or in the player's order half of the
-    # machine before it (their order decides, whatever was measured); Goliath's damage counts last there.
-    if order:
-        weight = {c: 0.5 ** i for i, c in enumerate(rank)}
-        weight[GOLIATH] = 0.5 ** len(rank)
-    else:
-        weight = dict(bases)
+    heroes go on the machines that multiply them most, seat by seat."""
+    rank = sorted((c for c in crewed if c != GOLIATH), key=lambda c: -bases[c])
+    weight = dict(bases)
     by_damage = sorted(bonus, key=lambda h: -bonus[h][DAMAGE])
 
     def fill(goliath) -> dict:
@@ -284,18 +305,47 @@ def _plan_by_damage(bonus: dict, formation: dict, crewed: list[int], bases: dict
         best = now
     for c in formation:
         best.setdefault(c, list(formation[c]))
-    return best, ranked_by, weight
+    return best, weight
 
 
-def _result(bonus: dict, formation: dict, plan: dict, toughness, armour_note: str, ranked_by: str,
-            bases: dict, weight: dict) -> dict:
+def _plan_by_priority(bonus: dict, formation: dict, crewed: list[int], bases: dict, order: list[tuple[int, str]],
+                      jobs: dict, tough) -> tuple[dict, list[int]]:
+    """The player's priority: machine by machine, most important first, each takes the best heroes left for its
+    job (the strongest damage, or the crew that lasts longest). Machines not listed follow, strongest first.
+    A machine keeps its crew when the best one left is less than 0.5% better, so equal heroes don't swap."""
+    listed = [c for c, _ in order]
+    rank = listed + sorted((c for c in crewed if c not in listed), key=lambda c: (c != GOLIATH, -bases.get(c, 0)))
+    free = set(bonus)
+    plan: dict[int, list[int]] = {}
+    for c in rank:
+        n, now = len(formation[c]), list(formation[c])
+        if jobs[c] == "toughness":
+            by_health = sorted(free, key=lambda h: -bonus[h][HEALTH])[:n + 6]
+            by_armour = sorted(free, key=lambda h: -bonus[h][ARMOUR])[:n + 6]
+            pool = sorted(set(by_health) | set(by_armour))
+            best = list(max(itertools.combinations(pool, min(n, len(pool))), key=lambda crew: tough(c, crew)))
+            value = lambda crew: math.log(tough(c, crew))        # noqa: E731
+        else:
+            best = sorted(free, key=lambda h: (-bonus[h][DAMAGE], h not in now))[:n]
+            value = lambda crew: math.log(_crew_sum(bonus, crew, DAMAGE))   # noqa: E731
+        if set(now) <= free and value(best) - value(now) < WORTH_IT:
+            best = now
+        plan[c] = best
+        free -= set(best)
+    for c in formation:
+        plan.setdefault(c, list(formation[c]))
+    return plan, rank + [c for c in formation if c not in rank]
+
+
+def _result(bonus: dict, formation: dict, plan: dict, tough, armour_note: str, ranked_by: str,
+            bases: dict, rank: list[int], jobs: dict) -> dict:
     by_damage = sorted(bonus, key=lambda h: -bonus[h][DAMAGE])
     top = max((b for b in bases.values() if b), default=None)
     machines = []
-    for code in sorted(formation, key=lambda c: (c != THUNDERCLAP, c != GOLIATH, c) if ranked_by == "classic"
-                       else (c != GOLIATH, -weight.get(c, 0), c)):
+    for code in rank:
         now, new = formation[code], plan[code]
-        row = {"code": code, "name": MACHINE_NAMES.get(code, f"Machine {code}"), "codes_now": list(now),
+        row = {"code": code, "name": MACHINE_NAMES.get(code, f"Machine {code}"), "job": jobs[code],
+               "codes_now": list(now),
                "codes_best": list(new),
                "now": [hero_name(h) for h in now], "best": [hero_name(h) for h in new],
                "add": [hero_name(h) for h in new if h not in now],
@@ -306,10 +356,10 @@ def _result(bonus: dict, formation: dict, plan: dict, toughness, armour_note: st
             row["hit"] = round(bases[code] * _crew_sum(bonus, new, DAMAGE))
         if now:
             row["damage"] = round(_crew_sum(bonus, new, DAMAGE) / _crew_sum(bonus, now, DAMAGE), 3)
-        if code == GOLIATH:
+        if jobs[code] == "toughness" and now:
             row["health"] = round(_crew_sum(bonus, new, HEALTH) / _crew_sum(bonus, now, HEALTH), 3)
             row["armour"] = round(_crew_sum(bonus, new, ARMOUR) / _crew_sum(bonus, now, ARMOUR), 3)
-            row["toughness"] = round(toughness(new) / toughness(now), 3)
+            row["toughness"] = round(tough(code, new) / tough(code, now), 3)
         machines.append(row)
     seated = {h for crew in plan.values() for h in crew}
     return {
@@ -321,6 +371,7 @@ def _result(bonus: dict, formation: dict, plan: dict, toughness, armour_note: st
                     "armour": round(bonus[h][ARMOUR], 1)} for h in by_damage],
         "armour_note": armour_note,
         "ranked_by": ranked_by,
+        "priority": format_order([(c, jobs[c]) for c in rank if formation[c]]),
     }
 
 

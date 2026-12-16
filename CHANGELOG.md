@@ -2,6 +2,16 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.38.0 — 2026-12-16
+
+### Added
+- A new **War machines** tab. The crews, the jewel upgrades and the new machine priority are all here now, so the Analytics tab is shorter. Jewels are no longer one of the Next upgrades choices.
+- **Machine priority**, on that tab: put your machines in the order you want with the arrows, and give each one a job: **Damage** (the strongest damage heroes) or **Sustain** (the crew that lasts longest: health, and armor against each enemy hit). The first machine picks its crew first, then the next, and so on. Press Save priority. "Let the bot decide" goes back to the bot's own ranking by measured damage.
+- The jewel advice follows the jobs you pick: a machine set to Sustain gets health and armor jewels recommended.
+
+### Changed
+- The Machine order setting from 0.37.0 is now Machine priority. It still works if you typed one in, and Goliath keeps Sustain unless you change it.
+
 ## 0.37.0 — 2026-12-16
 
 ### Changed

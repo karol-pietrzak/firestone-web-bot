@@ -323,11 +323,12 @@ def _apply_changes(heroes: list[dict], changes: list[dict], shares: dict) -> lis
     return list(reversed(out))
 
 
-def _other_plans(store, heroes, party, currencies) -> dict:
+def _other_plans(store, heroes, party, currencies, jobs=None) -> dict:
     """Jewel and soulstone plans (analytics/upgrades.py); none if their data is odd, so the report still shows."""
     from firebot_web.analytics import upgrades
     try:
-        return upgrades.plans(store, heroes, party, {c["c"]: c["q"] for c in currencies if c.get("t", "Currency") == "Currency"})
+        return upgrades.plans(store, heroes, party, {c["c"]: c["q"] for c in currencies if c.get("t", "Currency") == "Currency"},
+                              jobs)
     except Exception as e:     # noqa: BLE001 - one plan must not take the whole report down
         print(f"[analytics] jewel/soulstone plans failed: {e}")
         return {}
@@ -354,7 +355,9 @@ def _buffs(heroes) -> dict:
         return {}
 
 
-def build_report(store, live=None) -> dict:
+def build_report(store, live=None, jobs=None) -> dict:
+    """The Analytics and War machines tabs' data. `jobs`: the war machines' jobs the player chose (machine code ->
+    "damage" or "toughness"), for the jewel advice."""
     heroes_msg = store.get("SetHeroesReply")
     character = store.get("CharacterLoad") or []
     currencies = _decode_list(store.get("CurrenciesLoadReply"), "curs") or []
@@ -489,7 +492,7 @@ def build_report(store, live=None) -> dict:
         "heroes": sorted(hero_rows, key=lambda r: (not r["in_party"], r["name"])),
         "damage_plan": damage_plan[:15],
         "upgrade_plan": upgrade_plan(heroes, party, crystals),
-        **_other_plans(store, heroes, party, currencies),
+        **_other_plans(store, heroes, party, currencies, jobs),
         "goals": _goals(store, heroes, crystals),
         "buff_sources": _buffs(heroes),
         "other_enchants": other[:15],

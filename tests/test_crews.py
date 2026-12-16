@@ -136,9 +136,45 @@ def test_the_players_order_wins_over_the_measurements():
     assert crews.recommend(HEROES, formation)["ranked_by"] == "classic"
 
 
-def test_machine_order_setting():
-    assert crews.parse_order("Golden horned, thunderclap; 11, Machine 3, nonsense, 2") == [4, 2, 11, 3]
+def test_machine_priority_setting():
+    assert crews.parse_order("Golden horned, thunderclap; 11:sustain, Machine 3, nonsense, 2, 0") == \
+        [(4, "damage"), (2, "damage"), (11, "toughness"), (3, "damage"), (0, "toughness")]
+    assert crews.parse_order("0:damage, 4:tank") == [(0, "damage"), (4, "toughness")]
     assert crews.parse_order("") == [] and crews.parse_order(None) == []
+    assert crews.format_order([(4, "damage"), (0, "toughness")]) == "4:damage, 0:sustain"
+    assert crews.parse_order(crews.format_order([(4, "damage"), (0, "toughness")])) == [(4, "damage"), (0, "toughness")]
+
+
+def test_priority_and_jobs_decide_who_picks_first():
+    formation = {2: [3, 2, 6, 1], 0: [21, 0, 4, 7], 4: [5, 8, 24, 10]}
+    # Machine 4 first, to last: it takes the toughest crew, before Goliath.
+    r = crews.recommend(HEROES, formation, order=[(4, "toughness"), (2, "damage"), (0, "toughness")])
+    best = {m["code"]: m for m in r["machines"]}
+    assert [m["code"] for m in r["machines"]] == [4, 2, 0]
+    assert best[4]["job"] == "toughness" and best[4]["toughness"] > 1
+    assert {0, 4, 7} <= set(best[4]["codes_best"])          # the health and armour heroes go there now
+    assert r["priority"] == "4:sustain, 2:damage, 0:sustain"
+    # Goliath for damage, listed first: it takes the strongest damage heroes.
+    r = crews.recommend(HEROES, formation, order=[(0, "damage")])
+    best = {m["code"]: m for m in r["machines"]}
+    assert sorted(best[0]["codes_best"]) == [1, 2, 3, 6] and best[0]["job"] == "damage"
+
+
+def test_equal_heroes_dont_swap_between_machines():
+    formation = {2: [3, 2, 6, 1], 0: [21, 0, 4, 7], 4: [5, 8, 24, 10]}
+    r = crews.recommend(HEROES, formation, order=[(2, "damage"), (0, "toughness"), (4, "damage")])
+    assert not r["changes"]
+
+
+def test_the_jewel_advice_follows_the_chosen_jobs():
+    from firebot_web.analytics import upgrades
+    formation = {2: [3, 2, 6, 1], 0: [21, 0, 4, 7], 4: [5, 8, 24, 10]}
+    heroes = [dict(h, jewelsRaw=[dict(j, r=2) for j in h["jewelsRaw"]]) for h in HEROES]
+    usual = {m["code"]: m["job"] for m in upgrades.jewel_plan(heroes, formation, 10**6)["machines"]}
+    assert usual == {2: "damage", 0: "toughness", 4: "damage"}
+    chosen = upgrades.jewel_plan(heroes, formation, 10**6, jobs={4: "toughness", 0: "damage"})
+    assert {m["code"]: m["job"] for m in chosen["machines"]} == {2: "damage", 0: "damage", 4: "toughness"}
+    assert all(s["fits"] or s["slot"] for s in chosen["steps"])
 
 
 def test_the_snapshot_measures_the_machines_after_a_battle(tmp_path):
