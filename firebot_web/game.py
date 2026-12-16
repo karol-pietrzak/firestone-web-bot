@@ -40,6 +40,7 @@ ROUTES: dict[str, list[tuple[str, tuple[int, int]]]] = {
     "bag_chests": [("main", (948, 555))],
     "beasts": [("main", (1238, 115)), ("town", (470, 620)), ("tavern_menu", (773, 360)), ("scarab", (1205, 270))],
     "artifacts": [("main", (1238, 115)), ("town", (470, 620)), ("tavern_menu", (505, 360)), ("tavern", (1205, 230))],
+    "hall_of_heroes": [("main", (1238, 115)), ("town", (620, 310))],
     "profile": [("main", (55, 50))],          # the avatar: the character window, "My heroes" on its first tab   # the Bag button, above "Bag" in the bottom right
 }
 

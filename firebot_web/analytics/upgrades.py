@@ -198,7 +198,8 @@ def jewel_plan(heroes: list[dict], formation: dict[int, list[int]], dust: int, b
             eff, h, j, stats, gain, cost, confirmed = best
             total += gain
             value = crew_model.jewel_value
-            out.append({"hero": hero_name(h["code"]), "in_party": True, "slot": JEWEL_NAMES[j["s"]],
+            out.append({"hero": hero_name(h["code"]), "hero_code": h["code"], "slot_index": j["s"],
+                        "in_party": True, "slot": JEWEL_NAMES[j["s"]],
                         "scope": "machine", "rarity": RARITY.get(j.get("r", 0)), "from": j.get("e", 0),
                         "to": j.get("e", 0) + 1, "becomes": None, "cost": cost, "cost_confirmed": confirmed,
                         "machine_code": machine, "machine": crew_model.MACHINE_NAMES.get(machine, f"War machine {machine}"),

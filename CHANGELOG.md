@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.39.0 — 2026-12-16
+
+### Added
+- The bot can enchant jewels. It makes the enchants listed under Jewel upgrades on the War machines tab, best for the dust first, following the jobs you picked in Machine priority. It goes to Hall of heroes → Enchanting → Jewels, finds the hero and the jewel, and checks that the level and price on screen match the plan. Only then does it press Enchant, and it waits for the game to confirm each one before the next. When the next enchant costs more jewel dust than you have, it waits and saves up for it rather than spending the dust on a lesser one.
+- Turn it on in Settings → War machines: enchant jewels (it then checks every 3 hours), or press **Enchant now** on the War machines tab's Jewel upgrades card whenever it shows. It is off by default.
+
 ## 0.38.0 — 2026-12-16
 
 ### Added

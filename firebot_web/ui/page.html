@@ -425,7 +425,9 @@
     <p class="help" id="crew-verdict" style="margin-top:10px"></p>
     <div class="scroll"><table class="t" id="crew-table"></table></div>
     <p class="help" id="crew-note"></p></section>
-  <section class="card"><h2 style="margin:0">Jewel upgrades</h2>
+  <section class="card"><div class="connrow"><h2 style="flex:1;margin:0">Jewel upgrades</h2>
+      <button id="jewel-run" hidden>Enchant now</button></div>
+    <p class="help" id="jewel-msg"></p>
     <div id="wm-jewel-next" style="margin-top:10px"></div>
     <p class="help" id="wm-jewel-note"></p>
     <div id="wm-jewel-machines"></div>
@@ -1123,6 +1125,7 @@ function showJewels(r) {
         el('div', {class: 'meta'}, first.machine, ' ', jobWord(m)))));
   }
   const reach = plan.filter(o => o.affordable).length;
+  $('#jewel-run').hidden = !(first && first.affordable);
   $('#wm-jewel-note').replaceChildren(
     'Each war machine counts what its job needs (Machine priority above): damage, or sustain (health, and armor against each enemy hit).',
     ' ', 'A jewel helps only the machine its hero crews.', ' ',
@@ -1586,6 +1589,11 @@ async function init() {
   $('#prio-save').addEventListener('click', () =>
     savePriority(prio.map(p => `${p.code}:${p.job === 'toughness' ? 'sustain' : 'damage'}`).join(', ')));
   $('#prio-auto').addEventListener('click', () => { prioMine = false; savePriority(''); });
+  $('#jewel-run').addEventListener('click', async () => {
+    await fetch('/api/run/enchant_jewels', {method: 'POST'});
+    $('#jewel-run').hidden = true;
+    $('#jewel-msg').textContent = 'Asked the bot to enchant the jewels it can afford, best first: it does so as soon as it is free (watch the activity log on the Bot tab).';
+  });
   $('#crew-apply').addEventListener('click', async () => {
     await fetch('/api/run/war_machine_crews', {method: 'POST'});
     $('#crew-apply').hidden = true;

@@ -27,6 +27,10 @@ TEMPLATES = [
     ("screen_beasts", "beasts.png", (262, 62, 398, 104)),           # Scarab's game > Beasts: "Beasts" title
     ("screen_artifacts", "artifacts.png", (168, 62, 492, 104)),     # Tavern > Ancient artifacts: title
     ("screen_hero", "gear_Talia.png", (785, 48, 935, 172)),         # a hero's window: Class / Attack style / ... labels
+    ("screen_hall_of_heroes", "hall_of_heroes.png", (764, 6, 798, 40)),   # Town > Hall of heroes: the void crystal icon
+    # Hall of heroes: the Enchanting tab's wand (unselected; the selected tab still scores 0.87). Its place moves
+    # with the number of tabs a hero has (5 or 6), so it is searched for along the tab row.
+    ("hall_enchant_tab", "hall_of_heroes.png", (845, 85, 885, 125)),
     ("screen_town", "after_close.png", (525, 2, 755, 36)),        # "Town - Irongard" banner
     ("screen_map", "map.png", (1105, 664, 1265, 706)),            # "Rank List" button
     ("screen_warfront", "warfront.png", (72, 30, 278, 58)),       # "Campaign level"

@@ -227,6 +227,8 @@ class Scheduler:
         for item in [*self.tasks, *self.fillers]:
             item.settings = {**self.settings.section(f"tasks.{item.name}"),
                              "free_speedup_seconds": bot["free_speedup_seconds"]}
+            for key, (section, field) in getattr(item, "borrows", {}).items():
+                item.settings[key] = self.settings.section(section).get(field)
 
     # --- selection ------------------------------------------------------------------------------------------
 

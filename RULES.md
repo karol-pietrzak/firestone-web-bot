@@ -42,7 +42,7 @@ Terms:
 | Feature | Min level |
 |---|---|
 | Daily rewards (Mystery Box, Check-in), Expeditions, Map missions, Firestone research, Guardian training, Open chests | 1 |
-| Free pickaxes, Arcane crystal, Engineer tools, Warfront campaign loot, War machine daily missions, War machine crews | 50 |
+| Free pickaxes, Arcane crystal, Engineer tools, Warfront campaign loot, War machine daily missions, War machine crews, Enchant jewels | 50 |
 | Scarab's game free Pharaoh's token | 60 |
 | Alchemist experiments | 120 |
 | Oracle rituals, Oracle's gift (part of Daily rewards) | 200 |
@@ -177,6 +177,20 @@ Off by default: then it runs only when asked (the Analytics tab's "Apply best cr
 5. Success only if the crews the game sends to the server (ChangeWarMachinesFormation) are the planned
    ones; otherwise the learnt portraits are dropped and the problem is reported with a screenshot. On any
    problem, close the windows without saving.
+
+### War machines: enchant jewels (town -> Hall of heroes -> Enchanting -> Jewels)
+Off by default: then it runs only when asked (the War machines tab's "Enchant now"). On: every 3 hours.
+1. The enchants are the War machines tab's Jewel upgrades list, best for the dust first, following the
+   machines' jobs (Machine priority). Heroes the bot has no name for yet are skipped.
+2. The Enchanting tab is found by its wand picture (it moves with the hero's number of tabs); Jewels is its
+   middle side tab. The hero is found by the name above it, with the arrows beside it: the list does not
+   wrap, so right to its end, then left.
+3. The jewel's row is found by what it raises (damage / health / armor of the war machine), scrolling the list
+   for the lower rows. It is clicked only if its level (when readable) and cost match the plan, it does not
+   need a higher rarity, and its button is green. A grey button (too little dust) ends the run quietly: the
+   dust waits for the best enchant rather than going to a lesser one.
+4. Each enchant must come back from the server (EnchantJewelReply, same hero and jewel) before the next one;
+   anything else stops the run with a screenshot. At most "Enchants per visit" per run.
 
 ### Engineer tools (town)
 Claim the tools. `next_run` = the engineer timer.
