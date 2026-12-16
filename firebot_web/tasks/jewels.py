@@ -158,13 +158,13 @@ class EnchantJewels(Task):
             raise JewelError(f"no {step['slot'].lower()} row for {step['hero']}")
         if row.capped:
             raise JewelError(f"{step['hero']}'s {step['slot'].lower()} needs a higher rarity")
-        if row.cost != step["cost"]:
-            raise JewelError(f"{step['hero']}'s {step['slot'].lower()} costs {row.cost} on screen (level "
-                             f"{row.level}), {step['cost']} in the plan (level {step['from']})")
         if not row.can_enchant:
             report(game, f"[jewels] next: {step['hero']}'s {step['slot'].lower()} for {step['cost']} jewel dust "
                          f"(not enough dust yet)")
             return False
+        if row.cost != step["cost"]:
+            raise JewelError(f"{step['hero']}'s {step['slot'].lower()} costs {row.cost} on screen (level "
+                             f"{row.level}), {step['cost']} in the plan (level {step['from']})")
         sent = time.time()
         game.click((1177, row.y), wait=1.5)
         reply = game.wait_for_message("EnchantJewelReply", since=sent, timeout=5)
