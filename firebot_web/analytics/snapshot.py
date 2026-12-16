@@ -56,8 +56,11 @@ class SnapshotStore:
             data = (self.get(name) or []) + [[hero, slot]]
         else:
             return
+        bases = self._measure(data) if name == "StartCampaignBattleReply" else None
         with self._lock:
             self.messages[name] = {"t": msg.t, "data": data}
+            if bases:
+                self.messages["MachineBases"] = {"t": msg.t, "data": bases}
             if name == "SetHeroesReply":
                 self.messages.pop("JewelEnchants", None)
                 self.messages.pop("SoulstoneEnchants", None)
@@ -68,6 +71,15 @@ class SnapshotStore:
             tmp = self.path.with_suffix(".tmp")
             tmp.write_text(json.dumps({"updated": self.updated, "messages": self.messages}))
             tmp.replace(self.path)
+
+    def _measure(self, battle) -> dict | None:
+        """Each war machine's base damage from a campaign battle just fought (for the crew advice), kept with
+        the earlier measurements: crews and jewels change later, the bases only when a machine is upgraded."""
+        from firebot_web.analytics import crews
+        try:
+            return crews.merge_bases(self.get("MachineBases"), crews.battle_measurement(self, battle))
+        except Exception:   # advice only: never lose the battle itself
+            return None
 
     def get(self, name: str):
         with self._lock:

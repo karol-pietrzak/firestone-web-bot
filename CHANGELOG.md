@@ -2,6 +2,14 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.37.0 — 2026-12-16
+
+### Changed
+- War machine crews now follow each machine's real strength. Until now the bot only cared about Thunderclap (damage) and Goliath (toughness), and left the other machines' crews alone. Now it measures each machine's damage in the campaign battles against the weakest enemies, like the daily missions' first fights, where enemy armour doesn't get in the way. It gives the strongest damage heroes to the machines that hit hardest per crew point. Goliath's crew is still picked for toughness. The Analytics tab shows each machine's strength next to its crew.
+
+### Added
+- Settings → War machines: adjust crews → Machine order: put the machines in your own order, best first, by name or number (e.g. "Golden horned, Thunderclap"). The first gets the strongest damage heroes. Leave it empty to let the bot rank them by what it measures.
+
 ## 0.36.2 — 2026-12-16
 
 ### Fixed
