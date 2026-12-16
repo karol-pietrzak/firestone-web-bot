@@ -157,7 +157,8 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                 except Exception as e:   # extra view only: the rest of the report still shows
                     report["collection"] = {"items": [], "heroes": [], "known_heroes": 0, "error": str(e)}
                 try:
-                    report["crews"] = crews.from_store(store)
+                    report["crews"] = crews.from_store(
+                        store, settings.section("tasks.war_machine_crews").get("machine_order"))
                 except Exception as e:   # advice only: the rest of the report still shows
                     report["crews"] = {"ready": False, "reason": f"Could not work out the crews: {e}"}
                 self._json(report)

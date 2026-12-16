@@ -1449,17 +1449,25 @@ function showCrews(c) {
   if (!c.ready) { $('#crew-verdict').textContent = c.reason; $('#crew-table').replaceChildren(); $('#crew-note').textContent = ''; return; }
   $('#crew-verdict').textContent = c.changes
     ? 'Better crews exist: move the heroes in bold (Squad screen, then Save changes), or press Apply best crews now and the bot does it.'
-    : 'Your crews are already the best for your jewels: Thunderclap deals the most damage and Goliath is the toughest.';
+    : c.ranked_by === 'classic'
+      ? 'Your crews are already the best for your jewels: Thunderclap deals the most damage and Goliath is the toughest.'
+      : 'Your crews are already the best for your jewels: the strongest machines have the strongest crews and Goliath is the toughest.';
   const pct = x => (x >= 1 ? '+' : '') + Math.round((x - 1) * 1000) / 10 + '%';
   const effect = m => !m.add.length ? '' : m.code === 0
     ? `toughness ${pct(m.toughness)} (health ${pct(m.health)}, armour ${pct(m.armour)})`
     : m.damage ? `damage ${pct(m.damage)}` : '';
   const crew = (names, bold) => el('span', {}, ...names.flatMap((n, i) =>
     [i ? ', ' : '', bold.includes(n) ? el('b', {}, n) : n]));
-  $('#crew-table').replaceChildren(row(['Machine', 'Crew now', 'Best crew', 'Effect'], true),
-    ...c.machines.map(m => row([m.name, m.now.length ? crew(m.now, m.remove) : '–',
+  const strength = m => m.base_pct ? m.base_pct + '%' : '?';
+  const measuredCol = c.ranked_by !== 'classic';
+  $('#crew-table').replaceChildren(row(['Machine', ...(measuredCol ? ['Strength'] : []), 'Crew now', 'Best crew', 'Effect'], true),
+    ...c.machines.map(m => row([m.name, ...(measuredCol ? [strength(m)] : []), m.now.length ? crew(m.now, m.remove) : '–',
       m.best.length ? crew(m.best, m.add) : '–', effect(m)])));
-  $('#crew-note').textContent = (c.spare.length ? 'Not on a machine: ' + c.spare.join(', ') + '. ' : '') +
+  const how = {
+    measured: 'Strength is each machine\'s damage per crew point, measured in the campaign battles against the weakest enemies (100% = the strongest). The strongest damage heroes go on the strongest machines; the healer counts by its damage too, so you can move it up with Machine order in the settings.',
+    order: 'Machines in your order (Settings → War machines: adjust crews → Machine order): the first gets the strongest damage heroes. Strength is the measured damage per crew point (? = not measured yet).',
+    classic: 'Machine damage isn\'t measured yet (it is after the next campaign battle against weak enemies, like the daily missions\' first ones): until then Thunderclap gets the most damage and Goliath the most toughness.'};
+  $('#crew-note').textContent = how[c.ranked_by || 'classic'] + ' ' + (c.spare.length ? 'Not on a machine: ' + c.spare.join(', ') + '. ' : '') +
     'From the heroes\' jewels (each jewel point adds to the machine\'s stats, 40% more in the hero\'s own role); ' +
     'Goliath\'s toughness is health against the enemy attack minus its armour. ' + c.armour_note +
     ' Updated whenever you enchant a jewel or save crews; new jewels from chests show after Refresh data.';

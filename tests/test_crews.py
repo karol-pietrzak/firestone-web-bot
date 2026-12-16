@@ -81,3 +81,77 @@ def test_snapshot_follows_saved_crews_and_enchanted_jewels(tmp_path):
     assert store.get("JewelEnchants") == [[5, 0], [5, 0]]
     store.on_message(Message(5, True, "SetHeroesReply", "HeroesReplies", [{"list": HEROES}]))
     assert store.get("JewelEnchants") is None      # a fresh snapshot already has them
+
+
+# --- machines ranked by the damage measured in campaign battles (2026-12-16) ---------------------------------
+
+def battle(hits: dict, enemy_hp="156e+1", slots=(0, 2, 4)):
+    """A StartCampaignBattleReply: our machines on `slots`, each hitting once for hits[code]."""
+    ours = [{"code": c, "slot": i} for i, c in enumerate(slots)]
+    log = [{"A": 1, "SA": i, "ST": 0, "D": str(hits[c])} for i, c in enumerate(slots) if c in hits]
+    log.append({"A": 1, "Type": "SP", "SA": 0, "ST": 0, "D": "9e+12"})        # a special: not a normal hit
+    log.append({"A": 0, "SA": 0, "ST": 0, "D": "5e+6"})                        # an enemy hit on us
+    return [{"warMachineList": ours}, {"warMachineList": [{"code": "PC", "HT": enemy_hp, "slot": 0}]},
+            {"battleLogEntries": log}]
+
+
+def test_a_battle_gives_each_machine_its_hit_and_base():
+    hits, hp = crews.attacks_in_battle(battle({0: 30, 2: 120, 4: 90}))
+    assert hits == {0: 30, 2: 120, 4: 90} and hp == 1560
+    formation = {2: [3, 2, 6, 5], 0: [1, 0, 4, 7], 4: [21, 8, 24, 10]}
+    bonus = crews.hero_bonuses(HEROES)
+    got = crews.measure_bases(HEROES, formation, battle({0: 30, 2: 120, 4: 90}))
+    assert got["bases"]["2"] == 120 / crews._crew_sum(bonus, formation[2], crews.DAMAGE)
+
+
+def test_only_battles_against_weak_enemies_count_and_missing_machines_keep_their_base():
+    old = {"bases": {"0": 1.0, "2": 5.0, "4": 3.0}, "enemy_hp": 1560}
+    strong = {"bases": {"0": 0.1, "2": 4.0, "4": 0.3}, "enemy_hp": 3.4e9}      # armour ate most of the hits
+    assert crews.merge_bases(old, strong) == old
+    weak = {"bases": {"2": 6.0}, "enemy_hp": 3900}                              # the others' targets fell first
+    assert crews.merge_bases(old, weak)["bases"] == {"0": 1.0, "2": 6.0, "4": 3.0}
+    assert crews.merge_bases(None, strong) is None
+
+
+def test_the_strongest_damage_heroes_go_on_the_strongest_machine():
+    formation = {2: [8, 24, 10, 5], 0: [21, 0, 4, 7], 4: [3, 2, 6, 1]}
+    # Machine 4 multiplies a crew point by more than Thunderclap: it keeps the best damage heroes.
+    r = crews.recommend(HEROES, formation, bases={0: 1.0, 2: 2.0, 4: 3.0})
+    assert r["ranked_by"] == "measured" and not r["changes"]
+    best = {m["code"]: m for m in r["machines"]}
+    assert best[4]["base_pct"] == 100 and best[2]["base_pct"] == 67
+    # The other way round the heroes swap.
+    r = crews.recommend(HEROES, formation, bases={0: 1.0, 2: 3.0, 4: 2.0})
+    best = {m["code"]: m for m in r["machines"]}
+    assert r["changes"] and sorted(best[2]["codes_best"]) == [1, 2, 3, 6]
+
+
+def test_the_players_order_wins_over_the_measurements():
+    formation = {2: [3, 2, 6, 1], 0: [21, 0, 4, 7], 4: [5, 8, 24, 10]}
+    r = crews.recommend(HEROES, formation, bases={0: 1.0, 2: 3.0, 4: 2.0}, order=[4])
+    best = {m["code"]: m for m in r["machines"]}
+    assert r["ranked_by"] == "order" and sorted(best[4]["codes_best"]) == [1, 2, 3, 6]
+    # Without measurements the order alone is enough; without either the old rule applies.
+    assert crews.recommend(HEROES, formation, order=[4])["ranked_by"] == "order"
+    assert crews.recommend(HEROES, formation)["ranked_by"] == "classic"
+
+
+def test_machine_order_setting():
+    assert crews.parse_order("Golden horned, thunderclap; 11, Machine 3, nonsense, 2") == [4, 2, 11, 3]
+    assert crews.parse_order("") == [] and crews.parse_order(None) == []
+
+
+def test_the_snapshot_measures_the_machines_after_a_battle(tmp_path):
+    store = SnapshotStore(tmp_path / "snap.json")
+    store.on_message(Message(1, True, "SetHeroesReply", "HeroesReplies", [{"list": HEROES}]))
+    front = {"formationList": [{"code": 2, "warMachineHeroCodes": [3, 2, 6, 1]},
+                               {"code": 0, "warMachineHeroCodes": [21, 0, 4, 7]},
+                               {"code": 4, "warMachineHeroCodes": [5, 8, 24, 10]}]}
+    store.on_message(Message(2, True, "LoadWarfrontReply", "WarfrontReplies", [front]))
+    assert crews.from_store(store)["ranked_by"] == "classic"
+    store.on_message(Message(3, True, "StartCampaignBattleReply", "WarfrontReplies",
+                             [json.dumps(x) for x in battle({0: 30, 2: 120, 4: 900})]))
+    assert set(store.get("MachineBases")["bases"]) == {"0", "2", "4"}
+    r = crews.from_store(store)
+    assert r["ranked_by"] == "measured" and r["changes"]          # machine 4 is far stronger: it gets the best
+    assert crews.from_store(store, "Thunderclap")["ranked_by"] == "order"

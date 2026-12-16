@@ -1,7 +1,11 @@
 """War machine crews: who should sit on which machine, from the heroes' jewels.
 
-The aim (the player's): Thunderclap deals the most damage, Goliath is the toughest; the other machines get the
-best of the rest.
+The aim: the most damage from the whole squad while Goliath stays the toughest. Every machine has its own base
+damage (its level, blueprints, rarity...), and a crew multiplies it, so the strongest damage heroes go on the
+machines with the highest base. The bases are measured in the campaign battles (see measure_bases); the player can
+put the machines in their own order instead (the crew task's "Machine order" setting). Until a battle has been
+seen, the older rule applies: Thunderclap deals the most damage, Goliath is the toughest, the other machines keep
+their crews.
 
 The model, checked against the player's own campaign battles on 2026-12-06 (every formation change moved the
 machines' health and damage exactly as predicted):
@@ -14,6 +18,12 @@ machines' health and damage exactly as predicted):
   alike, the hardest hit is taken as their attack (a machine with almost no armour takes it), and Goliath's
   armour is that minus what Goliath took.
 - The healer machine's heals grow with its crew's damage, like the damage machines.
+- A machine's hit in a campaign battle is its damage minus the enemy's armour, the same for every hit of that
+  battle (2026-12-16: 263 battles in the logs, every hit of a machine alike). Against the weakest enemies (the
+  daily missions' first battles, ~1,560 health) the armour is next to nothing, so a hit there is the machine's
+  whole damage: today Thunderclap 232M, Golden horned 98M, Cloudfist 57M, Goliath 50M, the healer 13M. Divided by
+  the crew's damage sum (above) that gives the machine's base: Golden horned 718k is as strong as Thunderclap 725k,
+  only its crew is weaker.
 """
 
 from __future__ import annotations
@@ -90,6 +100,62 @@ def armour_in_battle(battle: list) -> tuple[float, float] | None:
     return (attack, attack - taken) if attack > taken else None
 
 
+LOW_HP = 1e5   # enemies this weak have next to no armour: a hit against them is the machine's whole damage
+
+
+def attacks_in_battle(battle: list) -> tuple[dict[int, float], float] | None:
+    """({machine code: its normal hit}, the enemies' lowest health) from a StartCampaignBattleReply, or None."""
+    try:
+        ours = {m["slot"]: m["code"] for m in battle[0]["warMachineList"]}
+        enemy_hp = min(_num(m.get("HT")) for m in battle[1]["warMachineList"])
+        log = battle[2]["battleLogEntries"]
+    except (IndexError, KeyError, TypeError, ValueError):
+        return None
+    hits: dict[int, float] = {}
+    for e in log:
+        code = ours.get(e.get("SA"))
+        if e.get("A") == 1 and e.get("Type") is None and code is not None and "D" in e:
+            hits[code] = max(hits.get(code, 0.0), _num(e.get("D")))
+    return hits, enemy_hp
+
+
+def measure_bases(heroes: list[dict], formation: dict[int, list[int]], battle: list) -> dict | None:
+    """Each machine's base damage (its hit / its crew's damage sum) from a battle fought with this formation."""
+    seen = attacks_in_battle(battle)
+    if not seen:
+        return None
+    hits, enemy_hp = seen
+    bonus = hero_bonuses(heroes)
+    bases = {code: hit / _crew_sum(bonus, formation.get(code, []), DAMAGE) for code, hit in hits.items() if hit > 0}
+    return {"bases": {str(c): b for c, b in bases.items()}, "enemy_hp": enemy_hp} if bases else None
+
+
+def merge_bases(old: dict | None, new: dict | None) -> dict | None:
+    """Only battles against the weakest enemies count: against strong ones a hit is less their armour (a
+    3.4-billion-health mission showed Golden horned at a tenth of its damage). A machine that didn't hit in the new
+    battle (the enemies fell first) keeps its old base."""
+    if not new or new["enemy_hp"] > LOW_HP:
+        return old
+    return {"bases": {**(old or {}).get("bases", {}), **new["bases"]}, "enemy_hp": new["enemy_hp"]}
+
+
+def parse_order(text) -> list[int]:
+    """Machine codes from the "Machine order" setting: names (as on the Analytics tab) or codes, best first."""
+    by_name = {n.lower(): c for c, n in MACHINE_NAMES.items()}
+    out: list[int] = []
+    for part in str(text or "").replace(";", ",").split(","):
+        part = part.strip().lower()
+        if not part:
+            continue
+        code = by_name.get(part)
+        if code is None:
+            digits = part.removeprefix("machine").strip()
+            code = int(digits) if digits.isdigit() else None
+        if code is not None and code not in out:
+            out.append(code)
+    return out
+
+
 def _crew_sum(bonus: dict, crew, stat: int) -> float:
     return 1 + sum(bonus.get(h, (0, 0, 0))[stat] for h in crew)
 
@@ -111,17 +177,33 @@ def toughness_of(bonus: dict, crew, attack: float, base_armour: float) -> float:
     return _crew_sum(bonus, crew, HEALTH) / max(taken, attack * 0.01)
 
 
-def recommend(heroes: list[dict], formation: dict[int, list[int]], battle: list | None = None) -> dict:
-    """The best crews for the machines in `formation` (machine code -> hero codes on it now)."""
+def recommend(heroes: list[dict], formation: dict[int, list[int]], battle: list | None = None,
+              bases: dict[int, float] | None = None, order: list[int] | None = None) -> dict:
+    """The best crews for the machines in `formation` (machine code -> hero codes on it now).
+
+    `bases`: each machine's measured base damage (measure_bases); `order`: the player's machine order, best first.
+    With either, every machine counts by its damage; without, only Thunderclap and Goliath do."""
     bonus = hero_bonuses(heroes)
     sizes = {code: len(crew) for code, crew in formation.items()}
-    if GOLIATH not in sizes or THUNDERCLAP not in sizes:
-        return {"ready": False, "reason": "Goliath or Thunderclap isn't built yet."}
+    if GOLIATH not in sizes:
+        return {"ready": False, "reason": "Goliath isn't built yet."}
     goliath_now = formation[GOLIATH]
     attack, base_armour, armour_note = armour_model(bonus, goliath_now, battle)
 
     def toughness(crew) -> float:
         return toughness_of(bonus, crew, attack, base_armour)
+
+    bases = {c: b for c, b in (bases or {}).items() if c in formation}
+    crewed = [c for c in formation if formation[c]]          # an empty machine (the airship) stays as it is
+    order = [c for c in (order or []) if c in crewed]
+    measured = all(c in bases for c in crewed)
+    if order or measured:
+        plan, ranked_by, weight = _plan_by_damage(bonus, formation, crewed, bases if measured else {}, order,
+                                                  toughness)
+        return _result(bonus, formation, plan, toughness, armour_note, ranked_by,
+                       {c: bases.get(c) for c in formation}, weight)
+    if THUNDERCLAP not in sizes:
+        return {"ready": False, "reason": "Goliath or Thunderclap isn't built yet."}
 
     def score(t_crew, g_crew) -> float:
         return math.log(_crew_sum(bonus, t_crew, DAMAGE)) + math.log(toughness(g_crew))
@@ -155,14 +237,73 @@ def recommend(heroes: list[dict], formation: dict[int, list[int]], battle: list 
             gap = sizes[code] - len(plan[code])
             plan[code], free = plan[code] + free[:gap], free[gap:]
 
+    return _result(bonus, formation, plan, toughness, armour_note, "classic", {}, {})
+
+
+def _plan_by_damage(bonus: dict, formation: dict, crewed: list[int], bases: dict, order: list[int], toughness):
+    """Crews for the most squad damage with the toughest Goliath: log(total damage) + log(Goliath's toughness).
+
+    For a given Goliath crew the rest is exact: the total is a sum of base x crew sum, so the strongest damage
+    heroes go on the machines that multiply them most (by base, or in the player's order), seat by seat."""
+    rest_machines = [c for c in crewed if c != GOLIATH]
+    if order:
+        rank = order + sorted((c for c in rest_machines if c not in order), key=lambda c: -bases.get(c, 0))
+        ranked_by = "order"
+    else:
+        rank = sorted(rest_machines, key=lambda c: -bases[c])
+        ranked_by = "measured"
+    rank = [c for c in rank if c != GOLIATH]
+    # What a crew point is worth on each machine: its measured base, or in the player's order half of the
+    # machine before it (their order decides, whatever was measured); Goliath's damage counts last there.
+    if order:
+        weight = {c: 0.5 ** i for i, c in enumerate(rank)}
+        weight[GOLIATH] = 0.5 ** len(rank)
+    else:
+        weight = dict(bases)
+    by_damage = sorted(bonus, key=lambda h: -bonus[h][DAMAGE])
+
+    def fill(goliath) -> dict:
+        plan = {GOLIATH: list(goliath)}
+        free = [h for h in by_damage if h not in goliath]
+        for c in rank:
+            n = len(formation[c])
+            plan[c], free = free[:n], free[n:]
+        return plan
+
+    def score(plan) -> float:
+        total = sum(weight[c] * _crew_sum(bonus, plan.get(c, []), DAMAGE) for c in crewed)
+        return math.log(total) + math.log(toughness(plan[GOLIATH]))
+
+    size = len(formation[GOLIATH])
+    by_health = sorted(bonus, key=lambda h: -bonus[h][HEALTH])[:size + 6]
+    by_armour = sorted(bonus, key=lambda h: -bonus[h][ARMOUR])[:size + 6]
+    candidates = sorted(set(by_health) | set(by_armour) | set(formation[GOLIATH]))
+    best = max((fill(g) for g in itertools.combinations(candidates, size)), key=score)
+    now = {c: list(formation[c]) for c in crewed}
+    if score(best) - score(now) < WORTH_IT:
+        best = now
+    for c in formation:
+        best.setdefault(c, list(formation[c]))
+    return best, ranked_by, weight
+
+
+def _result(bonus: dict, formation: dict, plan: dict, toughness, armour_note: str, ranked_by: str,
+            bases: dict, weight: dict) -> dict:
+    by_damage = sorted(bonus, key=lambda h: -bonus[h][DAMAGE])
+    top = max((b for b in bases.values() if b), default=None)
     machines = []
-    for code in sorted(formation, key=lambda c: (c != THUNDERCLAP, c != GOLIATH, c)):
+    for code in sorted(formation, key=lambda c: (c != THUNDERCLAP, c != GOLIATH, c) if ranked_by == "classic"
+                       else (c != GOLIATH, -weight.get(c, 0), c)):
         now, new = formation[code], plan[code]
         row = {"code": code, "name": MACHINE_NAMES.get(code, f"Machine {code}"), "codes_now": list(now),
                "codes_best": list(new),
                "now": [hero_name(h) for h in now], "best": [hero_name(h) for h in new],
                "add": [hero_name(h) for h in new if h not in now],
                "remove": [hero_name(h) for h in now if h not in new]}
+        if bases.get(code):
+            row["base"] = round(bases[code])
+            row["base_pct"] = round(100 * bases[code] / top)
+            row["hit"] = round(bases[code] * _crew_sum(bonus, new, DAMAGE))
         if now:
             row["damage"] = round(_crew_sum(bonus, new, DAMAGE) / _crew_sum(bonus, now, DAMAGE), 3)
         if code == GOLIATH:
@@ -179,6 +320,7 @@ def recommend(heroes: list[dict], formation: dict[int, list[int]], battle: list 
         "heroes": [{"name": hero_name(h), "damage": round(bonus[h][DAMAGE], 1), "health": round(bonus[h][HEALTH], 1),
                     "armour": round(bonus[h][ARMOUR], 1)} for h in by_damage],
         "armour_note": armour_note,
+        "ranked_by": ranked_by,
     }
 
 
@@ -210,14 +352,14 @@ def formation_of(store) -> tuple[dict[int, list[int]], dict[int, int], bool] | N
     return crews, spots, fresh
 
 
-def from_store(store) -> dict:
-    """The recommendation from the saved game data (analytics snapshot), with the player's later changes."""
+def inputs(store) -> tuple[list[dict], dict[int, list[int]]] | None:
+    """(the heroes with the jewels enchanted since the game loaded, the crews now) from the saved game data."""
     heroes_msg = store.get("SetHeroesReply")
     warfront = store.get("LoadWarfrontReply")
     heroes = next((x["list"] for x in heroes_msg or [] if isinstance(x, dict) and "list" in x), None)
     front = next((x for x in warfront or [] if isinstance(x, dict) and "formationList" in x), None)
     if not heroes or not front:
-        return {"ready": False, "reason": "No war machine data yet. Use 'Refresh data' (the game reloads once)."}
+        return None
     formation = formation_of(store)[0]   # with the player's own changes since the game loaded
     heroes = [dict(h, jewelsRaw=[dict(j) for j in h.get("jewelsRaw", [])]) for h in heroes]
     for hero, slot in store.get("JewelEnchants") or []:   # jewels enchanted since the game loaded
@@ -226,8 +368,26 @@ def from_store(store) -> dict:
                 for j in h["jewelsRaw"]:
                     if j["s"] == slot:
                         j["e"] = j.get("e", 0) + 1
+    return heroes, formation
+
+
+def battle_measurement(store, battle: list) -> dict | None:
+    """The bases measured in this battle (just fought, so with the crews and jewels saved now)."""
+    got = inputs(store)
+    return measure_bases(got[0], got[1], [_decode(x) for x in battle]) if got else None
+
+
+def from_store(store, order=None) -> dict:
+    """The recommendation from the saved game data (analytics snapshot), with the player's later changes.
+    `order`: the "Machine order" setting (names or codes, best first)."""
+    got = inputs(store)
+    if not got:
+        return {"ready": False, "reason": "No war machine data yet. Use 'Refresh data' (the game reloads once)."}
+    heroes, formation = got
     battle = [_decode(x) for x in store.get("StartCampaignBattleReply") or []]
-    return recommend(heroes, formation, battle or None)
+    measured = store.get("MachineBases") or {}
+    bases = {int(c): b for c, b in measured.get("bases", {}).items()}
+    return recommend(heroes, formation, battle or None, bases=bases, order=parse_order(order))
 
 
 def summary(result: dict) -> str | None:

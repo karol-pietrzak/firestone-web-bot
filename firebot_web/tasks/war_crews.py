@@ -95,7 +95,7 @@ class WarMachineCrews(Task):
     def run(self, game: Game) -> datetime:
         later = datetime.now() + self.EVERY
         store = getattr(game, "snapshot", None)
-        plan = advice.from_store(store) if store is not None else {"ready": False}
+        plan = advice.from_store(store, self.settings.get("machine_order")) if store is not None else {"ready": False}
         if not plan.get("ready") or not plan.get("changes"):
             return later
         formation = advice.formation_of(store)

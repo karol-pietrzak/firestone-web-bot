@@ -62,7 +62,8 @@ class BotRunner:
         control.snapshot = self.snapshot
         control.live = self.live
 
-    CREW_INPUTS = {"SetHeroesReply", "LoadWarfrontReply", "ChangeWarMachinesFormation", "EnchantJewelReply"}
+    CREW_INPUTS = {"SetHeroesReply", "LoadWarfrontReply", "ChangeWarMachinesFormation", "EnchantJewelReply",
+                   "StartCampaignBattleReply"}
     _crew_said: str | None = None
 
     def _crew_advice(self, msg) -> None:
@@ -70,7 +71,8 @@ class BotRunner:
         if msg.name not in self.CREW_INPUTS:
             return
         try:
-            line = crews.summary(crews.from_store(self.snapshot))
+            order = self.settings.section("tasks.war_machine_crews").get("machine_order")
+            line = crews.summary(crews.from_store(self.snapshot, order))
         except Exception as e:   # advice only: never let it break the message listener
             line = f"[crews] could not work out the crews: {e}"
         if line and line != self._crew_said:
