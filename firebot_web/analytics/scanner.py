@@ -32,6 +32,7 @@ class Row:
     cost: int | None
     can_enchant: bool         # green button: affordable and not capped
     capped: bool              # "requires higher rarity item"
+    y: int = 0                # the row's Enchant button (its label), to click it
 
     @property
     def scope(self) -> str:
@@ -71,6 +72,16 @@ def enchant_buttons(img: np.ndarray) -> list[int]:
     return sorted(ys)
 
 
+def green_button(img: np.ndarray, rect: v.Rect) -> bool:
+    """A green Enchant button: the dust is there. Jewel dust's icon on it is orange, which `is_free_button`
+    takes for a paid button (2026-12-16: every jewel row read as not affordable), so here only the green and the
+    absence of a gem count."""
+    x1, y1, x2, y2 = rect
+    hsv = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)
+    gem = (hsv[..., 1] > 90) & (hsv[..., 2] > 80) & (hsv[..., 0] >= 140) & (hsv[..., 0] <= 170)
+    return v.is_green(img, rect, 0.3) and float(gem.mean()) < 0.02
+
+
 def _ocr(img: np.ndarray, rect: v.Rect, config: str) -> str:
     x1, y1, x2, y2 = rect
     g = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY)
@@ -107,7 +118,7 @@ def read_rows(img: np.ndarray, kind: str) -> list[Row]:
             effect=effects[0] if len(effects) >= 1 else None,
             next_effect=effects[1] if len(effects) >= 2 else None,
             cost=int(cost) if cost is not None else None,
-            can_enchant=v.is_free_button(img, (1112, y - 25, 1243, y + 50)),
-            capped="requires" in tail or "rarity" in tail,
+            can_enchant=(green_button if kind == "jewels" else v.is_free_button)(img, (1112, y - 25, 1243, y + 50)),
+            capped="requires" in tail or "rarity" in tail, y=y,
         ))
     return rows

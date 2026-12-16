@@ -42,6 +42,7 @@ def test_jewel_plan_is_by_war_machine_and_its_job():
     assert all(x["hero"] != "Talia" for x in result["steps"])
     first = thunderclap["steps"][0]
     assert first["effect_from"] == 1200 and first["effect_to"] == 1400 and first["cost"] == 480
+    assert (first["hero_code"], first["slot_index"]) == (1, 0)          # which jewel the bot enchants
     orders = sorted(x["order"] for x in result["steps"])
     assert orders == list(range(1, len(orders) + 1))
     assert [x["affordable"] for x in sorted(result["steps"], key=lambda x: x["order"])][:1] == [True]

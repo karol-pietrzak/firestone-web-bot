@@ -90,6 +90,14 @@ SECTIONS: list[Section] = [
             help="Needs level 50. When better war machine crews exist (see Analytics), the bot moves the heroes on "
                  "the Squad screen by itself (checked every hour). Off: only the 'Apply best crews' button on the "
                  "Analytics tab does it."),
+    Section("tasks.enchant_jewels", "War machines: enchant jewels", [
+        _enabled(False),
+        Field("max_per_run", "Enchants per visit (at most)", "int", 10, min=1, max=50),
+    ],
+            help="Needs level 50. Every 3 hours spends jewel dust on the enchants listed under Jewel upgrades on "
+                 "the War machines tab, best for the dust first, following the jobs chosen there. When the next one "
+                 "costs more dust than there is, the bot waits for it rather than spending the dust on a lesser "
+                 "one. Off: only the 'Enchant now' button on the War machines tab does it."),
     Section("tasks.guardian_training", "Guardian training", [
         _enabled(True),
         Field("guardian_index", "Guardian", "choice", None,
