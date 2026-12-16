@@ -50,6 +50,14 @@ NOT_DRAWING = ("The game isn't drawing (a screenshot took over 30 s). On a Mac t
                "Settings → General → Keep the screen on.")
 
 
+def to_css_pixels(img: np.ndarray, width: float, height: float) -> np.ndarray:
+    """A screenshot taken at device resolution, shrunk to one pixel per CSS pixel."""
+    size = (round(width), round(height))
+    if (img.shape[1], img.shape[0]) == size:
+        return img
+    return cv2.resize(img, size, interpolation=cv2.INTER_AREA)
+
+
 class NotDrawing(RuntimeError):
     """Chrome draws no frames for the game, so screenshots and the game itself wait."""
 
@@ -263,16 +271,18 @@ class GameSession:
     def screenshot(self) -> np.ndarray:
         """The game canvas as a BGR image (OpenCV order). Works while the window is covered."""
         c = self.canvas
-        # scale="css": one image pixel per CSS pixel, so image coordinates are click coordinates even on a
-        # Retina screen (which would otherwise double the image size).
+        # At the screen's own resolution, then shrunk here to one pixel per CSS pixel (image coordinates are
+        # click coordinates). Asking Chrome for scale="css" on a Retina screen made it redraw the whole page at
+        # half size for ~150 ms on every shot, which the player saw as the game flickering (2026-12-16, screen
+        # recording at 30 fps). caret="initial": leave the page's styles alone too.
         try:
             png = self.page.screenshot(clip={"x": c.x, "y": c.y, "width": c.width, "height": c.height},
-                                       scale="css", timeout=SHOT_TIMEOUT_MS)
+                                       scale="device", caret="initial", timeout=SHOT_TIMEOUT_MS)
         except Exception as e:
             if "Timeout" not in type(e).__name__:
                 raise
             raise NotDrawing(NOT_DRAWING) from e
-        return cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_COLOR)
+        return to_css_pixels(cv2.imdecode(np.frombuffer(png, np.uint8), cv2.IMREAD_COLOR), c.width, c.height)
 
     def click(self, cx: float, cy: float) -> None:
         """Click at a canvas-relative point. Synthetic event: the real mouse cursor does not move."""
