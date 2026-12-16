@@ -9,8 +9,9 @@ one. Each jewel is a row: what it raises ("Increases the damage and the health o
 its level on the icon, and an Enchant button with its cost in jewel dust, green when the dust is there, grey
 when not. Six rows: about three show, the rest after scrolling the list.
 
-Nothing is clicked unless the screen agrees with the plan: the hero's name, the jewel's stats, its level when
-it can be read, and the cost. Every enchant must come back from the server (EnchantJewelReply with the same
+Nothing is clicked unless the screen agrees with the plan: the hero's name, the jewel's stats and its cost (each
+level has its own price; the small level digit on the icon is not relied on, Tesseract on Windows reads it
+differently). Every enchant must come back from the server (EnchantJewelReply with the same
 hero and jewel) before the next one; anything else stops the run and leaves a screenshot.
 """
 
@@ -155,18 +156,15 @@ class EnchantJewels(Task):
         if row is None:
             game.drag(*SCROLL_BACK, wait=0.6)
             raise JewelError(f"no {step['slot'].lower()} row for {step['hero']}")
-        if row.level is not None and row.level != step["from"]:
-            raise JewelError(f"{step['hero']}'s {step['slot'].lower()} shows level {row.level}, "
-                             f"the game's data {step['from']}")
         if row.capped:
             raise JewelError(f"{step['hero']}'s {step['slot'].lower()} needs a higher rarity")
-        if row.cost != step["cost"]:
-            raise JewelError(f"{step['hero']}'s {step['slot'].lower()} costs {row.cost} on screen, "
-                             f"{step['cost']} in the plan")
         if not row.can_enchant:
             report(game, f"[jewels] next: {step['hero']}'s {step['slot'].lower()} for {step['cost']} jewel dust "
                          f"(not enough dust yet)")
             return False
+        if row.cost != step["cost"]:
+            raise JewelError(f"{step['hero']}'s {step['slot'].lower()} costs {row.cost} on screen (level "
+                             f"{row.level}), {step['cost']} in the plan (level {step['from']})")
         sent = time.time()
         game.click((1177, row.y), wait=1.5)
         reply = game.wait_for_message("EnchantJewelReply", since=sent, timeout=5)

@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.39.1 — 2026-12-16
+
+### Fixed
+- 0.39.0 never got a download: its Windows build stopped on a jewel-enchanting check. On Windows, the price on a grey Enchant button can't be read, and the bot stopped there instead of noticing there wasn't enough dust yet. A grey button now means "save up" before the price is read, and the price must still match before any click. Everything in 0.39.0 below comes with this version.
+
 ## 0.39.0 — 2026-12-16
 
 ### Added
