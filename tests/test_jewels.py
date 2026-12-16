@@ -82,7 +82,7 @@ def test_the_planned_jewels_are_enchanted_until_the_dust_runs_out():
     enchants = [c for c in game.clicks if c[0] == 1177]
     assert enchants == [(1177, 219), (1177, 245)]            # the damage jewel, then (scrolled) damage + health
     assert game.clicks.count(j.NEXT_HERO) == 2                # Talia -> Muriel, then on to Talia
-    assert any("not enough dust yet" in line for line in game.lines)
+    assert any("not enough dust yet" in line for line in game.lines), game.lines
     assert any("enchanted 2:" in line for line in game.lines)
 
 
@@ -107,7 +107,7 @@ def test_an_enchant_the_server_does_not_confirm_stops_the_run():
 def test_a_list_that_does_not_wrap_is_walked_back_from_its_end():
     game = run([[step(0, 5, 960, hero="Talia", code=2)]], [], start=1, wraps=False)   # Muriel, the last hero
     assert j.PREV_HERO in game.clicks
-    assert any("not enough dust yet" in line and "Talia" in line for line in game.lines)
+    assert any("not enough dust yet" in line and "Talia" in line for line in game.lines), game.lines
 
 
 def test_a_hero_not_in_the_hall_stops_the_run():

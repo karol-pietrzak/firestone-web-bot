@@ -186,7 +186,7 @@ Off by default: then it runs only when asked (the War machines tab's "Enchant no
    middle side tab. The hero is found by the name above it, with the arrows beside it: the list does not
    wrap, so right to its end, then left.
 3. The jewel's row is found by what it raises (damage / health / armor of the war machine), scrolling the list
-   for the lower rows. It is clicked only if its level (when readable) and cost match the plan, it does not
+   for the lower rows. It is clicked only if its cost matches the plan (each level has its own price), it does not
    need a higher rarity, and its button is green. A grey button (too little dust) ends the run quietly: the
    dust waits for the best enchant rather than going to a lesser one.
 4. Each enchant must come back from the server (EnchantJewelReply, same hero and jewel) before the next one;
