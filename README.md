@@ -159,6 +159,10 @@ that show how far what you have reaches (the dashed line). Gear and soulstones c
 (every item is its own multiplier, so an enchant that doubles an item's effect doubles the damage) and gold, as
 the damage it buys (×2 gold pays for about 6 hero levels, worth about +21% damage).
 
+![Machine priority: the machines in order, each with its measured strength and its job](docs/screenshots/machine-priority.png)
+**War machines → Machine priority**: put the machines in the order you want with the arrows and give each a job,
+Damage or Sustain; the first machine picks its crew first. The percentage is each machine's measured strength.
+
 ![Jewel upgrades: each war machine's job, crew, crew bonuses and best next jewel enchants](docs/screenshots/next-upgrades-jewels.png)
 **War machines → Jewel upgrades**, by war machine: each machine's job, its crew and crew bonuses, which jewels
 help that job, and its best next jewel enchants, with "can afford" for each one as the game's green Enchant
