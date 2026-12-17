@@ -159,9 +159,16 @@ SECTIONS: list[Section] = [
                  "Oracle's gifts and Pharaoh's vaults (all free to open)."),
     Section("tasks.temple", "Temple: new run (prestige)", [
         _enabled(False),
-        Field("min_gain_percent", "Only when gold gain is at least (%)", "float", 100, min=1, max=1e9,
+        Field("slowdown", "Empower when the gain slows down", "bool", True,
+              help="Once the stage stops climbing, the bot reads the offered gold gain every 15 minutes and empowers "
+                   "when the last half hour added less than an average half hour of this run: staying longer would "
+                   "make every hour worth less. Off: it empowers as soon as the gain below is reached."),
+        Field("min_gain_percent", "Only when gold gain is at least (%)", "float", 50, min=1, max=1e9,
               help="Empowering ends the run. 100% means the next runs earn twice the gold."),
         Field("min_run_hours", "And the run lasted at least (h)", "float", 1, min=0, max=720),
+        Field("max_run_hours", "Run at most (h)", "float", 8, min=0.5, max=720,
+              help="With the slowdown rule: empower at this length even if the gain still grows (if it is above "
+                   "the minimum)."),
     ], help="Off by default: empowering resets your heroes and stage."),
     Section("tasks.auto_upgrade", "Auto upgrade (between tasks)", [
         _enabled(False),
