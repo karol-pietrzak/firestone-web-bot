@@ -238,8 +238,14 @@ Config `switch_stage` (1300), `late_guardian` ("strongest", or the game's number
 is 2. The saves number them so, not in the order of the portraits, Vermilion, Grace, Ankaa, Azhar). Decided from the game's own data (stage and
 `curGuardian` in its saves), checked every few seconds without touching the screen; the Magic quarter opens only
 when a switch is due.
-1. Stage below `switch_stage` and Ankaa not active: show Ankaa, press **Set active**.
-2. From `switch_stage` on and Ankaa active: show Vermilion, Grace and Azhar, read each one's damage (Main
+With `follow_pace` (on), when to hand over follows Ankaa's damage instead of `switch_stage`: the game's saves
+say how many seconds each stage took; the late guardians' time per stage is learned per 50 stages from the last
+3 runs (jumps faster than 1.5 s a stage are offline progress, not climbing). From stage 200 on, Ankaa hands
+over when her last 5 minutes took over 1.1 times the late guardians' time at that stage, or when she has been
+on one stage for 3 minutes. Where nothing was learned she stays. Once she has handed over, the run never goes
+back to her (remembered across restarts); a new run starts with her again.
+1. Stage below `switch_stage` (or, following her pace, a new run) and Ankaa not active: show Ankaa, press **Set active**.
+2. From `switch_stage` on (or when she falls behind) and Ankaa active: show Vermilion, Grace and Azhar, read each one's damage (Main
    attributes), and set the highest active (or the configured guardian).
 3. Then on the main screen buy the guardian's card (6th on the bottom bar) in "Upgrade max" mode, if the gold
    pays for it; the upgrade button goes back to its previous mode.

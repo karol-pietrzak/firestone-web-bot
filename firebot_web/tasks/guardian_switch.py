@@ -1,5 +1,9 @@
 """Active guardian by stage (RULES.md §2): Ankaa early in a run, the hardest hitter after that.
 
+When to hand over follows Ankaa's damage (setting follow_pace, on): she stays while the run climbs as fast with
+her as it did with the late guardians at the same stage in the last runs (analytics/stage_pace.py), and hands
+over when she is slower, or stuck on one stage for STUCK seconds. Off, she hands over at a fixed stage.
+
 Early in a run Ankaa's area attack kills whole waves in one hit, so the run climbs faster than with a stronger
 single-target guardian. Once the enemies outlast one hit (around stage 1300 on 2026-12-09) the guardian with
 the most damage does better. The stage where that happens is a setting. After a switch the new guardian's
@@ -39,6 +43,11 @@ DAMAGE_TEXT = (42, -2, 182, 32)       # the damage, e.g. 3.01e165, from the swor
 SET_ACTIVE = (180, 488, 352, 542)
 LOCKED_FILE = ROOT / "data" / "guardians.json"   # {"locked": [codes], "seen": time}: from the last visit
 LOCKED_FOR = 24 * 3600                          # how long that is trusted
+LEFT_FILE = ROOT / "data" / "guardian_run.json"  # {"left_ankaa": run start}: no way back to her in that run
+PACE_WINDOW = 300     # seconds of Ankaa's climb compared
+STUCK = 180           # seconds on one stage with Ankaa: hand over
+MARGIN = 1.1          # she may be this much slower (the late guardians' pace varies from run to run)
+MIN_STAGE = 200       # below it the run only starts: Ankaa stays
 
 
 def locked_guardians(img: np.ndarray) -> set[int]:
@@ -100,10 +109,61 @@ class GuardianSwitch(Task):
     def late(self):
         return self.settings.get("late_guardian", "strongest")
 
+    @property
+    def follow(self) -> bool:
+        return bool(self.settings.get("follow_pace", True))
+
     def target(self, stage: int, locked: set[int] | None = None):
-        """Ankaa below the switch stage (unless she is locked), then the late choice."""
+        """With a fixed switch stage: Ankaa below it (unless she is locked), then the late choice."""
         locked = known_locked() if locked is None else locked
         return ANKAA if stage < self.switch_stage and ANKAA not in locked else self.late
+
+    @staticmethod
+    def _left_run() -> float | None:
+        try:
+            return json.loads(LEFT_FILE.read_text())["left_ankaa"]
+        except (OSError, ValueError, KeyError, TypeError):
+            return None
+
+    @staticmethod
+    def _remember_left(run) -> None:
+        LEFT_FILE.parent.mkdir(parents=True, exist_ok=True)
+        LEFT_FILE.write_text(json.dumps({"left_ankaa": run}))
+
+    def ankaa_done(self, game) -> str | None:
+        """Why Ankaa should hand over now, or None while she climbs as fast as the late guardians did here."""
+        socket = game.socket
+        stage, now = socket.stage, time.time()
+        if stage is None or stage < MIN_STAGE:
+            return None
+        stuck = now - getattr(socket, "stage_since", now)
+        if stuck >= STUCK:
+            return f"stuck on stage {stage} for {stuck / 60:.0f} min"
+        pace = getattr(socket, "pace", None)
+        late = pace.late_seconds_per_stage(stage) if pace else None
+        hers = pace.seconds_per_stage_now(ANKAA, socket.last_empowerment, PACE_WINDOW, now) if pace else None
+        if late is None or hers is None or hers <= late * MARGIN:
+            return None
+        return f"{hers:.1f} s a stage with her, {late:.1f} s with the others here"
+
+    def decide(self, game, locked: set[int]):
+        """(guardian wanted, why) when a switch is due, else None. From the game's data alone."""
+        socket = game.socket
+        stage, active, run = socket.stage, socket.guardian, getattr(socket, "last_empowerment", None)
+        why = None
+        if not self.follow:
+            want = self.target(stage, locked)
+        elif active == ANKAA:
+            why = self.ankaa_done(game)
+            want = self.late if why else ANKAA
+        else:
+            pace = getattr(socket, "pace", None)
+            early = stage < MIN_STAGE or pace is None or pace.late_seconds_per_stage(stage) is None
+            back = ANKAA not in locked and run != self._left_run() and early
+            want = ANKAA if back else self.late
+        if want == "strongest":
+            return (want, why) if active == ANKAA else None
+        return (want, why) if active != want and want not in locked else None
 
     def needed(self, game) -> bool:
         """Whether a switch is due, from the game's data alone (checked often: no screen is touched)."""
@@ -113,11 +173,7 @@ class GuardianSwitch(Task):
             return False
         if self._skip_run is not None and self._skip_run == getattr(socket, "last_empowerment", None):
             return False
-        locked = known_locked(game)
-        want = self.target(stage, locked)
-        if want == "strongest":
-            return active == ANKAA
-        return active != want and want not in locked
+        return self.decide(game, known_locked(game)) is not None
 
     def run(self, game: Game) -> datetime:
         socket = game.socket
@@ -128,12 +184,13 @@ class GuardianSwitch(Task):
         owned = getattr(getattr(socket, "timers", None), "guardians", None)
         locked = set(PORTRAITS) - owned if isinstance(owned, set) and owned else locked_guardians(game.shot())
         remember_locked(locked)
-        want = self.target(stage, locked)
-        if want in locked:
-            report(game, f"[guardian] {NAMES.get(want, want)} isn't unlocked yet; the active guardian stays")
+        decision = self.decide(game, locked)
+        if decision is None:                       # nothing to do after all (e.g. Ankaa turned out locked)
+            want = self.late if self.follow else self.target(stage, locked)
+            if want in locked:
+                report(game, f"[guardian] {NAMES.get(want, want)} isn't unlocked yet; the active guardian stays")
             return datetime.now() + self.AFTER
-        if want == "strongest" and active != ANKAA:
-            return datetime.now() + self.AFTER     # Ankaa turned out locked: nothing to switch away from
+        want, slower = decision
         damage: dict[int, float] = {}
         if want == "strongest":
             for code in (c for c in (VERMILION, GRACE, AZHAR) if c not in locked):
@@ -157,7 +214,11 @@ class GuardianSwitch(Task):
                 report(game, f"[guardian] {NAMES.get(want, want)} did not become active")
                 return datetime.now() + self.RETRY
         socket.guardian = want             # until the game's next save says so itself
+        if active == ANKAA and want != ANKAA and self.follow:
+            self._remember_left(getattr(socket, "last_empowerment", None))
         why = "Ankaa's area attack" if want == ANKAA else "the most damage" if damage else "your choice"
+        if slower:
+            why = f"Ankaa slowed down: {slower}; {why}"
         seen = ", ".join(f"{NAMES[c]} {10 ** (d % 1):.1f}e{int(d)}" for c, d in sorted(damage.items(), key=lambda kv: -kv[1]))
         upgraded = self._upgrade_max(game)
         report(game, f"[guardian] stage {stage}: {NAMES.get(want, want)} is now the active guardian ({why}"

@@ -105,12 +105,16 @@ SECTIONS: list[Section] = [
     ]),
     Section("tasks.guardian_switch", "Guardian: Ankaa early in a run", [
         _enabled(True),
+        Field("follow_pace", "Keep Ankaa while she keeps up", "bool", True,
+              help="Ankaa stays as long as the run climbs as fast with her as it did with your other guardians at "
+                   "the same stage in the last runs, and hands over when she is slower or stuck on a stage for 3 "
+                   "minutes. So the switch follows her damage, not a fixed stage. Off: the stage below."),
         Field("switch_stage", "Switch away from Ankaa at stage", "int", 1300, min=1, max=100000,
-              help="Where Ankaa stops killing the enemies in one hit."),
+              help="Where Ankaa stops killing the enemies in one hit (used when the option above is off)."),
         Field("late_guardian", "Then use", "choice", "strongest",
               options=[("strongest", "The one with the most damage"), (1, "Vermilion"), (0, "Grace"), (3, "Azhar")]),
-    ], help="Ankaa's area attack clears whole waves early in a run. Below the stage above the bot makes Ankaa the "
-            "active guardian, from it on the guardian with the most damage (Magic quarter, Main attributes); "
+    ], help="Ankaa's area attack clears whole waves early in a run. Early in a run the bot makes Ankaa the "
+            "active guardian, then (see above) the guardian with the most damage (Magic quarter, Main attributes); "
             "after each switch the new guardian is upgraded to max. Guardians you haven't unlocked (grey portrait) are "
             "never picked; without Ankaa the active guardian is left as it is early in a run. Checked from the "
             "game's data, so it only "

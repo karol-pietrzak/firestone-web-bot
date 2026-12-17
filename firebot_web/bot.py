@@ -102,6 +102,11 @@ class BotRunner:
                 self.control.say(f"summarised {len(new)} earlier run(s) from the logs (see Runs)")
         except Exception as e:
             self.control.say(f"run summaries from the logs failed: {e}")
+        try:   # how fast the late guardians climbed, for the guardian switch
+            from firebot_web.analytics import stage_pace
+            stage_pace.backfill(runs.LOG_DIR)
+        except Exception as e:
+            self.control.say(f"learning the guardians' pace from the logs failed: {e}")
         try:   # the current run's levels and gear changes, for the Analytics tab
             import time
             from datetime import datetime

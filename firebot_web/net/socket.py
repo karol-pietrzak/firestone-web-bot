@@ -451,6 +451,8 @@ class GameSocket:
         self.timers = TimerState()
         self.collection = CollectionState()
         self.beer = BeerState()
+        from firebot_web.analytics.stage_pace import StagePace
+        self.pace = StagePace()          # how fast each guardian climbs (guardian switch)
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -480,6 +482,8 @@ class GameSocket:
         stage = run_stage(text)
         if stage is not None and stage != self.stage:
             self.stage, self.stage_since = stage, now
+        if stage is not None and not incoming:
+            self.pace.add(now, stage, self.guardian, self.last_empowerment)
         with (LOG_DIR / f"ws-{date.today().isoformat()}.jsonl").open("a") as log:
             row = {"t": round(now, 3), "dir": "in" if incoming else "out", "data": redact(incoming, text)}
             if not incoming and self.bot_busy:
