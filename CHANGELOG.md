@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.40.0 — 2026-12-17
+
+### Changed
+- The temple now empowers when your run stops paying, not at a fixed time. The gold gain the game offers keeps rising after your stage stops climbing (one run went from +246% to +619% in half an hour on a stage it was stuck on), so a fixed "3.5 hours and +300%" often ended runs at their best moment. Now, once the stage has stood still for 10 minutes, the bot looks at the offer every 15 minutes and empowers when the last half hour added less than an average half hour of the run. The log says why at each check ("growing 0.64/h, 0.21/h on average: keep going").
+- New settings under Temple: **Empower when the gain slows down** (on; turn it off for the old rule) and **Run at most** (8 h: empower then even if it still grows). "Gold gain at least" (now 50% by default) and "Run lasted at least" are now only lower limits.
+
 ## 0.39.1 — 2026-12-16
 
 ### Fixed

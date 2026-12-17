@@ -39,7 +39,7 @@ behind your other windows (or with the screen off), and has a settings page in y
 | Firestone research | Claims finished research and keeps both slots busy: scrolls each tree, moves on to the next tree when one has nothing left |
 | Alchemist | Starts experiments with the resources you choose, only when you can afford them; uses the free speed-up in an experiment's last minutes |
 | Oracle rituals | Claims and starts rituals |
-| Temple: new run (prestige) | Empowers the temple when the game's own popup shows at least the gold gain you set and the run has lasted long enough (off by default) |
+| Temple: new run (prestige) | Empowers the temple once the gold gain the game offers stops growing fast: when the last half hour added less than an average half hour of the run (or at the longest run you allow), never below the gain you set (off by default) |
 | Tavern: beer for game tokens | Trades beer for Tavern game tokens whenever there is enough |
 | Scarab's game: free Pharaoh's token | Claims the daily free token in the Scarab's game market (never the paid offers) |
 | Scarab's game: play the coins | Spins the Scarab's game with the coins you have |

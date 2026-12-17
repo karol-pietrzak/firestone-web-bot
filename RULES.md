@@ -246,6 +246,16 @@ Config `guardian_index`: 0 = Vermilion, 1 = Grace, 2 = Ankaa, 3 = Azhar (default
 Claim every finished ritual, then start every available ritual. `next_run` = the first running ritual's
 timer, otherwise the "next ritual" timer.
 
+### Temple: new run (prestige)
+- Off by default. Never before `min_run_hours` (default 1) into the run; the run's start comes from the game's data.
+- `slowdown` on (default): wait until the run's best stage has not risen for 10 minutes (from the game's messages,
+  no trip). Then open the temple's Empower popup every 15 minutes, read the offered gold gain, close it, and keep the
+  reading. Empower when the last ≥25 minutes grew log10(1 + gain) by less per hour than the run has on average
+  (gain ÷ run time), and the gain is at least `min_gain_percent` (default 50). With fewer than two readings 25 minutes
+  apart it only measures. At `max_run_hours` (default 8) empower if the gain reaches the minimum, growing or not.
+- `slowdown` off: empower as soon as the gain reaches `min_gain_percent`, checking every 30 minutes.
+- Never on an unreadable gain or a grey button; only the plain green "Empower now" (never the 2x one), then Confirm.
+
 ## 3. Fillers
 
 ### AutoUpgrade
