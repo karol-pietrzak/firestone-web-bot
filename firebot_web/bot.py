@@ -45,6 +45,9 @@ TASK_TYPES = [Collection, MapMissions, DailyRewards, EngineerTools, WarfrontLoot
               Temple]
 FILLER_TYPES = [AutoUpgrade, AutoSkill]
 RETRY_SECONDS = 5
+# A game page that loads for this long without showing the game is stuck (normally it starts within a minute).
+STUCK_LOADING_SECONDS = 180
+FRESH_FILES_EVERY = 30 * 60
 
 
 def make_tasks():
@@ -133,6 +136,9 @@ class BotRunner:
             if session.find_canvas() is None:
                 if session.press_play():
                     self.control.say("pressed Play game on the Armor Games page")
+                elif self._stuck_loading(session):
+                    self.control.say("the game did not start: reloading it with fresh game files")
+                    session.reload_with_fresh_files()
                 return "no_game"
             self.control.set_connection("connected")
             self.control.say("connected to the game")
@@ -153,6 +159,16 @@ class BotRunner:
             scheduler = Scheduler(game, self.tasks, self.settings, self.control, self.fillers)
             scheduler.run_forever(should_stop=self.stop.is_set)
             return "stopped"
+
+    _fresh_files_at = 0.0
+
+    def _stuck_loading(self, session) -> bool:
+        """The page has loaded for minutes without showing the game, and no fresh-files reload was tried lately.
+        (A game updated in place can crash on old cached files; see GameSession.reload_with_fresh_files.)"""
+        if time.time() - self._fresh_files_at < FRESH_FILES_EVERY or session.page_age() < STUCK_LOADING_SECONDS:
+            return False
+        self._fresh_files_at = time.time()
+        return True
 
     def wait_until_stopped(self) -> None:
         while not self.stop.is_set():

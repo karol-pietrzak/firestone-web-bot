@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.40.2 — 2026-12-17
+
+### Fixed
+- After today's game update, the game in the bot's Chrome stuck at 90% on its loading screen on every reload, while other browsers loaded it fine. The game changed its files without changing their names, and Chrome kept using its old saved copy of the game's code with the new data. Now, when the game page has been loading for 3 minutes without the game appearing, the bot empties Chrome's cache of downloaded files and reloads once (at most every 30 minutes). You stay logged in, and the game keeps its settings.
+
 ## 0.40.1 — 2026-12-17
 
 ### Fixed
