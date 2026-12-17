@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 
 from firebot_web.config import ROOT
-from firebot_web.game import Game, NavigationError, prune_logs
+from firebot_web.game import Game, NavigationError, Paused, prune_logs
 from firebot_web.settings import Settings
 from firebot_web.tasks.base import Task
 
@@ -61,6 +61,7 @@ class Control:
     lock: threading.Lock = field(default_factory=threading.Lock)
     log_file: object = None           # Path: the log is kept here too, so a restart doesn't empty the page
     pause_file: object = None         # Path: exists while paused, so a restart stays paused
+    edit_hook: object = None          # set by the scheduler: applies queue edits at once, even mid-task
 
     def __post_init__(self) -> None:
         try:
@@ -113,6 +114,9 @@ class Control:
         """A change to the queue: at (ISO time), delay (minutes), before / after (another task), hold, release."""
         with self.lock:
             self.queue_edits.append((name, action, value))
+        if self.edit_hook is not None:
+            # At once, not after the running task (edits made during a long task waited for its end until 0.40.1).
+            self.edit_hook()
 
     def take_edits(self) -> list:
         with self.lock:
@@ -153,6 +157,10 @@ class Scheduler:
         self._stall_reload_at = 0.0
         self._run_start: float | None = None
         self.failures: dict[str, int] = {}   # task -> failures in a row
+        self._acting = False                  # in a task or filler: Pause stops it at its next click or wait
+        self._edit_lock = threading.RLock()   # queue edits come from the page's thread too
+        game.interrupt = lambda: self._acting and self.control.paused
+        control.edit_hook = self.apply_edits
         import time
         self._pruned_at = time.time()        # the first clean-up an hour after start
         self._load()
@@ -169,6 +177,10 @@ class Scheduler:
                 self.next_run = {}
 
     def _save(self) -> None:
+        with self._edit_lock:
+            self._save_now()
+
+    def _save_now(self) -> None:
         STATE_FILE.parent.mkdir(exist_ok=True)
         STATE_FILE.write_text(json.dumps({"next_run": {k: t.isoformat() for k, t in self.next_run.items()},
                                           "held": sorted(self.held)}, indent=2))
@@ -177,6 +189,10 @@ class Scheduler:
 
     def apply_edits(self) -> None:
         """Changes made on the queue view: when a task runs next, or whether it is held back."""
+        with self._edit_lock:
+            self._apply_edits()
+
+    def _apply_edits(self) -> None:
         edits = self.control.take_edits()
         names = {t.name for t in self.tasks}
         changed = False
@@ -321,8 +337,14 @@ class Scheduler:
         self.publish()
         self.control.say(f"running {task.name}")
         self._busy(True)
+        paused = False
+        self._acting = True
         try:
             next_time = task.run(self.game)
+        except Paused:
+            # Pause pressed mid-task: stop here, run it again after Resume.
+            paused = True
+            next_time = datetime.now()
         except Exception as e:
             fails = self.failures.get(task.name, 0) + 1
             self.failures[task.name] = fails
@@ -332,8 +354,18 @@ class Scheduler:
             traceback.print_exc()
         else:
             self.failures.pop(task.name, None)
-        self.next_run[task.name] = next_time
+        finally:
+            self._acting = False
+        with self._edit_lock:
+            self.next_run[task.name] = next_time
         self._save()
+        if paused:
+            # The game is left as it is: you paused to use it.
+            self.current = None
+            self._busy(False)
+            self.control.say(f"{task.name} stopped: paused (it runs again after Resume)")
+            self.publish()
+            return
         try:
             self.game.home()
         except NavigationError as e:
@@ -350,13 +382,17 @@ class Scheduler:
         if self.game.screen() != "main":
             return
         self._busy(True)
+        self._acting = True
         try:
             for filler in active:
                 try:
                     filler.tick(self.game)
                 except Exception as e:
                     self.control.say(f"{filler.name} FAILED: {e}")
+        except Paused:
+            self.control.say("paused between tasks: stopped at once")
         finally:
+            self._acting = False
             self._busy(False)
 
     def run_filler_now(self, filler) -> None:
@@ -366,13 +402,17 @@ class Scheduler:
         self.current = filler.name
         self.publish()
         self._busy(True)
+        self._acting = True
         try:
             self.game.home()
             getattr(filler, "run_now", filler.tick)(self.game)
             self.control.say(f"{filler.name} done")
+        except Paused:
+            self.control.say(f"{filler.name} stopped: paused")
         except Exception as e:
             self.control.say(f"{filler.name} FAILED: {e}")
         finally:
+            self._acting = False
             self.current = None
             self._busy(False)
             self.publish()
