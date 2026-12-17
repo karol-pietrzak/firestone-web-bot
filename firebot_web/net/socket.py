@@ -238,6 +238,29 @@ class TimerState:
             pass
 
 
+_POG = re.compile(r'loclaPogChallenges\\*"\s*:\s*(\[[^\]]*\])')
+
+
+class PassProgress:
+    """When the battle pass challenges last moved: the game's own save carries their counters
+    (loclaPogChallenges). The pass's points aren't in the data, so a change here is the sign that a milestone
+    may have been reached. `changed_at` is None until a change is seen."""
+
+    def __init__(self) -> None:
+        self._last: str | None = None
+        self.changed_at: float | None = None
+
+    def on_save(self, now: float, text: str) -> None:
+        if "loclaPogChallenges" not in text or not text.startswith("UpdateCharacter"):
+            return
+        m = _POG.search(text)
+        if not m:
+            return
+        if self._last is not None and m.group(1) != self._last:
+            self.changed_at = now
+        self._last = m.group(1)
+
+
 class BeerState:
     """The Tavern's beer, from the game's own data (no screen). The currency list at login and after each daily
     reset (CurrenciesLoadReply) gives the amount; beer delivered while playing (TavernAskForBeersReply, "q") is
@@ -451,6 +474,7 @@ class GameSocket:
         self.timers = TimerState()
         self.collection = CollectionState()
         self.beer = BeerState()
+        self.battle_pass = PassProgress()
         from firebot_web.analytics.stage_pace import StagePace
         self.pace = StagePace()          # how fast each guardian climbs (guardian switch)
         LOG_DIR.mkdir(exist_ok=True)
@@ -484,6 +508,8 @@ class GameSocket:
             self.stage, self.stage_since = stage, now
         if stage is not None and not incoming:
             self.pace.add(now, stage, self.guardian, self.last_empowerment)
+        if not incoming:
+            self.battle_pass.on_save(now, text)
         with (LOG_DIR / f"ws-{date.today().isoformat()}.jsonl").open("a") as log:
             row = {"t": round(now, 3), "dir": "in" if incoming else "out", "data": redact(incoming, text)}
             if not incoming and self.bot_busy:

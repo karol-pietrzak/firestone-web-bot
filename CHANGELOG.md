@@ -2,6 +2,13 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.41.0 — 2026-12-17
+
+### Changed
+- Ankaa now stays as long as she keeps up, instead of handing over at a fixed stage. The bot learns from the game's saves how fast your other guardians climb at each stage, and keeps Ankaa while the run climbs at least as fast with her. She hands over when she falls behind or is stuck on one stage for 3 minutes. In a test run she kept up to about stage 1930, where the fixed switch was at 1550. New setting **Keep Ankaa while she keeps up** (on); turn it off to use the fixed stage again.
+- Beer for game tokens: the bot reads how much beer you have from the game's own data and goes to the Tavern only when there is enough for a trade, plus a check twice a day for beer from rewards. Before, it went every 4 hours.
+- Battle pass: checked after each daily reset, when its challenges move, and otherwise twice a day, instead of every 3 hours. The game's data doesn't say the pass points, so a short look is still needed to know whether a reward waits.
+
 ## 0.40.2 — 2026-12-17
 
 ### Fixed

@@ -120,7 +120,8 @@ SECTIONS: list[Section] = [
             "game's data, so it only "
             "opens the Magic quarter when a switch is due."),
     Section("tasks.tavern_beer", "Tavern: beer for game tokens", [_enabled(True)],
-            help="Every 4 hours: Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. "
+            help="Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. The game's data says "
+                 "how much beer there is, so the bot goes only when a trade is possible (and twice a day anyway). "
                  "The offers paid with gems are never pressed."),
     Section("tasks.scarab_token", "Scarab's game: free Pharaoh's token", [_enabled(True)],
             help="Once a day after the reset: the free Pharaoh's token in the Scarab's game market (Daily deals)."),
@@ -155,7 +156,8 @@ SECTIONS: list[Section] = [
     Section("tasks.quests", "Quests", [_enabled(True)],
             help="Claims finished daily and weekly quests, every hour."),
     Section("tasks.battle_pass", "Battle pass", [_enabled(True)],
-            help="Claims every reached battle pass reward (golden and free), every 3 hours."),
+            help="Claims every reached battle pass reward (golden and free). It looks after each daily reset, "
+                 "when the pass challenges move in the game's data, and otherwise twice a day."),
     Section("tasks.event_prizes", "Event prizes", [_enabled(True)],
             help="Claims rewards waiting in the mailbox (leaderboard prizes) and finished event challenges."),
     Section("tasks.open_chests", "Open chests", [_enabled(True)],

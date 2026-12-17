@@ -116,18 +116,43 @@ def claim_point(img: np.ndarray, card: tuple[int, int]) -> tuple[int, int]:
 
 class BattlePass(Task):
     """Battle pass rewards (Rewards tab): scrolled from the first milestone to the last, every reached reward
-    without a tick is claimed. Challenges count by themselves."""
+    without a tick is claimed. Challenges count by themselves.
+
+    The game's data doesn't say the pass's points, so the bot can't tell from it that a reward waits. It looks
+    after each daily reset, when the pass challenges' counters move in the game's saves (PassProgress), and
+    otherwise every LOOK_ANYWAY: a few trips a day instead of one every 3 hours."""
 
     name = "battle_pass"
     ICON = (1238, 560)
     REWARDS_TAB = (728, 33)
     SCROLL_Y = 660                 # under the free rewards: a drag here never presses one
     MAX_SCROLLS = 12
-    EVERY = timedelta(hours=3)
+    EVERY = timedelta(hours=1)     # at most this often, when needed() says so
+    LOOK_ANYWAY = 12 * 3600
+    SETTLE = 600                   # after the daily reset, the game reloads the pass by itself
+
+    def __init__(self, settings=None):
+        super().__init__(settings)
+        self._looked: float | None = None
+
+    def needed(self, game) -> bool:
+        from firebot_web.net.socket import last_daily_reset
+
+        if self._looked is None:
+            return True
+        now = time.time()
+        if now - self._looked >= self.LOOK_ANYWAY:
+            return True
+        reset = last_daily_reset(now) + self.SETTLE
+        if self._looked < reset <= now:
+            return True
+        moved = getattr(getattr(getattr(game, "socket", None), "battle_pass", None), "changed_at", None)
+        return moved is not None and moved > self._looked
 
     def run(self, game: Game) -> datetime:
         from firebot_web.tasks.more import same_view
 
+        self._looked = time.time()
         game.home()
         game.click(self.ICON, wait=2.0)
         game.click(self.REWARDS_TAB, wait=1.5)

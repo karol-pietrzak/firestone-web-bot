@@ -138,7 +138,10 @@ Claim (finished quests are listed first), each confirmed by the server. Grey Cla
 orange arrows (shortcuts to a quest's screen) are never pressed.
 
 ### Battle pass
-Every 3 hours: open the battle pass, Rewards tab, scroll to the first milestone, then step right to the
+When to look: after each daily reset (+10 min), when the pass challenges' counters change in the game's own
+save (`loclaPogChallenges`; at most hourly), and otherwise every 12 hours. The pass's points are not in the
+game's data, so whether a reward waits can't be known without opening it.
+Open the battle pass, Rewards tab, scroll to the first milestone, then step right to the
 last. A milestone is reached when its hexagon on the track is green; each reached reward (golden pass
 above the track, free below) without a green tick is pressed, confirmed by the server. Challenges count
 by themselves.
