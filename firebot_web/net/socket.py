@@ -238,6 +238,60 @@ class TimerState:
             pass
 
 
+_POG = re.compile(r'loclaPogChallenges\\*"\s*:\s*(\[[^\]]*\])')
+
+
+class PassProgress:
+    """When the battle pass challenges last moved: the game's own save carries their counters
+    (loclaPogChallenges). The pass's points aren't in the data, so a change here is the sign that a milestone
+    may have been reached. `changed_at` is None until a change is seen."""
+
+    def __init__(self) -> None:
+        self._last: str | None = None
+        self.changed_at: float | None = None
+
+    def on_save(self, now: float, text: str) -> None:
+        if "loclaPogChallenges" not in text or not text.startswith("UpdateCharacter"):
+            return
+        m = _POG.search(text)
+        if not m:
+            return
+        if self._last is not None and m.group(1) != self._last:
+            self.changed_at = now
+        self._last = m.group(1)
+
+
+class BeerState:
+    """The Tavern's beer, from the game's own data (no screen). The currency list at login and after each daily
+    reset (CurrenciesLoadReply) gives the amount; beer delivered while playing (TavernAskForBeersReply, "q") is
+    added and each trade (TavernTradeBeersReply) takes BEER_PER_TRADE. Beer is currency 14 (checked against
+    every load, delivery and trade of 2026-12-14..17). None until the list arrives."""
+
+    CURRENCY = "14"
+    PER_TRADE = 1500
+
+    def __init__(self) -> None:
+        self.beer: int | None = None
+
+    def on_message(self, msg: Message) -> None:
+        if not msg.incoming or not msg.data:
+            return
+        first = msg.data[0]
+        try:
+            if msg.name == "CurrenciesLoadReply" and isinstance(first, dict):
+                for c in first.get("curs") or []:
+                    if c.get("t") == "Currency" and str(c.get("c")) == self.CURRENCY:
+                        self.beer = int(c["q"])
+            elif self.beer is None:
+                return
+            elif msg.name == "TavernAskForBeersReply" and isinstance(first, dict):
+                self.beer += int(first.get("q") or 0)
+            elif msg.name == "TavernTradeBeersReply":
+                self.beer = max(0, self.beer - self.PER_TRADE * (int(first) if int(first) > 0 else 1))
+        except (TypeError, ValueError, KeyError):
+            pass
+
+
 class CollectionState:
     """What the player owns, as the server lists it: `beasts` and `artifacts` {code: (rarity, level)} and
     `heroes` (codes). None until the list arrives (at login, and when the Scarab's game / Tavern loads). The
@@ -419,6 +473,10 @@ class GameSocket:
         self.daily = DailyClaims()
         self.timers = TimerState()
         self.collection = CollectionState()
+        self.beer = BeerState()
+        self.battle_pass = PassProgress()
+        from firebot_web.analytics.stage_pace import StagePace
+        self.pace = StagePace()          # how fast each guardian climbs (guardian switch)
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -448,6 +506,10 @@ class GameSocket:
         stage = run_stage(text)
         if stage is not None and stage != self.stage:
             self.stage, self.stage_since = stage, now
+        if stage is not None and not incoming:
+            self.pace.add(now, stage, self.guardian, self.last_empowerment)
+        if not incoming:
+            self.battle_pass.on_save(now, text)
         with (LOG_DIR / f"ws-{date.today().isoformat()}.jsonl").open("a") as log:
             row = {"t": round(now, 3), "dir": "in" if incoming else "out", "data": redact(incoming, text)}
             if not incoming and self.bot_busy:
@@ -466,6 +528,7 @@ class GameSocket:
         self.daily.on_message(msg)
         self.timers.on_message(msg)
         self.collection.on_message(msg)
+        self.beer.on_message(msg)
         if msg.name == "GetSystemMailsReply":
             try:
                 self.mail.on_message(msg, json.loads(text))

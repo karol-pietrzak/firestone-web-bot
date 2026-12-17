@@ -105,18 +105,23 @@ SECTIONS: list[Section] = [
     ]),
     Section("tasks.guardian_switch", "Guardian: Ankaa early in a run", [
         _enabled(True),
+        Field("follow_pace", "Keep Ankaa while she keeps up", "bool", True,
+              help="Ankaa stays as long as the run climbs as fast with her as it did with your other guardians at "
+                   "the same stage in the last runs, and hands over when she is slower or stuck on a stage for 3 "
+                   "minutes. So the switch follows her damage, not a fixed stage. Off: the stage below."),
         Field("switch_stage", "Switch away from Ankaa at stage", "int", 1300, min=1, max=100000,
-              help="Where Ankaa stops killing the enemies in one hit."),
+              help="Where Ankaa stops killing the enemies in one hit (used when the option above is off)."),
         Field("late_guardian", "Then use", "choice", "strongest",
               options=[("strongest", "The one with the most damage"), (1, "Vermilion"), (0, "Grace"), (3, "Azhar")]),
-    ], help="Ankaa's area attack clears whole waves early in a run. Below the stage above the bot makes Ankaa the "
-            "active guardian, from it on the guardian with the most damage (Magic quarter, Main attributes); "
+    ], help="Ankaa's area attack clears whole waves early in a run. Early in a run the bot makes Ankaa the "
+            "active guardian, then (see above) the guardian with the most damage (Magic quarter, Main attributes); "
             "after each switch the new guardian is upgraded to max. Guardians you haven't unlocked (grey portrait) are "
             "never picked; without Ankaa the active guardian is left as it is early in a run. Checked from the "
             "game's data, so it only "
             "opens the Magic quarter when a switch is due."),
     Section("tasks.tavern_beer", "Tavern: beer for game tokens", [_enabled(True)],
-            help="Every 4 hours: Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. "
+            help="Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. The game's data says "
+                 "how much beer there is, so the bot goes only when a trade is possible (and twice a day anyway). "
                  "The offers paid with gems are never pressed."),
     Section("tasks.scarab_token", "Scarab's game: free Pharaoh's token", [_enabled(True)],
             help="Once a day after the reset: the free Pharaoh's token in the Scarab's game market (Daily deals)."),
@@ -151,7 +156,8 @@ SECTIONS: list[Section] = [
     Section("tasks.quests", "Quests", [_enabled(True)],
             help="Claims finished daily and weekly quests, every hour."),
     Section("tasks.battle_pass", "Battle pass", [_enabled(True)],
-            help="Claims every reached battle pass reward (golden and free), every 3 hours."),
+            help="Claims every reached battle pass reward (golden and free). It looks after each daily reset, "
+                 "when the pass challenges move in the game's data, and otherwise twice a day."),
     Section("tasks.event_prizes", "Event prizes", [_enabled(True)],
             help="Claims rewards waiting in the mailbox (leaderboard prizes) and finished event challenges."),
     Section("tasks.open_chests", "Open chests", [_enabled(True)],

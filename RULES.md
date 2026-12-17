@@ -74,7 +74,10 @@ Terms:
    expedition" timer.
 
 ### Tavern: beer for game tokens
-1. Every 4 hours: Town → Tavern → Tavern card, the "+" next to the game tokens opens the Tavern's market.
+0. Go only when the game's data says there are at least 1500 beer: the currency list (currency 14, at login and
+   after the daily reset) plus the beer delivered while playing, minus 1500 a trade. Unknown (no list yet):
+   go. Beer from rewards shows only in the next list, so look at least every 12 hours anyway.
+1. At most every 4 hours: Town → Tavern → Tavern card, the "+" next to the game tokens opens the Tavern's market.
 2. Press the beer offer (5 game tokens for 1500 beer) while its button is green, each confirmed by
    `TavernTradeBeersReply`. The two offers paid with gems are never pressed.
 
@@ -135,7 +138,10 @@ Claim (finished quests are listed first), each confirmed by the server. Grey Cla
 orange arrows (shortcuts to a quest's screen) are never pressed.
 
 ### Battle pass
-Every 3 hours: open the battle pass, Rewards tab, scroll to the first milestone, then step right to the
+When to look: after each daily reset (+10 min), when the pass challenges' counters change in the game's own
+save (`loclaPogChallenges`; at most hourly), and otherwise every 12 hours. The pass's points are not in the
+game's data, so whether a reward waits can't be known without opening it.
+Open the battle pass, Rewards tab, scroll to the first milestone, then step right to the
 last. A milestone is reached when its hexagon on the track is green; each reached reward (golden pass
 above the track, free below) without a green tick is pressed, confirmed by the server. Challenges count
 by themselves.
@@ -235,8 +241,14 @@ Config `switch_stage` (1300), `late_guardian` ("strongest", or the game's number
 is 2. The saves number them so, not in the order of the portraits, Vermilion, Grace, Ankaa, Azhar). Decided from the game's own data (stage and
 `curGuardian` in its saves), checked every few seconds without touching the screen; the Magic quarter opens only
 when a switch is due.
-1. Stage below `switch_stage` and Ankaa not active: show Ankaa, press **Set active**.
-2. From `switch_stage` on and Ankaa active: show Vermilion, Grace and Azhar, read each one's damage (Main
+With `follow_pace` (on), when to hand over follows Ankaa's damage instead of `switch_stage`: the game's saves
+say how many seconds each stage took; the late guardians' time per stage is learned per 50 stages from the last
+3 runs (jumps faster than 1.5 s a stage are offline progress, not climbing). From stage 200 on, Ankaa hands
+over when her last 5 minutes took over 1.1 times the late guardians' time at that stage, or when she has been
+on one stage for 3 minutes. Where nothing was learned she stays. Once she has handed over, the run never goes
+back to her (remembered across restarts); a new run starts with her again.
+1. Stage below `switch_stage` (or, following her pace, a new run) and Ankaa not active: show Ankaa, press **Set active**.
+2. From `switch_stage` on (or when she falls behind) and Ankaa active: show Vermilion, Grace and Azhar, read each one's damage (Main
    attributes), and set the highest active (or the configured guardian).
 3. Then on the main screen buy the guardian's card (6th on the bottom bar) in "Upgrade max" mode, if the gold
    pays for it; the upgrade button goes back to its previous mode.
