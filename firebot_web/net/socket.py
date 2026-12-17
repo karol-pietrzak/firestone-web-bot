@@ -238,6 +238,37 @@ class TimerState:
             pass
 
 
+class BeerState:
+    """The Tavern's beer, from the game's own data (no screen). The currency list at login and after each daily
+    reset (CurrenciesLoadReply) gives the amount; beer delivered while playing (TavernAskForBeersReply, "q") is
+    added and each trade (TavernTradeBeersReply) takes BEER_PER_TRADE. Beer is currency 14 (checked against
+    every load, delivery and trade of 2026-12-14..17). None until the list arrives."""
+
+    CURRENCY = "14"
+    PER_TRADE = 1500
+
+    def __init__(self) -> None:
+        self.beer: int | None = None
+
+    def on_message(self, msg: Message) -> None:
+        if not msg.incoming or not msg.data:
+            return
+        first = msg.data[0]
+        try:
+            if msg.name == "CurrenciesLoadReply" and isinstance(first, dict):
+                for c in first.get("curs") or []:
+                    if c.get("t") == "Currency" and str(c.get("c")) == self.CURRENCY:
+                        self.beer = int(c["q"])
+            elif self.beer is None:
+                return
+            elif msg.name == "TavernAskForBeersReply" and isinstance(first, dict):
+                self.beer += int(first.get("q") or 0)
+            elif msg.name == "TavernTradeBeersReply":
+                self.beer = max(0, self.beer - self.PER_TRADE * (int(first) if int(first) > 0 else 1))
+        except (TypeError, ValueError, KeyError):
+            pass
+
+
 class CollectionState:
     """What the player owns, as the server lists it: `beasts` and `artifacts` {code: (rarity, level)} and
     `heroes` (codes). None until the list arrives (at login, and when the Scarab's game / Tavern loads). The
@@ -419,6 +450,7 @@ class GameSocket:
         self.daily = DailyClaims()
         self.timers = TimerState()
         self.collection = CollectionState()
+        self.beer = BeerState()
         LOG_DIR.mkdir(exist_ok=True)
         cdp = session.context.new_cdp_session(session.page)
         cdp.send("Network.enable")
@@ -466,6 +498,7 @@ class GameSocket:
         self.daily.on_message(msg)
         self.timers.on_message(msg)
         self.collection.on_message(msg)
+        self.beer.on_message(msg)
         if msg.name == "GetSystemMailsReply":
             try:
                 self.mail.on_message(msg, json.loads(text))

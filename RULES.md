@@ -74,7 +74,10 @@ Terms:
    expedition" timer.
 
 ### Tavern: beer for game tokens
-1. Every 4 hours: Town → Tavern → Tavern card, the "+" next to the game tokens opens the Tavern's market.
+0. Go only when the game's data says there are at least 1500 beer: the currency list (currency 14, at login and
+   after the daily reset) plus the beer delivered while playing, minus 1500 a trade. Unknown (no list yet):
+   go. Beer from rewards shows only in the next list, so look at least every 12 hours anyway.
+1. At most every 4 hours: Town → Tavern → Tavern card, the "+" next to the game tokens opens the Tavern's market.
 2. Press the beer offer (5 game tokens for 1500 beer) while its button is green, each confirmed by
    `TavernTradeBeersReply`. The two offers paid with gems are never pressed.
 

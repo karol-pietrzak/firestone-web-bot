@@ -2,7 +2,8 @@
 
 The Tavern building opens a small "Tavern" window with two cards: the Tavern (a card game paid with game
 tokens) and the Scarab's game.
-- Tavern: the "+" next to the token count opens the Tavern's market. Its first offer is 5 game tokens for
+- Tavern: the game's own data says how much beer there is (BeerState), so the bot goes only when a trade is
+  possible. The "+" next to the token count opens the Tavern's market. Its first offer is 5 game tokens for
   1500 beer, a green button while there is enough beer and grey after that. The other two cost gems and are
   never pressed. The server confirms each trade (TavernTradeBeersReply).
 - Scarab's game: its Market (right side) opens on a shop whose Daily deals tab starts with a free Pharaoh's
@@ -30,8 +31,27 @@ class TavernBeer(Task):
     TRADE = (243, 408, 423, 452)           # Tavern's market: the beer offer's button
     EVERY = timedelta(hours=4)
     MAX_TRADES = 20
+    LOOK_ANYWAY = 12 * 3600     # beer also comes from rewards the data shows only later: look twice a day anyway
+
+    def __init__(self, settings=None):
+        super().__init__(settings)
+        self._looked: float | None = None
+
+    @staticmethod
+    def _beer(game) -> int | None:
+        state = getattr(getattr(game, "socket", None), "beer", None)
+        return getattr(state, "beer", None)
+
+    def needed(self, game) -> bool:
+        """Only when the game's data says there is beer for a trade; when it isn't known (no currency list yet),
+        or twice a day anyway, the market is looked at."""
+        beer = self._beer(game)
+        if beer is None or beer >= BEER_PER_TRADE:
+            return True
+        return self._looked is None or time.time() - self._looked >= self.LOOK_ANYWAY
 
     def run(self, game: Game) -> datetime:
+        self._looked = time.time()
         game.go("tavern")
         game.click(self.TOKENS_PLUS, wait=1.5)
         if not game.wait_for("tavern_market", timeout=4):
