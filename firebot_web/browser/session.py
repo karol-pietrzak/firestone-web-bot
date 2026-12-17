@@ -137,6 +137,25 @@ class GameSession:
                 continue
         return False
 
+    def page_age(self) -> float:
+        """Seconds since the game page last loaded."""
+        return self.page.evaluate("performance.now()") / 1000
+
+    def reload_with_fresh_files(self) -> None:
+        """Empty Chrome's cache of downloaded files, then reload the page.
+
+        The game can be updated in place, under the same file names (2026-12-17 15:17: v915's code and data
+        changed). Chrome then kept the old code from its cache while the game fetched the new data, and the
+        game crashed while loading ("memory access out of bounds", stuck at 90%) on every reload. Only the
+        cache goes: logins, cookies and the game's own saved settings stay."""
+        cdp = self.context.new_cdp_session(self.page)
+        try:
+            cdp.send("Network.clearBrowserCache")
+        finally:
+            cdp.detach()
+        self.page.reload(wait_until="domcontentloaded")
+        self._canvas = None
+
     # --- canvas ----------------------------------------------------------------------------------
 
     def find_canvas(self) -> CanvasBox | None:

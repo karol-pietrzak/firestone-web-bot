@@ -40,6 +40,10 @@ Terms:
   screen is recognised. Popups offering a free "collect" are collected, never a paid option.
 - Reloading the page is a last resort, only when the game is frozen (no frames drawn, picture unchanged
   for several minutes) or disconnected. After a reload, the startup steps above run again.
+- A game page that has loaded for 3 minutes without showing the game is stuck: empty Chrome's cache of
+  downloaded files and reload, at most once every 30 minutes. (The game can be updated under the same file
+  names; Chrome then mixes its old cached code with the new data and the game crashes at 90% on every
+  reload. Logins, cookies and the game's saved settings are kept.)
 
 ### Level requirements
 
