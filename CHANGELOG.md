@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.40.1 — 2026-12-17
+
+### Fixed
+- Changes to the queue (+15, +1 h, setting a time, dragging tasks into a new order, Hold) now take effect at once. Before, while a task was running they waited until it finished, so the queue looked like it ignored them.
+- Pause now stops the bot at once, even in the middle of a task, instead of letting the task finish first. The game is left as it is so you can take over, and the stopped task runs first after you press Resume.
+
 ## 0.40.0 — 2026-12-17
 
 ### Changed

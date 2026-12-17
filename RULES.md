@@ -27,6 +27,10 @@ Terms:
 6. A task that makes no progress for `max_task_runtime` seconds (default 120, range 10–3600) is aborted.
 7. Fillers (AutoUpgrade, AutoSkill, §3) run only when no task is ready, showing a badge, running, or due
    within 30 seconds.
+8. **Pause** stops a running task or filler at its next click, drag, key press or wait; the game is left as it
+   is (no recovery), and the task is due again, so it runs first after Resume.
+9. Queue edits from the queue view (time, +15/+1 h, drag before/after, hold, release) apply at once, also while a
+   task runs.
 
 ### Startup and reloads
 

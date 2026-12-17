@@ -458,3 +458,46 @@ def test_map_plan_from_data():
     assert t.plan_from_data(game, {"StartMapMission", "CompleteMapMission"}) is None   # a squad may be free
     game.socket.map.ends = None
     assert t.plan_from_data(game, {"StartMapMission"}) is None
+
+
+def test_queue_edits_apply_at_once_even_mid_task(setup):
+    """17 Dec 2026: edits made while a task ran waited for its end (all applied together at 10:07:37)."""
+    s = setup()
+    now = datetime.now()
+    s.next_run = {"a": now + timedelta(minutes=10), "b": now + timedelta(minutes=20)}
+    s.control.request_edit("a", "delay", 15)           # from the page's thread, no step() in between
+    assert s.next_run["a"] >= now + timedelta(minutes=24)
+    s.control.request_edit("b", "before", "a")
+    assert s.next_run["b"] < s.next_run["a"]
+    assert s.control.queue_edits == []
+
+
+def test_pause_stops_a_running_task(setup):
+    from firebot_web.game import Paused
+
+    class Game(FakeGame):
+        def sleep(self, s):
+            if self.interrupt():
+                raise Paused()
+            self.slept += s
+
+    class Long(FakeTask):
+        def run(self, game):
+            self.runs += 1
+            game.sleep(1)
+            control.set_paused(True)                    # you press Pause mid-task
+            game.sleep(1)
+            self.finished = True
+            return datetime.now() + timedelta(hours=1)
+
+    game = Game()
+    task = Long("a")
+    s = setup(game, [task, FakeTask("b")])
+    control = s.control
+    s.run_task(task)
+    assert not getattr(task, "finished", False)
+    assert s.next_run["a"] <= datetime.now()            # runs again after Resume
+    assert game.homed == 0                              # the game is left as it is for you
+    assert s.current is None and not s._acting
+    assert any("a stopped: paused" in line for line in control.log)
+    game.sleep(1)                                       # outside a task, waits work while paused

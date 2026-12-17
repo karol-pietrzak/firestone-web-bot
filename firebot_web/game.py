@@ -67,6 +67,11 @@ class NavigationError(RuntimeError):
     pass
 
 
+class Paused(BaseException):
+    """Raised at the bot's next click or wait once you press Pause in the middle of a task: the task stops there
+    instead of finishing. A BaseException, so a task's own `except Exception` can't swallow it."""
+
+
 class Game:
     def __init__(self, session: GameSession, socket: GameSocket, interaction_delay: float = 1.0):
         self.session = session
@@ -74,6 +79,7 @@ class Game:
         self.delay = interaction_delay
         self._reloading = False
         self.say = print   # the scheduler points this at the activity log
+        self.interrupt = lambda: False   # the scheduler: True once a running task must stop (Pause pressed)
 
     # --- primitives ------------------------------------------------------------------------------
 
@@ -87,18 +93,25 @@ class Game:
             img = cv2.resize(img, v.GAME_SIZE, interpolation=cv2.INTER_AREA)
         return img
 
+    def _check(self) -> None:
+        if self.interrupt():
+            raise Paused()
+
     def click(self, point: tuple[int, int], wait: float | None = None) -> None:
+        self._check()
         sx, sy = self._scale()
         self.session.click(point[0] * sx, point[1] * sy)
         self.sleep(self.delay if wait is None else wait)
 
     def drag(self, start: tuple[int, int], end: tuple[int, int], wait: float = 0.8) -> None:
+        self._check()
         sx, sy = self._scale()
         self.session.drag((start[0] * sx, start[1] * sy), (end[0] * sx, end[1] * sy))
         self.sleep(wait)
 
     def sleep(self, seconds: float) -> None:
         """Wait while still processing browser events (socket messages arrive during waits)."""
+        self._check()
         self.session.page.wait_for_timeout(seconds * 1000)
 
     def screen(self) -> str | None:
@@ -181,6 +194,7 @@ class Game:
                 f"{self.save_shot(f'weak-{screen}', img)})")
 
     def press(self, key: str) -> None:
+        self._check()
         self.session.page.keyboard.press(key)
 
     def back_to(self, screen: str, attempts: int = 5) -> bool:
