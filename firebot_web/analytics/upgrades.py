@@ -72,9 +72,11 @@ def _step(row: dict, spent: int, total: float, have: int, gain: float, cost: int
                 total_cost=spent, total_gain_pct=round((math.exp(total) - 1) * 100, 1), affordable=spent <= have)
 
 
-def soulstone_plan(heroes: list[dict], party: list[int], dust: int, steps: int = 10) -> list[dict]:
+def soulstone_plan(heroes: list[dict], party: list[int], dust: int, steps: int = 10,
+                   focus: str = "both") -> list[dict]:
     """The next soulstone enchants by progress per soulstone dust: party damage (slot 0 of a party hero by its
-    share of the damage, slot 5 for every hero) and gold (slot 3, counted as the damage it buys: GOLD_WORTH)."""
+    share of the damage, slot 5 for every hero) and gold (slot 3), on par as model.GOLD_WORTH weighs them, or
+    one of them alone (`focus`)."""
     heroes = [dict(h, soulstonesRaw=[dict(x) for x in h.get("soulstonesRaw", [])]) for h in heroes]
 
     def shares() -> dict:
@@ -98,7 +100,7 @@ def soulstone_plan(heroes: list[dict], party: list[int], dust: int, steps: int =
                 dmg = math.log(ratio) if slot == 5 else (math.log(1 + (ratio - 1) * sh[h["code"]])
                                                          if slot == 0 and h["code"] in sh else 0.0)
                 gold = math.log(ratio) if slot == 3 else 0.0
-                gain = progress(dmg, gold)
+                gain = progress(dmg, gold, focus)
                 if gain <= 0:
                     continue
                 cost, confirmed = soulstone_cost(level, slot)
@@ -245,6 +247,8 @@ def plans(store, heroes: list[dict], party: list[int], currencies: dict, jobs: d
     soul_dust = max(0, currencies.get(SOULSTONE_DUST, 0) - sum(soulstone_cost(e, s)[0] for _, s, e in soul_done
                                                                if s in SOULSTONE_SLOTS))
     out["soulstones_plan"] = soulstone_plan(soul_heroes, party, soul_dust)
+    for focus in ("damage", "gold"):
+        out[f"soulstones_plan_{focus}"] = soulstone_plan(soul_heroes, party, soul_dust, focus=focus)
     out["soulstones_currency"] = soul_dust
     formation = crew_model.formation_of(store)
     if formation:

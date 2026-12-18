@@ -156,8 +156,8 @@ Settings and logs are kept in `~/Library/Application Support/FirestoneBot` (macO
 **Analytics → Next upgrades**: what to enchant next, in large print, and the next enchants in the order that
 gains the most per crystal or dust, each with the item's effect before and after, its cost and running totals
 that show how far what you have reaches (the dashed line). Gear and soulstones count progress: party damage
-(every item is its own multiplier, so an enchant that doubles an item's effect doubles the damage) and gold, as
-the damage it buys (×2 gold pays for about 6 hero levels, worth about +21% damage).
+(every item is its own multiplier, so an enchant that doubles an item's effect doubles the damage) and gold, on
+par: ×2 gold counts as much as ×2 damage. A filter above the plan ranks by damage only or gold only.
 
 ![Machine priority: the machines in order, each with its measured strength and its job](docs/screenshots/machine-priority.png)
 **War machines → Machine priority**: put the machines in the order you want with the arrows and give each a job,

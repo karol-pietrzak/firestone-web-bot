@@ -442,6 +442,7 @@
   </section>
   <section class="card" id="up-card"><h2 style="margin:0">Next upgrades</h2>
     <div class="ptabs" id="up-tabs"></div>
+    <div class="ptabs" id="up-focus"></div>
     <div id="up-next"></div>
     <p class="help" id="up-note"></p>
     <div class="scroll"><table class="t plan" id="up-plan"></table></div>
@@ -1037,9 +1038,12 @@ async function loadRuns() {
 const itemLabel = o => el('span', {}, el('span', {}, o.rarity), ' ', el('span', {}, o.slot), ` ${o.from} → ${o.to}`,
   o.becomes ? ' ' : '', o.becomes ? `(becomes ${o.becomes})` : '');
 // A gold item's gain: what the gold is worth in damage, with the gold itself beside it.
-const goldNote = o => o.gold_pct > 0 ? [' ', el('span', {class: 'mini'}, `(gold +${fmt(o.gold_pct)}%)`)] : [];
+const goldNote = o => o.gold_pct > 0 && o.damage_pct > 0 ? [' ', el('span', {class: 'mini'}, `(gold +${fmt(o.gold_pct)}%)`)] : [];
 const UPGRADE_KINDS = [['gear', 'Gear', 'void crystals'], ['soulstones', 'Soulstones', 'soulstone dust']];
 let upgradeKind = 'gear';
+// What the plan counts: damage and gold on par, or one of them alone.
+const UPGRADE_FOCUS = [['both', 'Damage + gold'], ['damage', 'Damage only'], ['gold', 'Gold only']];
+let upgradeFocus = localStorage.getItem('upgradeFocus') || 'both';
 
 function showUpgrades(r) {
   const kinds = UPGRADE_KINDS.filter(([k]) => k === 'gear' || r[k + '_plan']);
@@ -1048,7 +1052,11 @@ function showUpgrades(r) {
     {class: k === upgradeKind ? 'on' : '', onclick: () => { upgradeKind = k; showUpgrades(r); }}, label)) : []));
   const [, , currency] = kinds.find(([k]) => k === upgradeKind);
   const jewels = upgradeKind === 'jewels';
-  const plan = (upgradeKind === 'gear' ? r.upgrade_plan : r[upgradeKind + '_plan']) || [];
+  if (!UPGRADE_FOCUS.some(([f]) => f === upgradeFocus)) upgradeFocus = 'both';
+  $('#up-focus').replaceChildren(...UPGRADE_FOCUS.map(([f, label]) => el('button',
+    {class: f === upgradeFocus ? 'on' : '', onclick: () => { upgradeFocus = f; localStorage.setItem('upgradeFocus', f); showUpgrades(r); }}, label)));
+  const key = (upgradeKind === 'gear' ? 'upgrade_plan' : upgradeKind + '_plan') + (upgradeFocus === 'both' ? '' : '_' + upgradeFocus);
+  const plan = r[key] || [];
   const have = upgradeKind === 'gear' ? r.void_crystals : r[upgradeKind + '_currency'];
   const first = plan[0];
   const times = pct => '×' + (1 + pct / 100).toLocaleString(undefined, {maximumFractionDigits: pct < 900 ? 2 : 0});
@@ -1058,6 +1066,8 @@ function showUpgrades(r) {
   if (!first) {
     $('#up-next').replaceChildren(el('div', {class: 'next none'}, el('div', {}, el('div', {class: 'big'}, 'Nothing to upgrade'),
       el('div', {class: 'meta'}, jewels ? 'No jewel of a hero on a war machine can be enchanted further.'
+        : upgradeFocus === 'gold' ? (upgradeKind === 'soulstones' ? 'Every gold soulstone is at its maximum level.'
+          : 'Every item that adds gold is at its maximum level.')
         : upgradeKind === 'soulstones' ? 'Every soulstone that adds party damage is at its maximum level.'
         : 'Every item that adds party damage is at its maximum level.'))));
     $('#up-plan').replaceChildren(); $('#up-note').textContent = ''; return;
@@ -1076,17 +1086,21 @@ function showUpgrades(r) {
         upgradeKind === 'gear' && r.void_crystals_at
           ? `balance seen at ${new Date(r.void_crystals_at * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}; open the Hall of heroes to update it` : '')),
     el('div', {style: 'text-align:right'}, el('div', {class: 'gainbig'}, `+${fmt(first.gain_pct)}%`),
-      el('div', {class: 'meta'}, first.gold_pct > 0 ? `gold +${fmt(first.gold_pct)}%, worth this much damage`
-        : 'party damage', ' ', `(${times(first.gain_pct)})`))));
+      el('div', {class: 'meta'}, first.gold_pct > 0 && first.damage_pct > 0 ? 'damage and gold'
+        : first.gold_pct > 0 ? 'gold' : 'party damage', ' ', `(${times(first.gain_pct)})`))));
   const reach = plan.filter(o => o.affordable).length;
   $('#up-note').replaceChildren(reach ? `Your ${fmt(have)} ${currency} cover the first ${reach} of these:` : '',
     reach ? ' ' : '', jewels ? `all ${reach || plan.length} together give ${times(plan[(reach || plan.length) - 1].total_gain_pct)} war machine stats.`
+      : upgradeFocus === 'damage' ? `all ${reach || plan.length} together give ${times(plan[(reach || plan.length) - 1].total_gain_pct)} party damage.`
+      : upgradeFocus === 'gold' ? `all ${reach || plan.length} together give ${times(plan[(reach || plan.length) - 1].total_gain_pct)} gold.`
       : `all ${reach || plan.length} together give ${times(plan[(reach || plan.length) - 1].total_gain_pct)} progress.`,
     ' ', 'Each step is chosen after the ones before it, so an item can come back once its next level is worth it.',
     ' ', jewels ? 'A jewel raises the stats of the war machine its hero crews, in proportion to what it adds to the crew bonus of that machine.'
+      : upgradeFocus === 'gold' ? 'Every item is its own multiplier: a Ring at +1,000,000% multiplies gold by 10,001, so doubling its effect doubles the gold.'
       : 'Every item is its own multiplier: an item at +1,000,000% multiplies damage by 10,001, so doubling its effect doubles the damage.',
-    jewels ? '' : ' ', jewels ? '' : 'Progress counts damage and gold together: gold buys hero levels, so ×2 gold (a Ring or a gold soulstone) is worth about +21% damage. More damage reaches further stages, which bring more gold and Firestones.');
-  const head = row(['#', 'Hero', 'Item', 'Item effect', jewels ? 'War machine' : 'Progress', 'Cost', 'Per 1,000', 'Total cost', 'Total'], true);
+    jewels || upgradeFocus !== 'both' ? '' : ' ', jewels || upgradeFocus !== 'both' ? '' : 'Progress counts damage and gold on par: ×2 gold (a Ring or a gold soulstone) counts as much as ×2 damage. Pick Damage only or Gold only above to rank by one of them.');
+  const head = row(['#', 'Hero', 'Item', 'Item effect', jewels ? 'War machine' : upgradeFocus === 'damage' ? 'Damage'
+    : upgradeFocus === 'gold' ? 'Gold' : 'Progress', 'Cost', 'Per 1,000', 'Total cost', 'Total'], true);
   [3, 5, 6, 7, 8].concat(jewels ? [] : [4]).forEach(c => head.cells[c].classList.add('num'));
   $('#up-plan').replaceChildren(head,
     ...plan.map((o, i) => {
