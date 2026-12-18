@@ -111,15 +111,18 @@ def test_upgrade_plan_orders_by_gain_per_crystal_and_counts_held_seals():
     assert all(b["total_cost"] == a["total_cost"] + b["cost"] for a, b in zip(plan, plan[1:]))
 
 
-def test_gold_counts_as_the_damage_it_buys():
+def test_gold_counts_on_par_with_damage_and_each_can_be_alone():
     from firebot_web.analytics.model import GOLD_WORTH, upgrade_plan
-    assert abs(2 ** GOLD_WORTH - 1.215) < 0.01          # x2 gold buys ~6 hero levels: about +21% damage
-    # a cheap ring (x2 gold) and a dearer wrist (x2 damage for all heroes)
+    assert GOLD_WORTH == 1.0                             # x2 gold counts as x2 damage
+    # a ring (x2 gold) and a wrist (x2 damage for all heroes)
     heroes = [{"code": 0, "gearsRaw": [{"s": 6, "r": 3, "e": 0}, {"s": 3, "r": 4, "e": 6}], "gearSealsRaw": {}}]
     plan = upgrade_plan(heroes, party=[], crystals=10_000, steps=3)
     ring = next(p for p in plan if p["slot"] == "Ring")
-    assert ring["gold_pct"] == 100.0 and ring["damage_pct"] == 0.0 and abs(ring["gain_pct"] - 21.5) < 0.5
-    assert plan[0]["slot"] == "Ring"                     # 120 crystals for x1.21 beats 3,840 for x2
+    assert ring["gold_pct"] == 100.0 and ring["damage_pct"] == 0.0 and ring["gain_pct"] == 100.0
+    damage = upgrade_plan(heroes, party=[], crystals=10_000, steps=3, focus="damage")
+    gold = upgrade_plan(heroes, party=[], crystals=10_000, steps=3, focus="gold")
+    assert damage and all(p["slot"] == "Wrist" for p in damage)
+    assert gold and all(p["slot"] == "Ring" for p in gold)
 
 
 def test_gold_soulstone_is_in_the_plan():
@@ -127,3 +130,4 @@ def test_gold_soulstone_is_in_the_plan():
     heroes = [{"code": 0, "gearsRaw": [], "soulstonesRaw": [{"s": 3, "r": 2, "e": 1}]}]
     plan = soulstone_plan(heroes, party=[], dust=1000)
     assert plan and plan[0]["slot"] == "Gold soulstone" and plan[0]["gold_pct"] > 0 and plan[0]["damage_pct"] == 0
+    assert soulstone_plan(heroes, party=[], dust=1000, focus="damage") == []

@@ -2,6 +2,14 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.43.0 — 2026-12-18
+
+### Changed
+- Next upgrades: gold now counts the same as damage. ×2 gold from a Ring or a gold soulstone counts as much as ×2 damage. Before, gold was counted as only the hero levels it buys (×2 gold about +21% damage), so Rings were almost never suggested. With your gear, Rings now come right after the two best Wrists.
+
+### Added
+- Next upgrades: a filter above the plan, **Damage + gold**, **Damage only** or **Gold only**, for gear and soulstones. The page remembers your choice.
+
 ## 0.42.1 — 2026-12-18
 
 ### Changed

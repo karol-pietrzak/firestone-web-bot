@@ -193,11 +193,12 @@ def enchant_step(rarity: int, level: int, slot: int, seals: set[int]) -> tuple[i
     return new_rarity, level + 1, ratio
 
 
-# What gold is worth in damage. Gold buys hero levels: each level costs x1.12 more, and levels multiply damage by
-# 2 every 25 and 1.5 more every 100 (milestone_info). So x2 gold buys ~6.1 levels on every hero, worth x1.21
-# damage: gold x g is worth damage x g^GOLD_WORTH. More damage reaches further stages, which bring more gold and
-# Firestones, so damage and gold-as-damage are counted together as progress.
-GOLD_WORTH = math.log(2 ** (1 / 25) * 1.5 ** (1 / 100)) / math.log(1.12)
+# What gold is worth next to damage in the upgrade plans: on par (x2 gold counts as x2 damage, the player's call,
+# 2026-12-18). Gold buys hero levels, and more levels reach further stages, which bring more gold and Firestones;
+# a model of hero levels alone (each level x1.12 dearer, x2 damage every 25, x1.5 every 100) put x2 gold at only
+# ~+21% damage, which kept every Ring at the bottom of the list. The plans can also count one of them alone (FOCUS).
+GOLD_WORTH = 1.0
+FOCUS = {"both": (1.0, GOLD_WORTH), "damage": (1.0, 0.0), "gold": (0.0, 1.0)}
 
 
 def gold_gain(slot: int, ratio: float) -> float:
@@ -205,9 +206,10 @@ def gold_gain(slot: int, ratio: float) -> float:
     return math.log(ratio) if "gold" in SLOTS[slot][3] else 0.0
 
 
-def progress(damage_log: float, gold_log: float) -> float:
-    """Damage and gold together, gold counted as the damage it buys (GOLD_WORTH)."""
-    return damage_log + GOLD_WORTH * gold_log
+def progress(damage_log: float, gold_log: float, focus: str = "both") -> float:
+    """What a plan counts: damage and gold together (gold weighed by GOLD_WORTH), or one of them alone."""
+    wd, wg = FOCUS[focus]
+    return wd * damage_log + wg * gold_log
 
 
 def gain_fields(damage_log: float, gold_log: float) -> dict:
@@ -227,9 +229,10 @@ def damage_gain(slot: int, ratio: float, code: int, shares: dict) -> float:
     return 0.0
 
 
-def upgrade_plan(heroes: list[dict], party: list[int], crystals: int, steps: int = 10) -> list[dict]:
-    """The next `steps` enchants in the order that gains the most progress (party damage, and gold as the damage
-    it buys: GOLD_WORTH) per void crystal, each chosen
+def upgrade_plan(heroes: list[dict], party: list[int], crystals: int, steps: int = 10,
+                 focus: str = "both") -> list[dict]:
+    """The next `steps` enchants in the order that gains the most progress (party damage and gold, on par; or
+    one of them alone: `focus`) per void crystal, each chosen
     after the ones before it (an enchanted item costs more and may gain more or less next time; a weapon
     enchant shifts the party's damage shares). Running totals say how far the crystals you have reach."""
     heroes = [dict(h, gearsRaw=[dict(g) for g in h.get("gearsRaw", [])]) for h in heroes]
@@ -251,7 +254,7 @@ def upgrade_plan(heroes: list[dict], party: list[int], crystals: int, steps: int
                 if step is None:
                     continue
                 dmg, gold = damage_gain(g["s"], step[2], h["code"], sh), gold_gain(g["s"], step[2])
-                gain = progress(dmg, gold)
+                gain = progress(dmg, gold, focus)
                 if gain <= 0:
                     continue
                 cost, confirmed = enchant_cost(g.get("e", 0), SLOTS[g["s"]][1])
@@ -492,6 +495,8 @@ def build_report(store, live=None, jobs=None) -> dict:
         "heroes": sorted(hero_rows, key=lambda r: (not r["in_party"], r["name"])),
         "damage_plan": damage_plan[:15],
         "upgrade_plan": upgrade_plan(heroes, party, crystals),
+        "upgrade_plan_damage": upgrade_plan(heroes, party, crystals, focus="damage"),
+        "upgrade_plan_gold": upgrade_plan(heroes, party, crystals, focus="gold"),
         **_other_plans(store, heroes, party, currencies, jobs),
         "goals": _goals(store, heroes, crystals),
         "buff_sources": _buffs(heroes),
@@ -500,8 +505,8 @@ def build_report(store, live=None, jobs=None) -> dict:
                                                       not x["in_party"])),
         "notes": [
             "One enchant level roughly doubles that item's effect, so the plan ranks by progress gained per void "
-            "crystal: party damage, and gold counted as the damage it buys (x2 gold buys about 6 hero levels, "
-            "worth about +21% damage).",
+            "crystal: party damage and gold, on par (x2 gold counts as much as x2 damage). The filter above the "
+            "plan ranks by damage only or gold only.",
             "Wrist and Relic boost all heroes from any hero, party or bench, and each item multiplies on its own "
             "(measured: one 480-crystal relic enchant on a bench hero doubled every hero's damage).",
             "A party hero's share of the damage is its base damage (community sheet) x its own weapon; "
