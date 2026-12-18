@@ -2,6 +2,14 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.42.1 — 2026-12-18
+
+### Changed
+- Map rank goal: rank 8 is now known. It's **Vanquisher**: 8 squads, 24 missions, honor effect +50,000% (Hero has +10,000%), read off the game's Rank List. The goal card now shows it as your next rank, and that reaching it makes all main attributes from honor about 5 times higher. Since you reached Hero, the map has confirmed that Hero starts at 14,600 honor and needs 7,500, so Vanquisher starts at 22,100 honor (about 2 weeks at your current pace).
+
+### Fixed
+- The map rank goal ignores map numbers the bot misread (about 1 reading in 8 had a digit too many or too few, such as "1163 / 7500" for 163). Before, one such reading could put a wrong next-rank figure on the card until the next visit.
+
 ## 0.42.0 — 2026-12-18
 
 ### Changed

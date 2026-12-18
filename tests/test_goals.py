@@ -53,3 +53,17 @@ def test_rank_ladder_known_estimated_and_dated():
     assert (ladder[9]["name"], ladder[9]["starts_at"], ladder[9]["source"]) == ("Conqueror", 31100, "guide")
     assert ladder[7]["days"] < ladder[8]["days"] < ladder[9]["days"] < ladder[10]["days"]
     assert ladder[8]["per_day"] > ladder[7]["per_day"]               # one more squad working towards it
+
+
+def test_misread_rank_numbers_are_left_out():
+    from firebot_web.analytics.goals import agreed, rank_forecast
+
+    good = [{"name": "Hero", "progress": p, "needed": 7500, "honor": 14600 + p, "t": 1000.0 * i}
+            for i, p in enumerate((15, 31, 68, 163, 402))]
+    bad = [{"name": "Hero", "progress": 1163, "needed": 7500, "honor": 14763, "t": 3500.0},
+           {"name": "Hero", "progress": 326, "needed": 75006, "honor": 14926, "t": 3600.0},
+           {"name": "Hero", "progress": 258, "needed": 7500, "honor": 148658, "t": 9000.0}]
+    readings = sorted(good + bad, key=lambda r: r["t"])
+    assert agreed(readings) == good
+    f = rank_forecast(readings, [], None)
+    assert f["next_at"] == 22100 and f["honor"] == 15002

@@ -14,7 +14,8 @@ Read off the game's own screens on 2026-12-13:
   map missions task reads them each visit (data/map_rank.json). Rank List: General 5 squads, 16 missions,
   honor effect +400%; Warlord 6, 20, +2,000%; Hero 7, 22, +10,000%. The honor effect x total honor raises all
   main attributes of the heroes. Ranks 1-4: Champion 1, 5, +1%; Lieutenant 2, 8, +5%; Centurion 3, 10, +20%;
-  Commander 4, 14, +100%. Honor per mission ~ squads x duration (scout 30 min: 1, war 2 h: 4, dragon 4 h: 16).
+  Commander 4, 14, +100%; Vanquisher 8, 24, +50,000% (2026-12-18). Hero started at 14,600 honor and needs
+  7,500 (read 2026-12-16), as the +1,500 a rank estimate said. Honor per mission ~ squads x duration (scout 30 min: 1, war 2 h: 4, dragon 4 h: 16).
 """
 
 from __future__ import annotations
@@ -34,10 +35,11 @@ RANK_FILE = ROOT / "data" / "map_rank.json"
 HONOR = "4"
 VOID_CRYSTALS = "1"
 # Map ranks: name -> (rank, squads, missions, honor effect %), as the game's Rank List shows them (ranks 1-7,
-# read 2026-12-13; it lists ranks up to the next one). Squads = the rank's number throughout.
+# read 2026-12-13; it lists ranks up to the next one: rank 8 read 2026-12-18 as Hero). Squads = the rank's number
+# throughout.
 RANKS = {"Champion": (1, 1, 5, 1), "Lieutenant": (2, 2, 8, 5), "Centurion": (3, 3, 10, 20),
          "Commander": (4, 4, 14, 100), "General": (5, 5, 16, 400), "Warlord": (6, 6, 20, 2000),
-         "Hero": (7, 7, 22, 10000)}
+         "Hero": (7, 7, 22, 10000), "Vanquisher": (8, 8, 24, 50000)}
 # Ranks above, from a 2022 walkthrough (kosgames.com, "Firestone Idle RPG: Walkthrough & Achievements Guide"):
 # rank 9 "Conqueror", 9 squads, 9,000 honor "from a total of 31,100"; silver missions (double rewards, twice the
 # squads) from rank 10. Their missions and honor effects aren't known.
@@ -194,10 +196,23 @@ def per_day(points: list[tuple[float, float]], days: float = 3.0) -> float | Non
     return max(0.0, (recent[-1][1] - recent[0][1]) / span * 86400)
 
 
+def agreed(readings: list[dict]) -> list[dict]:
+    """The readings that agree with most others of their rank on where it starts (honor - progress) and how much
+    it needs. The map's numbers are read off the screen, and a few come out with a digit too many or too few
+    (seen 2026-12-16..18: "1163 / 7500" for 163, "75006" for 7500, honor 148658): those are left out."""
+    from collections import Counter
+
+    votes: dict[str, Counter] = {}
+    for r in readings:
+        votes.setdefault(r["name"], Counter())[(r["honor"] - r["progress"], r["needed"])] += 1
+    best = {name: c.most_common(1)[0][0] for name, c in votes.items()}
+    return [r for r in readings if (r["honor"] - r["progress"], r["needed"]) == best[r["name"]]]
+
+
 def learned_starts(readings: list[dict]) -> dict[int, tuple[int, str]]:
     """Rank start honor read off the map: each reading gives its rank's start and the next one's."""
     out = {}
-    for r in readings:
+    for r in agreed(readings):
         info = RANKS.get(r["name"])
         if info:
             start = r["honor"] - r["progress"]
@@ -230,6 +245,7 @@ def rank_forecast(readings: list[dict], honor_history: list[tuple[float, float]]
     """When the next map ranks come, from the latest reading of the map and the honor earned per day. A rank adds
     a squad, and missions pay about the same honor per squad-hour, so each later rank's rate is scaled by its
     squads."""
+    readings = agreed(readings)
     if not readings:
         return {"ready": False, "reason": "The bot reads your map rank when it next opens the map."}
     last = readings[-1]
