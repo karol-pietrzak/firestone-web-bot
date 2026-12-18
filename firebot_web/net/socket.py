@@ -249,6 +249,23 @@ class PassProgress:
     def __init__(self) -> None:
         self._last: str | None = None
         self.changed_at: float | None = None
+        self.claimed: int | None = None          # rewards claimed in this pass, free and golden together
+        self.new_pass_at: float | None = None    # when the game said a new pass started
+
+    def on_message(self, msg: Message) -> None:
+        """LoadPathOfGloryReply (at login and after the daily reset): the claimed rewards, and monthlyReset true
+        on the day a new pass starts (seen 2026-12-01: both lists empty). Fewer claimed than before also means a
+        new pass."""
+        if not msg.incoming or msg.name != "LoadPathOfGloryReply":
+            return
+        data = next((d["pathOfGloryData"] for d in msg.data or [] if isinstance(d, dict) and "pathOfGloryData" in d),
+                    None)
+        if not isinstance(data, dict):
+            return
+        claimed = len(data.get("freeRewardsClaimed") or []) + len(data.get("goldenRewardsClaimed") or [])
+        if data.get("monthlyReset") is True or (self.claimed is not None and claimed < self.claimed):
+            self.new_pass_at = msg.t
+        self.claimed = claimed
 
     def on_save(self, now: float, text: str) -> None:
         if "loclaPogChallenges" not in text or not text.startswith("UpdateCharacter"):
@@ -529,6 +546,7 @@ class GameSocket:
         self.timers.on_message(msg)
         self.collection.on_message(msg)
         self.beer.on_message(msg)
+        self.battle_pass.on_message(msg)
         if msg.name == "GetSystemMailsReply":
             try:
                 self.mail.on_message(msg, json.loads(text))

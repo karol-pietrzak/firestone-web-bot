@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.42.0 — 2026-12-18
+
+### Changed
+- Battle pass: once every milestone is reached and claimed, the bot stops opening the pass until the next one starts (the first daily reset of each month), or earlier if the game's data says a new pass has begun. Before, it kept looking several times a day at a finished pass.
+
 ## 0.41.0 — 2026-12-17
 
 ### Changed
