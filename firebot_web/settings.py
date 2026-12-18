@@ -157,7 +157,8 @@ SECTIONS: list[Section] = [
             help="Claims finished daily and weekly quests, every hour."),
     Section("tasks.battle_pass", "Battle pass", [_enabled(True)],
             help="Claims every reached battle pass reward (golden and free). It looks after each daily reset, "
-                 "when the pass challenges move in the game's data, and otherwise twice a day."),
+                 "when the pass challenges move in the game's data, and otherwise twice a day. Once every milestone "
+                 "is claimed it stops looking until the next pass starts."),
     Section("tasks.event_prizes", "Event prizes", [_enabled(True)],
             help="Claims rewards waiting in the mailbox (leaderboard prizes) and finished event challenges."),
     Section("tasks.open_chests", "Open chests", [_enabled(True)],

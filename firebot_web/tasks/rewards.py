@@ -6,11 +6,13 @@ the game draws paid buttons orange or with a gem.
 
 from __future__ import annotations
 
+import json
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import numpy as np
 
+from firebot_web.config import ROOT
 from firebot_web.game import Game
 from firebot_web.tasks.base import Task, report
 from firebot_web.vision import vision as v
@@ -106,6 +108,37 @@ def battle_pass_claimables(img: np.ndarray) -> list[tuple[int, int]]:
     return out
 
 
+def pass_track_reached(img: np.ndarray) -> bool | None:
+    """Whether every milestone in view is reached: the track under the hexagons is green to its end. A part not
+    reached yet is dark blue (hue ~103, seen 2026-12-08). None when no track is seen."""
+    import cv2
+
+    band = cv2.cvtColor(img[452:461, 170:1250], cv2.COLOR_BGR2HSV)
+    h, s, val = band[..., 0], band[..., 1], band[..., 2]
+    blue = ((h >= 95) & (h <= 112) & (s > 150) & (val < 120)).mean(axis=0) > 0.5
+    green = ((h >= 35) & (h <= 85) & (s > 120) & (val > 120)).mean(axis=0) > 0.5
+    if green.sum() < 200:
+        return None
+    return int(blue.sum()) < 5
+
+
+def pass_key(now: float) -> str:
+    """The battle pass a time falls in: a new one starts with the first daily reset of each month
+    (2026-12-01 10:00 Polish time: monthlyReset, empty lists; "Time left" counted down to it)."""
+    from firebot_web.net.socket import last_daily_reset
+
+    start = datetime.fromtimestamp(last_daily_reset(now), timezone.utc)
+    return f"{start.year}-{start.month:02d}"
+
+
+def next_pass_start(now: float) -> datetime:
+    from firebot_web.net.socket import DAILY_RESET_UTC_HOUR
+
+    year, month = map(int, pass_key(now).split("-"))
+    year, month = (year + 1, 1) if month == 12 else (year, month + 1)
+    return datetime(year, month, 1, DAILY_RESET_UTC_HOUR, tzinfo=timezone.utc)
+
+
 def claim_point(img: np.ndarray, card: tuple[int, int]) -> tuple[int, int]:
     """Where to click to claim a reward: the green Claim button under its card (seen 2026-12-08: clicking the
     card itself does nothing), or the card when there is no button."""
@@ -120,7 +153,10 @@ class BattlePass(Task):
 
     The game's data doesn't say the pass's points, so the bot can't tell from it that a reward waits. It looks
     after each daily reset, when the pass challenges' counters move in the game's saves (PassProgress), and
-    otherwise every LOOK_ANYWAY: a few trips a day instead of one every 3 hours."""
+    otherwise every LOOK_ANYWAY: a few trips a day instead of one every 3 hours.
+
+    Once every milestone is reached and claimed, the pass is done: no more trips until the next pass starts
+    (first daily reset of the month), or until the game's data says a new one began (PassProgress)."""
 
     name = "battle_pass"
     ICON = (1238, 560)
@@ -130,6 +166,7 @@ class BattlePass(Task):
     EVERY = timedelta(hours=1)     # at most this often, when needed() says so
     LOOK_ANYWAY = 12 * 3600
     SETTLE = 600                   # after the daily reset, the game reloads the pass by itself
+    DONE_FILE = ROOT / "data" / "battle_pass.json"   # {"done": pass_key, "at": time}: every reward claimed
 
     def __init__(self, settings=None):
         super().__init__(settings)
@@ -138,9 +175,11 @@ class BattlePass(Task):
     def needed(self, game) -> bool:
         from firebot_web.net.socket import last_daily_reset
 
+        now = time.time()
+        if self.finished(game, now):
+            return False
         if self._looked is None:
             return True
-        now = time.time()
         if now - self._looked >= self.LOOK_ANYWAY:
             return True
         reset = last_daily_reset(now) + self.SETTLE
@@ -148,6 +187,21 @@ class BattlePass(Task):
             return True
         moved = getattr(getattr(getattr(game, "socket", None), "battle_pass", None), "changed_at", None)
         return moved is not None and moved > self._looked
+
+    def finished(self, game, now: float) -> bool:
+        """This pass is done: all claimed at the last look, and no sign of a new pass since."""
+        try:
+            done = json.loads(self.DONE_FILE.read_text())
+        except (OSError, ValueError):
+            return False
+        if not isinstance(done, dict) or done.get("done") != pass_key(now):
+            return False
+        new = getattr(getattr(getattr(game, "socket", None), "battle_pass", None), "new_pass_at", None)
+        return not (new is not None and new > float(done.get("at", 0)))
+
+    def _remember_done(self, now: float) -> None:
+        self.DONE_FILE.parent.mkdir(parents=True, exist_ok=True)
+        self.DONE_FILE.write_text(json.dumps({"done": pass_key(now), "at": now}))
 
     def run(self, game: Game) -> datetime:
         from firebot_web.tasks.more import same_view
@@ -180,10 +234,23 @@ class BattlePass(Task):
                     return datetime.now() + self.EVERY
             before = game.shot()
             game.drag((1000, y), (440, y), wait=1.0)
-            if same_view(before, game.shot(), area):
+            end = game.shot()
+            if same_view(before, end, area):
                 break
+        else:
+            end = None
         if claimed:
             report(game, f"[battle_pass] claimed {claimed}")
+        reached = pass_track_reached(end) if end is not None else None
+        if end is not None and reached is None:
+            game.save_shot("battle-pass-end-unread", end)   # the track wasn't found: kept looking as before
+        if reached and not battle_pass_claimables(end):
+            now = time.time()
+            self._remember_done(now)
+            game.save_shot("battle-pass-done", end)
+            start = next_pass_start(now).astimezone()
+            report(game, f"[battle_pass] every milestone reached and claimed: next look when the new pass starts "
+                         f"({start:%d %b %H:%M})")
         game.home()
         return datetime.now() + self.EVERY
 
