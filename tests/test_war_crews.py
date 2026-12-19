@@ -39,3 +39,19 @@ def test_every_squad_spot_has_its_crew_button():
     squad, crew = load("wm_squad"), load("wm_crew")
     assert all(v.is_green(squad, (x - 18, y - 18, x + 18, y + 18)) for x, y in PENCILS.values())
     assert not any(v.is_green(crew, (x - 18, y - 18, x + 18, y + 18)) for x, y in PENCILS.values())
+
+
+def test_a_hero_on_no_machine_is_learnt_by_elimination(tmp_path):
+    # Seen 2026-12-19: Kramatak (40) had never sat on a machine, so his portrait was never learnt and the
+    # crews change failed every hour. Sentinel's crew: Asmondai, Yamanoth, Valerius; free: Kramatak, Belien.
+    from firebot_web.tasks.war_crews import face, list_cards
+    img = load("wm_crew_unknown")
+    portraits = Portraits(tmp_path)
+    portraits.learn(img, [12, 39, 8])
+    cv2.imwrite(str(tmp_path / "15.png"), face(img, (807, 390)))            # Belien, learnt earlier
+    assert list_cards(img) == [(359, 390), (471, 390), (583, 390), (695, 390), (807, 390)]
+    assert portraits.learn_unknown(img, {12, 39, 8, 15, 40, 99}) is None    # two unknown: no guess
+    assert portraits.learn_unknown(img, {12, 39, 8, 40}) is None            # the cards don't add up: no guess
+    assert portraits.learn_unknown(img, {12, 39, 8, 15, 40}) == 40
+    assert find_face(img, portraits.get(40), LIST_AREA) == (471, 390)
+    assert portraits.learn_unknown(img, {12, 39, 8, 15, 40}) is None        # nothing left to learn

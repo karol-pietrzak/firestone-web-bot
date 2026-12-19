@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.43.1 — 2026-12-19
+
+### Fixed
+- War machine crews: a hero who has never sat on a machine (Kramatak, here) can now be put on one. The bot learns heroes' faces from a machine's crew, so it never saw his, and the crew change failed every hour since yesterday evening. Now, when every other free hero's card is known, the one card left is his.
+
 ## 0.43.0 — 2026-12-18
 
 ### Changed
