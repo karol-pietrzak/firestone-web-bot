@@ -579,6 +579,7 @@
  "needs {0} seal": "{0} Degh poQ",
  "next: {0}'s {1} for {2} jewel dust (not enough dust yet)": "veb: {0} {1}, {2} jewel puH (puH yap Hutlh)",
  "no free speed-up found with {0} left ({1})": "tlhoy nom chenmoHwI' pagh tu'lu', {0} ratlh ({1})",
+ "no message from the game for {0} min: reconnecting to it": "{0} tup Quj QIn tu'lu'be': rarqa'taH",
  "no progress for {0} min": "{0} tup ghoSbe'",
  "not checked yet": "wej nuDlu'",
  "nothing to do": "Qu' tu'lu'be'",

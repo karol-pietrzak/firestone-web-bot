@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import os
+import signal
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Iterator
@@ -84,6 +86,21 @@ class GameSession:
         self.page = page
         self.window_size = window_size
         self._canvas: CanvasBox | None = None
+        self.driver_pid: int | None = None     # the Playwright driver this session talks through
+        self.dead = False                      # set when the connection was cut (see cut_connection)
+
+    def cut_connection(self) -> bool:
+        """End the Playwright driver from another thread, so a call stuck waiting for Chrome fails at once and
+        the runner reconnects. (Seen 2026-12-20: Chrome stopped sending anything at 05:21 while the connection
+        stayed open, and the bot waited on one call for over an hour.) Chrome and the game keep running."""
+        self.dead = True
+        if not self.driver_pid:
+            return False
+        try:
+            os.kill(self.driver_pid, getattr(signal, "SIGKILL", signal.SIGTERM))
+            return True
+        except OSError:
+            return False
 
     # --- setup -----------------------------------------------------------------------------------
 
@@ -341,6 +358,14 @@ def _find_game_page(context: BrowserContext, game_url: str) -> Page | None:
     return None
 
 
+def _driver_pid(manager) -> int | None:
+    """The process id of Playwright's driver (a private detail of Playwright: None when it changes)."""
+    try:
+        return int(manager._client._transport._proc.pid)
+    except (AttributeError, TypeError, ValueError):
+        return None
+
+
 @contextmanager
 def open_game(cfg: BrowserConfig, reload: bool = False, launch: bool = True) -> Iterator[GameSession]:
     """Attach to the bot's Chrome (starting it if needed) and yield a session on the game tab.
@@ -353,7 +378,8 @@ def open_game(cfg: BrowserConfig, reload: bool = False, launch: bool = True) -> 
     """
     if launch:
         start_chrome(cfg)
-    with sync_playwright() as pw:
+    manager = sync_playwright()
+    with manager as pw:
         browser = pw.chromium.connect_over_cdp(f"http://127.0.0.1:{cfg.debug_port}")
         context = browser.contexts[0]
         context.add_init_script(KEEP_ALIVE_SCRIPT)
@@ -366,6 +392,7 @@ def open_game(cfg: BrowserConfig, reload: bool = False, launch: bool = True) -> 
             page.reload(wait_until="domcontentloaded")
 
         session = GameSession(context, page, (cfg.window_width, cfg.window_height))
+        session.driver_pid = _driver_pid(manager)
         session.restore_window(resize=False)   # un-minimise; size is fixed later only if the game needs it
         session.inject_keep_alive()
         session.keep_focused()

@@ -603,7 +603,7 @@ class Scheduler:
                 # Anything unexpected (Chrome closed, OCR missing, a bad config edit...) is reported and
                 # retried with a growing pause instead of ending the bot.
                 failures += 1
-                if failures >= 5 or self.game.session.page.is_closed():
+                if failures >= 5 or getattr(self.game.session, "dead", False) or self.game.session.page.is_closed():
                     raise  # the connection is probably gone: let the runner reconnect from scratch
                 wait = min(300, 10 * failures)
                 self.control.say(f"error: {type(e).__name__}: {e}; retrying in {wait}s "
