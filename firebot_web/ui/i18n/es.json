@@ -419,7 +419,7 @@
  "Takes the hits: health, and armor that cuts what each enemy hit takes off.": "Recibe los golpes: salud, y armadura que reduce lo que quita cada golpe enemigo.",
  "Tank": "Tanque",
  "Tank heroes": "Héroes tanque",
- "Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. The game's data says how much beer there is, so the bot goes only when a trade is possible (and twice a day anyway). The offers paid with gems are never pressed.": "Mercado de la Taberna: 1500 cervezas por 5 fichas de juego, tantas veces como la cerveza lo permita. Los datos del juego dicen cuánta cerveza hay, así que el bot solo va cuando se puede cambiar (y dos veces al día de todos modos). Las ofertas pagadas con gemas nunca se pulsan.",
+ "Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. The game's data says how much beer there is (it is kept across restarts), so the bot goes only when a trade is possible, or when the count hasn't been refreshed for half a day. The offers paid with gems are never pressed.": "Mercado de la Taberna: 1500 cervezas por 5 fichas de juego, tan a menudo como la cerveza lo permita. Los datos del juego dicen cuánta cerveza hay (se guarda entre reinicios), así que el bot va solo cuando un cambio es posible, o cuando la cuenta no se ha actualizado en medio día. Las ofertas pagadas con gemas nunca se pulsan.",
  "Tavern: beer for game tokens": "Taberna: cerveza por game tokens",
  "Team": "Equipo",
  "Team bonus": "Bonificación del equipo",

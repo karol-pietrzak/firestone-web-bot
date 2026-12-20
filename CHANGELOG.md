@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.43.3 — 2026-12-20
+
+### Changed
+- Tavern: no more trips just to look. The bot already knew how much beer there is, but it also looked twice a day just in case, and again after every restart. Now it remembers the beer count across restarts. The game resends the exact count at every load and daily reset, so the bot goes only when there is enough for a trade, or in the rare case the count hasn't been refreshed for 12 hours.
+
 ## 0.43.2 — 2026-12-20
 
 ### Fixed

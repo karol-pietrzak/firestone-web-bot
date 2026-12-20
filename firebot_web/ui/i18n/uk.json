@@ -419,7 +419,7 @@
  "Takes the hits: health, and armor that cuts what each enemy hit takes off.": "Приймає удари: здоров'я і броня, що зменшує те, що забирає кожен удар ворога.",
  "Tank": "Танк",
  "Tank heroes": "Герої-танки",
- "Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. The game's data says how much beer there is, so the bot goes only when a trade is possible (and twice a day anyway). The offers paid with gems are never pressed.": "Ринок таверни: 1500 пива за 5 ігрових жетонів, стільки разів, скільки дозволяє пиво. Дані гри кажуть, скільки є пива, тож бот іде лише тоді, коли обмін можливий (і двічі на день у будь-якому разі). Пропозиції за самоцвіти ніколи не натискаються.",
+ "Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. The game's data says how much beer there is (it is kept across restarts), so the bot goes only when a trade is possible, or when the count hasn't been refreshed for half a day. The offers paid with gems are never pressed.": "Ринок Таверни: 1500 пива за 5 ігрових жетонів, так часто, як дозволяє пиво. Дані гри кажуть, скільки є пива (запам'ятовується й після перезапуску), тож бот іде лише тоді, коли обмін можливий, або коли кількість не оновлювалась пів дня. Пропозиції за самоцвіти ніколи не натискаються.",
  "Tavern: beer for game tokens": "Таверна: пиво за ігрові жетони",
  "Team": "Команда",
  "Team bonus": "Бонус команди",

@@ -419,7 +419,7 @@
  "Takes the hits: health, and armor that cuts what each enemy hit takes off.": "jagh mupmey SIQ: yIn, jagh mup 'ar nup Hal je.",
  "Tank": "yoD",
  "Tank heroes": "Dun SuvwI'pu'",
- "Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. The game's data says how much beer there is, so the bot goes only when a trade is possible (and twice a day anyway). The offers paid with gems are never pressed.": "Tavern malja': 1500 HIq, 5 Quj Huch; HIq yap neH ghoS (jaj cha'logh). Dek Huch lo'be'.",
+ "Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. The game's data says how much beer there is (it is kept across restarts), so the bot goes only when a trade is possible, or when the count hasn't been refreshed for half a day. The offers paid with gems are never pressed.": "Tavern malja': 1500 HIq, 5 Quj Huch; HIq yap neH ghoS; HIq mI' qaw'lu'. Dek Huch lo'be'.",
  "Tavern: beer for game tokens": "tach: Quj HuchmeyvaD HIq",
  "Team": "QaS",
  "Team bonus": "ghom HoS",
