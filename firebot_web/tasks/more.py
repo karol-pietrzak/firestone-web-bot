@@ -84,11 +84,13 @@ class DailyRewards(Task):
         box_free = daily is not None and daily.waiting("mystery_box", now)
         game.go("store")
         game.click(self.MYSTERY_TAB, wait=1.5)
+        left = False                                    # something free was seen but not claimed
         if click_green(game, self.MYSTERY_CARD, limit=1, screen="store"):
             game.save_shot("mystery-box-claimed")
         elif box_free:
             # The server says today's box is still free, but no green button was found: keep the screen.
             game.save_shot("mystery-box-not-found")
+            left = True
         game.click(self.CHECKIN_TAB, wait=1.5)
         img = game.shot()
         if v.is_free_button(img, self.CHECKIN_BUTTON):
@@ -98,9 +100,12 @@ class DailyRewards(Task):
         checkin = v.read_duration(img, self.CHECKIN_TIMER)
         if daily is not None and daily.waiting("oracle_gift", now):
             self._oracle_gift(game)
-        # All renew at the daily reset: come back just after it, and at least every 6 hours.
+            left = left or daily.waiting("oracle_gift", now)
+        # All renew at the daily reset: come back just after it (or when the check-in timer says). Only when
+        # something free was left unclaimed is there a retry in between, after 6 hours.
         after_reset = datetime.fromtimestamp(reset) + timedelta(days=1, minutes=5) - datetime.now()
-        return now_plus(earliest(checkin, after_reset, timedelta(hours=6)), timedelta(hours=6))
+        retry = timedelta(hours=6) if left else None
+        return now_plus(earliest(checkin, after_reset, retry), timedelta(hours=6))
 
     def _oracle_gift(self, game: Game) -> None:
         """Claim the Oracle's daily gift; called only when the server says it is waiting. (The game loads the
