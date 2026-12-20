@@ -66,7 +66,8 @@ Terms:
    data by itself once the Oracle is unlocked, level 200): Oracle → Market → Daily deals, press the green (free)
    card, confirmed by `OraclesGiftDailyClaimReply`. The paid deals have orange price buttons and are never pressed.
    No green card while the gift is waiting: keep a screenshot (`oracle-gift-not-found`).
-6. `next_run` = the earliest of the check-in timer, 5 minutes after the next daily reset, and 6 hours.
+6. `next_run` = the earlier of the check-in timer and 5 minutes after the next daily reset. Only when the box or
+   the gift was waiting but not claimed is there a retry in between, after 6 hours.
 
 ### Expeditions (guild)
 1. Open expeditions. Claim a finished expedition, then start a new one.

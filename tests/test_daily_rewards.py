@@ -77,3 +77,21 @@ def test_free_mystery_box_is_found_on_its_card():
     x1, _, x2, _ = DailyRewards.MYSTERY_CARD
     paid = [b for b in v.find_green_buttons(img, (0, 0, 1280, 720)) if not x1 <= b[0] <= x2]
     assert paid == []                      # the $0.99 / $1.99 deals never count as free
+
+
+def test_next_run_is_just_after_the_daily_reset_when_all_was_claimed():
+    from datetime import datetime, timedelta
+
+    game = FakeGame(gift_claimed_at=time.time())
+    nxt = DailyRewards().run(game)
+    after_reset = datetime.fromtimestamp(last_daily_reset(time.time())) + timedelta(days=1, minutes=5)
+    assert nxt <= after_reset + timedelta(seconds=5)
+    assert nxt > datetime.now() + timedelta(hours=6) or after_reset < datetime.now() + timedelta(hours=6)
+
+
+def test_a_gift_left_unclaimed_is_tried_again_after_6_hours():
+    from datetime import datetime, timedelta
+
+    game = FakeGame(gift_claimed_at=last_daily_reset(time.time()) - 3600)
+    nxt = DailyRewards().run(game)
+    assert nxt <= datetime.now() + timedelta(hours=6, seconds=5)
