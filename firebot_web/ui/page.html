@@ -5,32 +5,42 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Firestone Bot</title>
 <style>
+  /* Warm parchment by day, a banked fire by night: ember orange for what the bot does, gold for the game's riches.
+     The chart marks (--fire, --good) are checked for contrast and colour-blind separation on both surfaces. */
   :root {
-    --bg: #f6f5f2; --panel: #ffffff; --text: #1d1d1b; --muted: #6b6a66; --line: #e4e2dc;
-    --accent: #c2410c; --accent-text: #ffffff; --ok: #15803d; --warn: #b45309; --off: #9ca3af;
-    --radius: 10px;
+    --bg: #f4efe6; --panel: #fffdf9; --sunk: #f8f3ea; --text: #241f19; --muted: #6f675b; --line: #e6dccb;
+    --accent: #c8460f; --accent-text: #ffffff; --gold: #a86f12; --ok: #2f8f4e; --warn: #b45309; --off: #a39a8c;
+    --fire: #c8460f; --good: #2f8f4e;
+    --radius: 14px; --shadow: 0 1px 2px rgba(60, 40, 10, .06), 0 4px 18px rgba(60, 40, 10, .06);
   }
   @media (prefers-color-scheme: dark) {
     :root {
-      --bg: #161614; --panel: #201f1d; --text: #ecebe7; --muted: #a3a19b; --line: #34332f;
-      --accent: #f97316; --accent-text: #1d1d1b; --ok: #4ade80; --warn: #fbbf24; --off: #6b7280;
+      --bg: #17130f; --panel: #211c17; --sunk: #1a1612; --text: #f1e9dc; --muted: #a99f8e; --line: #342c23;
+      --accent: #e8691c; --accent-text: #1b130b; --gold: #e2ac46; --ok: #3fbf6a; --warn: #f2b33d; --off: #6f665a;
+      --fire: #e8691c; --good: #2fa95a; --shadow: 0 1px 0 rgba(255, 220, 170, .03), 0 6px 24px rgba(0, 0, 0, .35);
     }
   }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
   body { margin: 0; background: var(--bg); color: var(--text);
-         font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-  header { display: flex; align-items: center; gap: 12px; padding: 14px 20px; border-bottom: 1px solid var(--line);
-           background: var(--panel); position: sticky; top: 0; z-index: 1; }
-  header h1 { font-size: 17px; margin: 0; flex: 1; }
-  .pill { font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+         font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  header { display: flex; align-items: center; gap: 14px; padding: 10px 24px; position: sticky; top: 0; z-index: 2;
+           background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px);
+           border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent); }
+  header h1 { font-size: 17px; margin: 0; flex: 1; display: flex; align-items: center; gap: 9px; letter-spacing: -.01em; }
+  header h1 .logo { width: 26px; height: 26px; flex: none; }
+  .pill { font-size: 13px; padding: 3px 11px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); }
+  .pill.running::before, .pill.paused::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%;
+                                                background: currentColor; margin-right: 6px; vertical-align: 1px; }
   .pill.running { color: var(--ok); border-color: var(--ok); }
   .pill.paused { color: var(--warn); border-color: var(--warn); }
-  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--text);
-           padding: 6px 14px; cursor: pointer; white-space: nowrap; }
-  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  button { font: inherit; font-size: 14px; border-radius: 9px; border: 1px solid var(--line); background: var(--panel); color: var(--text);
+           padding: 6px 14px; cursor: pointer; white-space: nowrap; transition: background .12s, border-color .12s; }
+  button:hover:not(:disabled) { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); }
   button:disabled { opacity: .5; cursor: default; }
-  main { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; align-items: start;
+  main { max-width: 1120px; margin: 0 auto; padding: 24px; display: grid; gap: 22px; align-items: start;
          grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
   #messages { max-width: 1400px; }
   #msg-table td { font-size: 12.5px; vertical-align: top; }
@@ -39,10 +49,11 @@
   #msg-table tr.open td.data { white-space: pre-wrap; color: var(--text); }
   .dir-out { color: var(--accent); } .dir-in { color: var(--ok); }
   @media (max-width: 820px) { main { grid-template-columns: 1fr; padding: 16px; } }
-  section.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px; }
-  h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 0 0 12px; }
+  section.card { background: var(--panel); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow); }
+  h2 { font-size: 16px; font-weight: 650; letter-spacing: -.005em; color: var(--text); margin: 0 0 14px;
+       display: flex; align-items: center; gap: 8px; }
   table { width: 100%; border-collapse: collapse; }
-  td { padding: 7px 4px; border-top: 1px solid var(--line); vertical-align: middle; }
+  td { padding: 8px 6px; border-top: 1px solid color-mix(in srgb, var(--line) 65%, transparent); vertical-align: middle; }
   td.name { font-weight: 500; }
   td.next { color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
   td.act { text-align: right; }
@@ -59,22 +70,22 @@
   .q-banner[hidden] { display: none; }
   .q-group { margin-top: 12px; }
   .q-group:first-child { margin-top: 0; }
-  .q-head { display: flex; align-items: baseline; gap: 8px; font-size: 11.5px; text-transform: uppercase;
-            letter-spacing: .05em; color: var(--muted); margin: 0 0 6px 2px; }
+  .q-head { display: flex; align-items: baseline; gap: 8px; font-size: 12.5px; font-weight: 600;
+            color: var(--muted); margin: 0 0 6px 2px; }
   .q-head b { font-weight: 600; color: var(--text); }
   .q-list { display: grid; gap: 6px; min-height: 8px; border-radius: 10px; transition: background .15s; }
   .q-list.drop-zone { border: 1.5px dashed var(--line); padding: 10px; color: var(--muted); font-size: 12.5px; text-align: center; }
   .q-list.over { background: color-mix(in srgb, var(--accent) 8%, transparent); }
   .q-item { display: grid; grid-template-columns: 14px 24px minmax(0, 1fr) auto; align-items: center; gap: 8px;
-            padding: 7px 10px 7px 6px; min-height: 42px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel);
+            padding: 7px 10px 7px 6px; min-height: 42px; border: 1px solid transparent; border-radius: 10px; background: var(--sunk);
             position: relative; transition: transform .12s, box-shadow .12s, opacity .12s; }
   .q-item::before { content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 3px; border-radius: 3px;
                     background: var(--line); }
   .q-item.running::before { background: var(--ok); }
   .q-item.due::before { background: var(--accent); }
   .q-item.held::before { background: var(--warn); }
-  .q-item.running { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
-  .q-item.quiet { background: transparent; }
+  .q-item.running { border-color: color-mix(in srgb, var(--ok) 45%, transparent); }
+  .q-item.quiet { background: transparent; border-color: var(--line); }
   .q-item.quiet .q-title { color: var(--muted); font-weight: 500; }
   .q-item[draggable=true] { cursor: grab; }
   .q-item[draggable=true]:hover { box-shadow: 0 2px 10px rgba(0,0,0,.08); }
@@ -83,7 +94,7 @@
   .q-item.drop-after { box-shadow: 0 3px 0 0 var(--accent); }
   .q-grip { color: var(--off); font-size: 14px; line-height: 1; text-align: center; user-select: none; letter-spacing: -2px; }
   .q-pos { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px;
-           font-variant-numeric: tabular-nums; background: var(--bg); color: var(--muted); border: 1px solid var(--line); }
+           font-variant-numeric: tabular-nums; background: var(--panel); color: var(--muted); border: 1px solid var(--line); }
   .q-item.running .q-pos { background: var(--ok); color: var(--panel); border-color: var(--ok); }
   .q-item.due .q-pos { color: var(--accent); border-color: var(--accent); }
   .q-title { font-weight: 600; font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -92,7 +103,7 @@
   .q-when .t { font-weight: 600; }
   .q-when .rel { color: var(--muted); margin-left: 6px; font-size: 12px; }
   .q-acts { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); display: none; gap: 3px; align-items: center;
-            padding: 3px 0 3px 10px; background: linear-gradient(to right, transparent, var(--panel) 10px); }
+            padding: 3px 0 3px 10px; background: linear-gradient(to right, transparent, var(--sunk) 10px); }
   .q-item:hover .q-acts, .q-item:focus-within .q-acts { display: flex; }
   .q-acts button { padding: 3px 8px; font-size: 12px; border-radius: 6px; }
   .q-acts input[type=time] { width: 6.6em; padding: 2px 4px; font: inherit; font-size: 12.5px; color: inherit;
@@ -117,7 +128,9 @@
   .field { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 6px 0 10px; }
   .field .fhelp { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; }
   input[type=number], input[type=text], select { font: inherit; padding: 5px 8px; border: 1px solid var(--line);
-         border-radius: 7px; background: var(--bg); color: var(--text); width: 150px; }
+         border-radius: 8px; background: var(--bg); color: var(--text); width: 150px; }
+  #settings select { width: auto; min-width: 150px; }
+  input:focus-visible, select:focus-visible, button:focus-visible { outline: 2px solid color-mix(in srgb, var(--accent) 60%, transparent); outline-offset: 1px; }
   .multi { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
   .multi label { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 13px; cursor: pointer; }
   .multi input { display: none; }
@@ -133,15 +146,17 @@
   .cdot { width: 10px; height: 10px; border-radius: 50%; background: var(--off); flex: none; }
   .cdot.ok { background: var(--ok); } .cdot.warn { background: var(--warn); }
   .ctitle { font-weight: 600; }
-  .tabs { display: flex; gap: 4px; margin-right: auto; }
-  .tabs button { border-color: transparent; }
-  .tabs button.on { border-color: var(--line); font-weight: 600; }
-  .an { max-width: 1100px; margin: 0 auto; padding: 20px; display: grid; gap: 20px; }
+  .tabs { display: flex; gap: 2px; margin-right: auto; }
+  .tabs button { border: 0; background: none; color: var(--muted); border-radius: 0; padding: 8px 11px;
+                 box-shadow: inset 0 -2px 0 transparent; }
+  .tabs button:hover { color: var(--text); }
+  .tabs button.on { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
+  .an { max-width: 1120px; margin: 0 auto; padding: 24px; display: grid; gap: 22px; }
   .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
-  .kpi { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; }
+  .kpi { background: var(--sunk); border-radius: 12px; padding: 12px 14px; }
   .kpi .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .kpi .l { color: var(--muted); font-size: 13px; }
-  table.t th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 500; padding: 6px 4px; }
+  table.t th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 500; padding: 6px 6px; vertical-align: bottom; }
   table.t td { font-variant-numeric: tabular-nums; font-size: 14px; }
   .tag { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); }
   .tag.ok { color: var(--ok); border-color: var(--ok); }
@@ -159,14 +174,14 @@
   .team { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
   #analytics, #warmachines { max-width: 1280px; }
   .prio { display: grid; gap: 6px; margin-top: 10px; }
-  .prow { display: flex; align-items: center; gap: 10px; border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; }
+  .prow { display: flex; align-items: center; gap: 10px; background: var(--sunk); border-radius: 10px; padding: 6px 10px; }
   .prow .n { width: 1.5em; text-align: right; color: var(--muted); }
   .prow .name { flex: 1; font-weight: 600; }
   .prow .str { width: 5em; text-align: right; color: var(--muted); }
   .prow select { width: auto; }
   .prow button { padding: 2px 9px; }
   .prio.auto .prow { opacity: .75; }
-  .hero { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 10px; background: var(--bg); }
+  .hero { border-radius: 12px; padding: 12px 10px; background: var(--sunk); }
   .hero .top { display: flex; align-items: center; gap: 8px; }
   .hero .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .hero .name { font-weight: 600; }
@@ -242,16 +257,8 @@
   .cdot.big.ok { box-shadow: 0 0 0 4px color-mix(in srgb, var(--ok) 20%, transparent); }
   .cdot.big.warn { box-shadow: 0 0 0 4px color-mix(in srgb, var(--warn) 20%, transparent); }
   .hero-card .ctitle { font-size: 18px; }
-  .glance { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 16px; }
-  .glance .g { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; min-width: 0; }
-  .glance .l { color: var(--muted); font-size: 12.5px; }
-  .glance .v { font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap;
-               overflow: hidden; text-overflow: ellipsis; }
-  .glance .s { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; min-height: 1em; }
-  .glance .s.warn { color: var(--warn); }
-  @media (max-width: 820px) { .glance { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .feed { max-height: 520px; overflow: auto; font-size: 13.5px; }
-  .feed .row { display: grid; grid-template-columns: 46px 1fr; gap: 10px; padding: 5px 0; border-top: 1px solid var(--line); }
+  .feed .row { display: grid; grid-template-columns: 46px 1fr; gap: 10px; padding: 6px 0; border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent); }
   .feed .row:first-child { border-top: 0; }
   .feed .t { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12.5px; padding-top: 1px; }
   .feed .routine { color: var(--muted); }
@@ -279,7 +286,7 @@
   .plan tr.later td { opacity: .55; }
   .plan tr.reach td { border-top: 2px dashed var(--accent); }
   .plan .num { text-align: right; font-variant-numeric: tabular-nums; }
-  .wm { border: 1px solid var(--line); border-radius: var(--radius); padding: 12px 14px; margin-top: 12px; }
+  .wm { background: var(--sunk); border-radius: 12px; padding: 14px 16px; margin-top: 12px; }
   .wm h3 { margin: 0; font-size: 16px; }
   .role { font-size: 12px; border-radius: 999px; padding: 1px 8px; margin-left: 8px; vertical-align: middle;
     background: color-mix(in srgb, var(--accent) 12%, transparent); color: var(--accent); font-weight: 600; }
@@ -301,11 +308,86 @@
   details.bitems table { margin-top: 6px; font-size: 13px; width: auto; }
   details.bitems .num { text-align: right; font-variant-numeric: tabular-nums; }
   .ptabs button.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+  /* --- explanations behind a "?" ------------------------------------------------------------------ */
+  .explain { display: none; }
+  section.show-explain .explain { display: block; }
+  section.show-explain ul.explain { display: block; }
+  .qmark { width: 20px; height: 20px; padding: 0; border-radius: 50%; font-size: 12px; font-weight: 600; line-height: 18px;
+           color: var(--muted); background: none; border: 1px solid var(--line); flex: none; }
+  section.show-explain .qmark { color: var(--accent-text); background: var(--accent); border-color: var(--accent); }
+  /* --- the Bot tab's dashboard ---------------------------------------------------------------------- */
+  .connline { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 13.5px; }
+  .connline .ctitle { font-weight: 600; }
+  .connline .help { margin: 0; flex: 1 1 260px; }
+  .connline #open-game { margin-left: auto; }
+  .dash { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.3fr) minmax(90px, .5fr) minmax(90px, .5fr);
+          gap: 8px 28px; margin-top: 16px; align-items: start; }
+  .dash .l { color: var(--muted); font-size: 12.5px; }
+  .dash .v { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+             display: flex; align-items: center; gap: 8px; }
+  .dash-now .v { font-size: 26px; letter-spacing: -.015em; line-height: 1.2; }
+  .dash-next .v { font-size: 19px; line-height: 1.3; }
+  .dash-stat .v { font-size: 24px; color: var(--gold); }
+  .dash .s { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; min-height: 1.2em; }
+  .dash .s.warn { color: var(--warn); }
+  .dash .ticon { width: 22px; height: 22px; color: var(--accent); }
+  .dash-next .ticon { width: 18px; height: 18px; }
+  @media (max-width: 820px) { .dash { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .tl-head { margin: 20px 0 4px; font-size: 12.5px; color: var(--muted); }
+  .timeline { position: relative; min-height: 70px; user-select: none; }
+  .timeline.quiet { opacity: .55; }
+  .tl-axis { position: absolute; left: 0; right: 0; height: 2px; border-radius: 2px; background: var(--line); }
+  .tl-grid { position: absolute; width: 1px; background: color-mix(in srgb, var(--line) 70%, transparent); }
+  .tl-tick { position: absolute; font-size: 11.5px; color: var(--muted); transform: translateX(-50%);
+             font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .tl-stem { position: absolute; width: 1px; background: color-mix(in srgb, var(--muted) 45%, transparent); }
+  .tl-mark { position: absolute; width: 10px; height: 10px; margin: -4px 0 0 -5px; border-radius: 50%; background: var(--fire);
+             box-shadow: 0 0 0 2px var(--panel); }
+  .tl-mark.running { background: var(--panel); border: 2px solid var(--good); width: 12px; height: 12px; margin: -5px 0 0 -6px; }
+  .tl-hit { position: absolute; width: 22px; height: 22px; margin: -10px 0 0 -11px; border-radius: 50%; cursor: default; }
+  .tl-label { position: absolute; font-size: 12.5px; line-height: 18px; white-space: nowrap; display: flex; align-items: center;
+              gap: 5px; padding: 0 3px; background: var(--panel); border-radius: 4px; z-index: 1; }
+  .tl-label .ticon { width: 14px; height: 14px; color: var(--accent); }
+  .tl-label .when { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 11.5px; }
+  .tl-label.running { font-weight: 600; }
+  .tl-label.running .ticon { color: var(--good); }
+  .tl-now { position: absolute; font-size: 11px; font-weight: 600; color: var(--accent); text-transform: uppercase; letter-spacing: .06em; }
+  .timeline .tip { position: absolute; pointer-events: none; background: var(--panel); border: 1px solid var(--line); border-radius: 8px;
+                   padding: 6px 9px; font-size: 12.5px; box-shadow: 0 4px 14px rgba(0,0,0,.14); white-space: nowrap; display: none; z-index: 3; }
+  .tl-empty { color: var(--muted); font-size: 13px; padding: 8px 0; }
+  /* --- task icons: simple drawn glyphs, no game art --------------------------------------------------- */
+  .ticon { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round;
+           stroke-linejoin: round; vertical-align: -3px; }
+  .q-title { display: flex; align-items: center; gap: 7px; }
+  .q-title .ticon { color: var(--muted); }
+  .q-item.running .q-title .ticon { color: var(--ok); }
+  .q-item.due .q-title .ticon { color: var(--accent); }
+  .q-title .nm { overflow: hidden; text-overflow: ellipsis; }
+  /* --- settings: groups that fold, saved as you go ------------------------------------------------------ */
+  .set-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
+  .set-head .msg { color: var(--muted); font-size: 13px; margin-left: auto; text-align: right; }
+  .set-head .msg.ok { color: var(--ok); } .set-head .msg.bad { color: var(--warn); }
+  details.sgroup { border: 0; background: var(--sunk); border-radius: 12px; padding: 0 14px; margin-top: 10px; }
+  details.sgroup > summary { padding: 12px 0; }
+  details.sgroup > summary .title { font-weight: 650; }
+  details.sgroup > summary::before { content: "›"; color: var(--muted); width: .8em; font-size: 18px; line-height: 1; display: inline-block;
+                                     text-align: center; transition: transform .15s; }
+  details.sgroup[open] > summary::before { transform: rotate(90deg); }
+  details.sgroup > summary .count { color: var(--muted); font-weight: 400; font-size: 13px; }
+  details.sgroup details { border-top: 1px solid var(--line); }
+  details.sgroup details:first-of-type { border-top: 0; }
+  details.sgroup .field { padding-left: 16px; }
+  details.sgroup details > .help { padding-left: 16px; }
+  /* --- runs ---------------------------------------------------------------------------------------- */
+  .runs-chart { margin: 0 0 18px; }
+  .chart-title { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  #runs td, #runs th { white-space: nowrap; }
+  #runs tr.run td:nth-child(3) { font-weight: 600; }
 </style>
 </head>
 <body>
 <header>
-  <h1 style="flex:none">Firestone Bot</h1>
+  <h1 style="flex:none"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--gold)"/></linearGradient></defs><path d="M16 2.5c1.2 4.6 6.9 7.6 6.9 14.1A6.9 6.9 0 0 1 16 23.5a6.9 6.9 0 0 1-6.9-6.9c0-3 1.6-5 3.1-6.6.2 2 1.1 3.4 2.6 4.1-.6-4.4.6-8.3 1.2-11.6Z" fill="url(#lg)"/><path d="M6 26.5h20l-2.2 3H8.2Z" fill="var(--gold)" opacity=".85"/></svg><span>Firestone Bot</span></h1>
   <span id="ver" class="ver" title="App version: see Help for updates"></span>
   <nav class="tabs"><button id="tab-bot" class="on">Bot</button><button id="tab-an">Analytics</button><button id="tab-wm">War machines</button><button id="tab-set">Settings</button><button id="tab-help">Help</button><button id="tab-msg" title="The raw messages between the game and its server, for debugging">Messages</button></nav>
   <button id="upd-pill" class="pill upd" hidden title="A newer version is out"></button>
@@ -324,19 +406,21 @@
     <ul class="notes" id="upd-notes" hidden></ul>
   </section>
   <section class="card hero-card" id="conn">
-    <div class="connrow"><span id="conn-dot" class="cdot big"></span><div style="flex:1">
-      <div id="conn-title" class="ctitle">Starting…</div><div id="conn-help" class="help" style="margin:2px 0 0"></div></div>
+    <div class="connline"><span id="conn-dot" class="cdot"></span><span id="conn-title" class="ctitle">Starting…</span>
+      <span id="conn-help" class="help"></span>
       <button class="primary" id="open-game" hidden>Open game</button></div>
-    <div class="glance">
-      <div class="g"><div class="l">Doing now</div><div class="v" id="g-now">–</div></div>
-      <div class="g"><div class="l">Next</div><div class="v" id="g-next">–</div><div class="s" id="g-next-at"></div></div>
-      <div class="g"><div class="l">Level</div><div class="v" id="level">–</div></div>
-      <div class="g" title="Stage of the current run, from the game's data"><div class="l">Stage</div><div class="v" id="stage">–</div><div class="s" id="stage-note"></div></div>
+    <div class="dash">
+      <div class="dash-now"><div class="l">Doing now</div><div class="v" id="g-now">–</div></div>
+      <div class="dash-next"><div class="l">Next</div><div class="v" id="g-next">–</div><div class="s" id="g-next-at"></div></div>
+      <div class="dash-stat"><div class="l">Level</div><div class="v" id="level">–</div></div>
+      <div class="dash-stat" title="Stage of the current run, from the game's data"><div class="l">Stage</div><div class="v" id="stage">–</div><div class="s" id="stage-note"></div></div>
     </div>
+    <div class="tl-head"><span>Next 3 hours</span></div>
+    <div class="timeline" id="timeline"></div>
   </section>
   <section class="card">
     <h2>Queue</h2>
-    <p class="help" id="queue-note">What the bot does next, in order. Drag a task to change when it runs; drop it on
+    <p class="help explain" id="queue-note">What the bot does next, in order. Drag a task to change when it runs; drop it on
       Held to keep it out of the queue until you drag it back. Hover a task for more.</p>
     <div class="q-banner" id="q-banner" hidden></div>
     <div id="tasks"></div>
@@ -348,17 +432,17 @@
   </section>
   <section class="card" style="grid-column:1/-1">
     <h2>Runs</h2>
-    <p class="help">One row per run, from one temple empowerment to the next (newest first). Click a row to see what the bot did in it.</p>
+    <p class="help explain">One row per run, from one temple empowerment to the next (newest first). Click a row to see what the bot did in it.</p>
+    <div class="runs-chart"><div class="chart-title">Best stage per run</div><div class="chart" id="runs-chart"></div></div>
     <div class="scroll"><table class="t" id="runs"></table></div>
+    <button class="q-more" id="runs-more" hidden></button>
   </section>
 </main>
 <div class="an narrow" id="settings-tab" hidden>
   <section class="card">
-    <h2>Settings</h2>
-    <p class="help">Switch tasks on or off and tune them. Click a task for what it does and its options.</p>
+    <div class="set-head"><h2 style="margin:0">Settings</h2><span class="msg" id="msg">Changes are saved as you make them.</span></div>
+    <p class="help explain">Switch tasks on or off and tune them. Click a task for what it does and its options.</p>
     <form id="settings"></form>
-    <div class="savebar"><span class="msg" id="msg">Changes apply within a few seconds of saving.</span>
-      <button class="primary" id="save" disabled>Save</button></div>
   </section>
 </div>
 <div class="an narrow" id="help" hidden>
@@ -406,7 +490,7 @@
   <section class="card">
     <div class="connrow" style="flex-wrap:wrap">
       <div style="flex:1;min-width:220px"><h2 style="margin:0">Messages with the game server</h2>
-        <div class="help" style="margin:4px 0 0">Newest first, from the message log. → sent by the game, ← received. "bot" marks what the bot's own clicks sent. Click a row for the whole message.</div></div>
+        <div class="help explain" style="margin:4px 0 0">Newest first, from the message log. → sent by the game, ← received. "bot" marks what the bot's own clicks sent. Click a row for the whole message.</div></div>
       <input type="text" id="msg-q" placeholder="Filter, e.g. MapMission" style="width:220px">
       <select id="msg-dir" style="width:auto"><option value="">Both ways</option><option value="out">Sent only</option><option value="in">Received only</option></select>
       <label class="help" style="margin:0"><input type="checkbox" id="msg-live" checked> live</label>
@@ -424,12 +508,12 @@
       <button id="crew-apply" hidden>Apply best crews now</button></div>
     <p class="help" id="crew-verdict" style="margin-top:10px"></p>
     <div class="scroll"><table class="t" id="crew-table"></table></div>
-    <p class="help" id="crew-note"></p></section>
+    <p class="help explain" id="crew-note"></p></section>
   <section class="card"><div class="connrow"><h2 style="flex:1;margin:0">Jewel upgrades</h2>
       <button id="jewel-run" hidden>Enchant now</button></div>
     <p class="help" id="jewel-msg"></p>
     <div id="wm-jewel-next" style="margin-top:10px"></div>
-    <p class="help" id="wm-jewel-note"></p>
+    <p class="help explain" id="wm-jewel-note"></p>
     <div id="wm-jewel-machines"></div>
   </section>
 </div>
@@ -444,48 +528,48 @@
     <div class="ptabs" id="up-tabs"></div>
     <div class="ptabs" id="up-focus"></div>
     <div id="up-next"></div>
-    <p class="help" id="up-note"></p>
+    <p class="help explain" id="up-note"></p>
     <div class="scroll"><table class="t plan" id="up-plan"></table></div>
   </section>
   <section class="card" id="goal-titan"><h2>Goal: Titan map missions</h2><div id="titan-body"></div></section>
   <section class="card" id="goal-rank"><h2>Goal: next map rank</h2><div id="rank-body"></div></section>
   <section class="card" id="buff-card" hidden><h2>Where your buffs come from</h2><div id="buff-body"></div></section>
   <section class="card"><h2>Team</h2>
-    <p class="help" id="team-note"></p>
+    <p class="help explain" id="team-note"></p>
     <div class="team" id="team-party"></div>
     <h3 class="sub">Bench</h3>
     <div class="bench" id="team-bench"></div>
-    <p class="help" style="margin-top:10px">Tiles: gear in slot order, colour = rarity, bar = enchant level out of its maximum.
+    <p class="help explain" style="margin-top:10px">Tiles: gear in slot order, colour = rarity, bar = enchant level out of its maximum.
       Under a tile: what its next enchant adds to party damage, and its void-crystal cost. The outlined tile is the best next enchant.
       A round badge and "Legendary seal" / "Mythic seal" under a tile: that slot holds the seal, and it raises the item by
       itself (to legendary at enchant 6, to mythic at 9). Grey "needs … seal": the item is ready for it, but the slot holds none.</p>
   </section>
   <section class="card"><h2>Levels this run</h2>
-    <p class="help" id="lv-note"></p>
+    <p class="help explain" id="lv-note"></p>
     <div class="legend" id="lv-legend"></div>
     <div class="chart" id="lv-chart"></div>
     <h3 class="sub">Stage</h3>
     <div class="chart small" id="st-chart"></div>
   </section>
   <section class="card"><h2>Recent gear changes</h2>
-    <p class="help">Enchants, seals and better items from chests since the game last loaded, newest first, with what each one did.</p>
+    <p class="help explain">Enchants, seals and better items from chests since the game last loaded, newest first, with what each one did.</p>
     <div id="an-changes"></div>
   </section>
   <section class="card"><h2>Every enchant, ranked</h2>
-    <p class="help">Each item's next enchant on its own, ranked by progress per void crystal: party damage, and gold counted as the damage it buys.</p>
+    <p class="help explain">Each item's next enchant on its own, ranked by progress per void crystal: party damage, and gold counted as the damage it buys.</p>
     <div class="scroll"><table class="t" id="an-plan"></table></div></section>
   <section class="card"><h2>Items waiting for a seal</h2>
-    <p class="help">Enchanted far enough for the next rarity, but their slot holds no seal for it: epic → legendary from enchant 6,
+    <p class="help explain">Enchanted far enough for the next rarity, but their slot holds no seal for it: epic → legendary from enchant 6,
       legendary → mythic from enchant 9. The effect is what that seal would give.</p>
     <div class="scroll"><table class="t" id="an-seals"></table></div></section>
   <section class="card"><h2>Heroes to develop</h2>
-    <p class="help" id="col-note"></p>
+    <p class="help explain" id="col-note"></p>
     <div class="scroll"><table class="t" id="col-heroes"></table></div></section>
   <section class="card"><h2>Your beasts and artifacts</h2>
-    <p class="help">Each one's bonuses as the game shows them. A bonus in bold boosts only some heroes (named after it);
+    <p class="help explain">Each one's bonuses as the game shows them. A bonus in bold boosts only some heroes (named after it);
       the others help every hero or the whole account. Hover a bonus for the game's own description.</p>
     <div id="col-items"></div></section>
-  <section class="card"><h2>How this is calculated</h2><ul id="an-notes" class="help"></ul></section>
+  <section class="card"><h2>How this is calculated</h2><ul id="an-notes" class="help explain"></ul></section>
 </div>
 <script>
 const $ = s => document.querySelector(s);
@@ -493,6 +577,49 @@ let schema = [], config = {}, dirty = false, paused = false;
 
 const get = (obj, path) => path.split('.').reduce((o, k) => (o || {})[k], obj) || {};
 const titleOf = name => (schema.find(s => s.key === 'tasks.' + name) || {}).title || name;
+// Task icons: simple glyphs drawn here (16×16, stroked), not the game's art. A task not listed gets a plain dot.
+const ICONS = {
+  map: 'M2 3.5l4-1.5 4 1.5 4-1.5v10l-4 1.5-4-1.5-4 1.5z M6 2v10.5 M10 3.5V14',
+  flask: 'M6 2h4 M6.5 2v4L3 12.5A1.2 1.2 0 0 0 4 14h8a1.2 1.2 0 0 0 1-1.5L9.5 6V2 M4.8 10h6.4',
+  book: 'M3 2.5h7a2 2 0 0 1 2 2V14H5a2 2 0 0 1-2-2z M3 12a2 2 0 0 1 2-2h7',
+  check: 'M3 3h10v10H3z M5.5 8l1.8 1.8L11 6',
+  flag: 'M4 14V2 M4 2.5h8l-2 3 2 3H4',
+  eye: 'M1.5 8S4 3.5 8 3.5 14.5 8 14.5 8 12 12.5 8 12.5 1.5 8 1.5 8z M8 6.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z',
+  gift: 'M2.5 6h11v3h-11z M3.5 9v5h9V9 M8 6v8 M8 6C6.5 3 4.5 3.5 5 5s3 1 3 1 M8 6c1.5-3 3.5-2.5 3-1s-3 1-3 1',
+  pick: 'M3 5.5C5.5 2.5 10 2 13.5 3.5 M9 3.6L4 14',
+  shield: 'M8 1.8l5 2v4c0 3.2-2.2 5.3-5 6.4-2.8-1.1-5-3.2-5-6.4v-4z',
+  cog: 'M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z M8 1.5v2 M8 12.5v2 M1.5 8h2 M12.5 8h2 M3.4 3.4l1.4 1.4 M11.2 11.2l1.4 1.4 M3.4 12.6l1.4-1.4 M11.2 4.8l1.4-1.4',
+  gem: 'M4 2.5h8l2.5 3.5L8 14 1.5 6z M1.5 6h13 M6 6l2 8 2-8',
+  flame: 'M8 1.5c.8 3 4.5 4.6 4.5 8.6A4.5 4.5 0 0 1 8 14.5a4.5 4.5 0 0 1-4.5-4.4c0-2 1-3.2 2-4.2.1 1.3.7 2.2 1.7 2.7C6.8 5.7 7.6 3.6 8 1.5z',
+  mug: 'M3 4.5h7.5V13a1.5 1.5 0 0 1-1.5 1.5H4.5A1.5 1.5 0 0 1 3 13z M10.5 6.5h1.5a1.5 1.5 0 0 1 1.5 1.5v1.5a1.5 1.5 0 0 1-1.5 1.5h-1.5',
+  coin: 'M8 2a6 6 0 1 0 0 12A6 6 0 0 0 8 2z M8 5v6 M10 6.2C9.6 5.6 8.9 5.4 8 5.4c-1 0-1.8.5-1.8 1.3 0 1.8 3.6 1 3.6 2.6 0 .8-.8 1.3-1.8 1.3-.9 0-1.5-.3-1.9-.9',
+  chest: 'M2 7h12v6.5H2z M2 7V5.5a3 3 0 0 1 3-3h6a3 3 0 0 1 3 3V7 M7 7v2.5h2V7',
+  swirl: 'M8 8.2a.8.8 0 1 1 1-1.2c1.2 1 .7 3-1 3.2-2 .3-3.4-1.6-2.9-3.4.6-2.3 3.4-3.3 5.4-2 2.5 1.5 2.6 5.2.6 7-2.4 2.2-6.4 1.6-8-1.2',
+  crystal: 'M8 1.5L12 6 8 14.5 4 6z M4 6h8',
+  star: 'M8 1.8l1.9 3.9 4.3.6-3.1 3 .7 4.3L8 11.6l-3.8 2 .7-4.3-3.1-3 4.3-.6z',
+  mail: 'M2 3.5h12v9H2z M2 4l6 5 6-5',
+  up: 'M8 13.5V3 M4 7l4-4 4 4',
+  bolt: 'M9 1.5L3.5 9H8l-1 5.5L12.5 7H8z',
+  wrench: 'M10.5 2a3 3 0 0 0-2.8 4L2.5 11.2a1.3 1.3 0 0 0 1.8 1.8L9.5 7.8a3 3 0 0 0 4-2.8l-1.8 1.3-1.5-.5-.5-1.5z',
+  grid: 'M3 3h4v4H3z M9 3h4v4H9z M3 9h4v4H3z M9 9h4v4H9z',
+  dot: 'M8 5.5a2.5 2.5 0 1 0 0 5 2.5 2.5 0 0 0 0-5z',
+};
+const TASK_ICON = {
+  map_missions: 'map', expeditions: 'flag', firestone_research: 'book', alchemist: 'flask', oracle_rituals: 'eye',
+  guardian_training: 'shield', guardian_switch: 'shield', engineer_tools: 'wrench', warfront_loot: 'chest',
+  free_pickaxes: 'pick', daily_rewards: 'gift', quests: 'check', battle_pass: 'star', event_prizes: 'mail',
+  open_chests: 'chest', scarab_token: 'coin', scarab_play: 'coin', tavern_beer: 'mug', chaos_rift: 'swirl',
+  arcane_crystal: 'crystal', war_machine_missions: 'cog', war_machine_crews: 'cog', enchant_jewels: 'gem',
+  temple: 'flame', auto_upgrade: 'up', auto_skill: 'bolt', collection: 'grid',
+};
+function taskIcon(name) {
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  svg.setAttribute('viewBox', '0 0 16 16'); svg.setAttribute('class', 'ticon'); svg.setAttribute('aria-hidden', 'true');
+  path.setAttribute('d', ICONS[TASK_ICON[name]] || ICONS.dot);
+  svg.append(path);
+  return svg;
+}
+
 const fmtTime = iso => {
   if (!iso) return '';
   const d = new Date(iso), mins = Math.round((d - Date.now()) / 60000);
@@ -555,8 +682,9 @@ function translateNode(node) {
   } else if (node.nodeType === 1 && !SKIP.has(node.tagName)) {
     for (const a of ['title', 'placeholder', 'aria-label']) {
       if (!node.hasAttribute(a)) continue;
-      const en = node.dataset['en' + a] ?? node.getAttribute(a);
-      node.dataset['en' + a] = en;
+      const key = 'en' + a.replace(/-/g, '');                 // "aria-label" can't be a dataset name as it is
+      const en = node.dataset[key] ?? node.getAttribute(a);
+      node.dataset[key] = en;
       const shown = tr(en);
       if (shown !== node.getAttribute(a)) node.setAttribute(a, shown);
     }
@@ -618,7 +746,22 @@ function el(tag, attrs = {}, ...children) {
   return e;
 }
 
-function markDirty() { dirty = true; $('#save').disabled = false; $('#msg').textContent = 'Unsaved changes.'; }
+// Settings fold into groups; a task the groups don't know yet (new content) goes under "Other".
+const SETTING_GROUPS = [
+  ['General', ['bot']],
+  ['Missions and timers', ['map_missions', 'expeditions', 'firestone_research', 'alchemist', 'oracle_rituals',
+                           'guardian_training', 'engineer_tools', 'warfront_loot', 'free_pickaxes']],
+  ['Daily and free rewards', ['daily_rewards', 'quests', 'battle_pass', 'event_prizes', 'open_chests', 'scarab_token',
+                              'scarab_play', 'tavern_beer', 'chaos_rift', 'arcane_crystal']],
+  ['War machines', ['war_machine_missions', 'war_machine_crews', 'enchant_jewels']],
+  ['The run and heroes', ['temple', 'guardian_switch', 'auto_upgrade', 'auto_skill', 'collection']],
+];
+const openGroups = new Set(['General']);
+
+// Every change is saved a moment after it is made (numbers and texts when you leave the box or press Enter).
+let saveTimer = null;
+function setMsg(text, cls = '') { $('#msg').textContent = text; $('#msg').className = 'msg ' + cls; }
+function markDirty() { dirty = true; setMsg('Saving…'); clearTimeout(saveTimer); saveTimer = setTimeout(save, 350); }
 
 function input(section, f) {
   const value = get(config, section.key)[f.key];
@@ -630,7 +773,7 @@ function input(section, f) {
   }
   if (f.kind === 'int' || f.kind === 'float') {
     return el('input', {type: 'number', name, value, min: f.min, max: f.max, step: f.kind === 'int' ? 1 : 'any',
-                        oninput: markDirty});
+                        onchange: markDirty});
   }
   if (f.kind === 'choice') {
     const sel = el('select', {name, onchange: markDirty});
@@ -653,15 +796,18 @@ function input(section, f) {
     }
     return wrap;
   }
-  return el('input', {type: 'text', name, value: value ?? '', oninput: markDirty});
+  return el('input', {type: 'text', name, value: value ?? '', onchange: markDirty});
 }
 
 function renderSettings() {
   const form = $('#settings');
+  const openKeys = new Set([...form.querySelectorAll('details[data-key][open]')].map(d => d.dataset.key));
   form.replaceChildren();
+  const groups = SETTING_GROUPS.map(([title, names]) => ({title, keys: names.map(n => n === 'bot' ? 'bot' : 'tasks.' + n), dets: []}));
+  const other = {title: 'Other', keys: [], dets: []};
   for (const section of schema) {
     const enabledField = section.fields.find(f => f.key === 'enabled');
-    const det = el('details', {'data-key': section.key, open: section.key === 'bot' ? '' : null});
+    const det = el('details', {'data-key': section.key, open: openKeys.has(section.key) ? '' : null});
     det.append(el('summary', {}, el('span', {class: 'dot'}), el('span', {class: 'title'}, section.title)));
     if (section.help) det.append(el('p', {class: 'help'}, section.help));
     for (const f of section.fields) {
@@ -669,15 +815,27 @@ function renderSettings() {
                     f.help ? el('span', {class: 'fhelp'}, f.help) : null));
     }
     if (!enabledField) det.querySelector('.dot').style.visibility = 'hidden';
-    form.append(det);
+    if (section.key === 'bot') { det.open = true; det.querySelector('summary').hidden = true; }   // the group says it
+    (groups.find(g => g.keys.includes(section.key)) || other).dets.push(det);
+  }
+  for (const g of [...groups, other].filter(g => g.dets.length)) {
+    const box = el('details', {class: 'sgroup', 'data-group': g.title, open: openGroups.has(g.title) ? '' : null},
+      el('summary', {}, el('span', {class: 'title'}, g.title), el('span', {class: 'count'})), ...g.dets);
+    box.addEventListener('toggle', () => box.open ? openGroups.add(g.title) : openGroups.delete(g.title));
+    form.append(box);
   }
   renderDots();
 }
 
 function renderDots() {
-  for (const det of document.querySelectorAll('#settings details')) {
+  for (const det of document.querySelectorAll('#settings details[data-key]')) {
     const box = det.querySelector('input[name$="::enabled"]');
     if (box) det.querySelector('.dot').classList.toggle('on', box.checked);
+  }
+  for (const g of document.querySelectorAll('#settings details.sgroup')) {
+    const boxes = [...g.querySelectorAll('input[name$="::enabled"]')];
+    const on = boxes.filter(b => b.checked).length;            // tasks on / tasks in the group
+    g.querySelector('.count').textContent = boxes.length ? `${on} / ${boxes.length}` : '';
   }
 }
 
@@ -701,15 +859,24 @@ function collect() {
 }
 
 async function save(ev) {
-  ev.preventDefault();
-  $('#save').disabled = true;
-  const res = await fetch('/api/config', {method: 'POST', headers: {'Content-Type': 'application/json'},
-                                          body: JSON.stringify(collect())});
-  if (!res.ok) { $('#msg').textContent = 'Saving failed.'; $('#save').disabled = false; return; }
+  if (ev) ev.preventDefault();
+  clearTimeout(saveTimer);
+  const shown = (config.bot || {}).language + '|' + (config.bot || {}).number_format;
+  let res;
+  try {
+    res = await fetch('/api/config', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                      body: JSON.stringify(collect())});
+  } catch (e) { res = {ok: false}; }
+  if (!res.ok) { setMsg('Saving failed.', 'bad'); return; }
   config = await res.json(); dirty = false;
-  renderSettings();
-  await applyDisplay();
-  $('#msg').textContent = 'Saved. The bot picks it up within a few seconds.';
+  // The server may have kept a number inside its limits: show what it kept (not in the box being typed in).
+  for (const section of schema) for (const f of section.fields) {
+    const e = document.querySelector(`[name="${section.key}::${f.key}"]`);
+    if (e && e !== document.activeElement && ['int', 'float', 'text'].includes(f.kind)) e.value = get(config, section.key)[f.key] ?? '';
+  }
+  renderDots();
+  if ((config.bot || {}).language + '|' + (config.bot || {}).number_format !== shown) await applyDisplay();
+  setMsg('Saved. The bot picks it up within a few seconds.', 'ok');
 }
 
 const CONN = {
@@ -725,7 +892,7 @@ function renderConnection(state) {
   const [cls, title, help] = CONN[state] || CONN.starting;
   $('#conn-dot').className = 'cdot ' + cls;
   $('#conn-title').textContent = title;
-  $('#conn-help').textContent = help;
+  $('#conn-help').textContent = cls === 'ok' ? '' : help;     // connected: nothing to do, so nothing to read
   $('#open-game').hidden = !(state === 'no_chrome');
 }
 
@@ -761,6 +928,73 @@ function renderLog() {
   if (atTop) feed.scrollTop = 0;
 }
 
+// ---- The next 3 hours, as a line: a dot per task when it is due, its name above in lanes that never overlap ----
+let tlHover = false;
+const textWidth = (text, size) => {
+  const c = textWidth.ctx || (textWidth.ctx = document.createElement('canvas').getContext('2d'));
+  c.font = `${size}px ${getComputedStyle(document.body).fontFamily}`;
+  return c.measureText(tr(text)).width;                 // as it will be shown, in the chosen language
+};
+function renderTimeline(tasks, view = {}) {
+  const box = $('#timeline'), W = box.clientWidth;
+  if (!W || tlHover) return;                            // hidden tab, or a tooltip being read
+  const span = 3 * 3600000, now = Date.now(), pad = 6, LANE = 21, MAX_LANES = 4;
+  const x = t => pad + (W - 2 * pad) * Math.min(1, Math.max(0, (t - now) / span));
+  const at = t => ['running', 'due'].includes(t.state) ? now : Math.max(now, +new Date(t.next));
+  const items = tasks.filter(t => !t.filler && (['running', 'due'].includes(t.state) ||
+                                                 (t.state === 'waiting' && t.next && new Date(t.next) - now < span)))
+    .sort((a, b) => (b.state === 'running') - (a.state === 'running') || at(a) - at(b));
+  const time = t => new Date(t).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit'});
+  box.classList.toggle('quiet', !!(view.paused || view.player_active));
+  if (!items.length) { box.style.height = ''; box.replaceChildren(el('div', {class: 'tl-empty'}, 'Nothing in the next 3 hours.')); return; }
+  const lanes = [], placed = [];
+  for (const t of items) {
+    const when = t.state === 'running' ? 'running' : t.state === 'due' ? 'ready' : time(at(t));
+    const w = 14 + 5 + textWidth(titleOf(t.name), 12.5) + 5 + textWidth(when, 11.5) + 6;
+    let left = Math.max(0, Math.min(x(at(t)) - 8, W - w));
+    let lane = lanes.findIndex(end => end + 10 <= left);
+    if (lane < 0 && lanes.length < MAX_LANES) lane = lanes.push(0) - 1;
+    if (lane >= 0) lanes[lane] = left + w;
+    placed.push({t, when, left, lane});
+  }
+  const axisY = Math.max(1, lanes.length) * LANE + 10;
+  box.style.height = (axisY + 26) + 'px';
+  const parts = [el('div', {class: 'tl-axis', style: `top:${axisY}px`})];
+  const step = 30 * 60000;
+  for (let t = Math.ceil(now / step) * step; t <= now + span; t += step) {
+    const xx = x(t);
+    if (xx < 40) continue;                                     // leave room for "now"
+    parts.push(el('div', {class: 'tl-grid', style: `left:${xx}px;top:0;height:${axisY}px`}),
+               el('div', {class: 'tl-tick', style: `left:${xx}px;top:${axisY + 7}px`}, time(t)));
+  }
+  parts.push(el('div', {class: 'tl-now', style: `left:0;top:${axisY + 8}px`}, 'now'));
+  const tip = el('div', {class: 'tip'});
+  for (const p of placed) {
+    const xx = x(at(p.t)), running = p.t.state === 'running';
+    if (p.lane >= 0) {
+      const top = axisY - 8 - 18 - p.lane * LANE;
+      parts.push(el('div', {class: 'tl-stem', style: `left:${xx}px;top:${top + 17}px;height:${axisY - top - 17}px`}),
+                 el('div', {class: 'tl-label' + (running ? ' running' : ''), style: `left:${p.left}px;top:${top}px`},
+                    taskIcon(p.t.name), el('span', {}, titleOf(p.t.name)), el('span', {class: 'when'}, p.when)));
+    }
+    parts.push(el('div', {class: 'tl-mark' + (running ? ' running' : ''), style: `left:${xx}px;top:${axisY + 1}px`}));
+    const hit = el('div', {class: 'tl-hit', style: `left:${xx}px;top:${axisY + 1}px`});
+    hit.addEventListener('mouseenter', () => {
+      tlHover = true;
+      tip.replaceChildren(el('div', {}, el('b', {}, titleOf(p.t.name))),
+        el('div', {class: 'mini'}, p.when, ...(p.t.state === 'waiting' ? [' · ', rel(p.t.next)] : [])));
+      tip.style.display = 'block';
+      const tw = tip.offsetWidth;
+      tip.style.left = Math.max(0, Math.min(W - tw, xx - tw / 2)) + 'px';
+      tip.style.top = (axisY + 14) + 'px';
+    });
+    hit.addEventListener('mouseleave', () => { tlHover = false; tip.style.display = 'none'; });
+    parts.push(hit);
+  }
+  parts.push(tip);
+  box.replaceChildren(...parts);
+}
+
 function renderStatus(view) {
   renderConnection(view.connection);
   paused = view.paused;
@@ -775,11 +1009,20 @@ function renderStatus(view) {
   $('#stage-note').textContent = stuck >= 30 ? `no progress for ${stuck} min` : '';
   $('#stage-note').classList.toggle('warn', stuck >= 30);
   const running = tasks.find(t => t.state === 'running');
-  $('#g-now').textContent = running ? titleOf(running.name) : paused ? 'Paused' : view.player_active ? 'Waiting for you' : 'Idle';
+  const nowText = running ? titleOf(running.name) : paused ? 'Paused' : view.player_active ? 'Waiting for you' : 'Idle';
+  if ($('#g-now').dataset.shown !== nowText) {
+    $('#g-now').dataset.shown = nowText;
+    $('#g-now').replaceChildren(...(running ? [taskIcon(running.name)] : []), el('span', {}, nowText));
+  }
   const next = tasks.filter(t => t.next && ['due', 'waiting'].includes(t.state))
                     .sort((a, b) => new Date(a.next) - new Date(b.next))[0];
-  $('#g-next').textContent = next ? titleOf(next.name) : '–';
-  $('#g-next').title = $('#g-next').textContent;
+  const nextText = next ? titleOf(next.name) : '–';
+  if ($('#g-next').dataset.shown !== nextText) {
+    $('#g-next').dataset.shown = nextText;
+    $('#g-next').replaceChildren(...(next ? [taskIcon(next.name)] : []), el('span', {}, nextText));
+    $('#g-next').title = nextText;
+  }
+  renderTimeline(tasks, view);
   $('#g-next-at').textContent = next ? (new Date(next.next) <= new Date() ? 'as soon as it is free' : fmtTime(next.next)) : '';
   // Don't redraw the queue while its time box is being edited.
   if (!dragName && (!document.activeElement || !document.activeElement.closest('#tasks')))
@@ -880,7 +1123,8 @@ function queueItem(t, pos, opts = {}) {
   const item_ = item, reason = why(t);
   item_.append(el('div', {class: 'q-grip', title: movable ? 'Drag to move' : ''}, movable ? '⋮⋮' : ''),
                el('div', {class: 'q-pos'}, pos ? String(pos) : '·'),
-               el('div', {style: 'min-width:0'}, el('div', {class: 'q-title', title: titleOf(t.name)}, titleOf(t.name)),
+               el('div', {style: 'min-width:0'}, el('div', {class: 'q-title', title: titleOf(t.name)}, taskIcon(t.name),
+                                                       el('span', {class: 'nm'}, titleOf(t.name))),
                   reason ? el('div', {class: 'q-why'}, reason) : null),
                when, acts);
   if (t.state === 'waiting' && t.next) {
@@ -976,8 +1220,6 @@ function row(cells, head = false) { return el('tr', {}, ...cells.map(c => el(hea
 
 // A run's lasting stats from the game's own summary (sent each time the best stage passes a multiple of 25),
 // and how much each grew since the summary before.
-const BUFF_COLUMNS = ['BasicDamageForAllHeroes', 'WaveGoldMultiplier', 'FirestonesBonusMultiplier', 'FirestoneEffectTotal'];
-const buffNow = (r, key) => ((((r.buffs || {}).list || []).find(b => b.key === key) || {}).now) || '–';
 function showBuffs(r) {
   const b = r.buffs;
   if (!b) return el('p', {class: 'help', style: 'margin:8px 0 0'},
@@ -999,20 +1241,83 @@ function splitTable(head, rows, nums = []) {
     }))));
 }
 
+// Best stage per run, oldest to newest: one line with a dot per run, the newest one labelled; hover a run for its numbers.
+function runsChart(box, list) {
+  const runs = list.filter(r => r.best_stage != null && r.end).slice().reverse();
+  box.replaceChildren();
+  if (runs.length < 2) { box.append(el('p', {class: 'help'}, 'The chart appears after two runs.')); return; }
+  const W = Math.max(320, box.clientWidth || 800), H = 170, L = 48, R = 56, T = 12, B = 24;
+  const vals = runs.map(r => r.best_stage), ts = runs.map(r => +new Date(r.end));
+  // Round gridlines: the smallest step of 10, 20, 25, 50, 100… that fits the range in three or four steps.
+  const step = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000].find(s => (Math.max(...vals) - Math.min(...vals)) / s <= 3.5) || 10000;
+  let lo = Math.floor(Math.min(...vals) / step) * step, hi = Math.ceil(Math.max(...vals) / step) * step;
+  if (hi === lo) hi += step;
+  const t0 = ts[0], t1 = ts[ts.length - 1];
+  const x = t => L + (W - L - R) * (t - t0) / ((t1 - t0) || 1), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
+  const add = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag);
+    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); parent.append(e); return e; };
+  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
+  svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', 'Best stage per run');
+  const css = getComputedStyle(document.body), muted = css.getPropertyValue('--muted'), line = css.getPropertyValue('--line'),
+        fire = css.getPropertyValue('--fire'), panel = css.getPropertyValue('--panel'), text = css.getPropertyValue('--text');
+  for (let v = lo; v <= hi; v += step) {                             // recessive grid, values on the left
+    const yy = y(v);
+    add('line', {x1: L, x2: W - R, y1: yy, y2: yy, stroke: line, 'stroke-width': 1});
+    add('text', {x: L - 8, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: muted}).textContent = fmt(Math.round(v));
+  }
+  const day = t => new Date(t).toLocaleDateString(loc(), {day: 'numeric', month: 'short'});
+  let lastX = -1e9;
+  for (let d = new Date(t0); d <= new Date(t1); d.setDate(d.getDate() + 1)) {   // a date under each day, when it fits
+    const m = new Date(d); m.setHours(0, 0, 0, 0);
+    const xx = x(Math.max(+m, t0));
+    if (xx - lastX < 64 || xx > W - R + 4) continue;
+    lastX = xx;
+    add('text', {x: xx, y: H - 6, 'text-anchor': 'start', 'font-size': 11, fill: muted}).textContent = day(Math.max(+m, t0));
+  }
+  add('path', {d: runs.map((r, i) => `${i ? 'L' : 'M'}${x(ts[i]).toFixed(1)},${y(vals[i]).toFixed(1)}`).join(''),
+               fill: 'none', stroke: fire, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'});
+  runs.forEach((r, i) => add('circle', {cx: x(ts[i]), cy: y(vals[i]), r: 4, fill: fire, stroke: panel, 'stroke-width': 2}));
+  const n = runs.length - 1;                                       // the newest run, named at its end
+  add('text', {x: x(ts[n]) + 8, y: y(vals[n]) + 4, 'font-size': 12, 'font-weight': 600, fill: text}).textContent = fmt(vals[n]);
+  const ring = add('circle', {r: 6, fill: 'none', stroke: fire, 'stroke-width': 2, visibility: 'hidden'});
+  const hit = add('rect', {x: L - 10, y: 0, width: W - L - R + 20, height: H, fill: 'transparent'});
+  const tip = el('div', {class: 'tip'});
+  box.append(svg, tip);
+  const when = t => new Date(t).toLocaleString(loc(), {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+  hit.addEventListener('mouseleave', () => { ring.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; });
+  hit.addEventListener('mousemove', ev => {
+    const rect = svg.getBoundingClientRect(), mx = (ev.clientX - rect.left) * W / rect.width;
+    let i = 0; ts.forEach((t, j) => { if (Math.abs(x(t) - mx) < Math.abs(x(ts[i]) - mx)) i = j; });
+    ring.setAttribute('cx', x(ts[i])); ring.setAttribute('cy', y(vals[i])); ring.setAttribute('visibility', 'visible');
+    const r = runs[i];
+    tip.replaceChildren(el('div', {class: 'mini'}, when(r.end)), el('div', {}, 'Best stage', ' ', el('b', {}, fmt(r.best_stage))),
+      el('div', {class: 'mini'}, r.duration || ''));
+    tip.style.display = 'block';
+    const px = x(ts[i]) * rect.width / W;
+    tip.style.left = (px + 14 + tip.offsetWidth > rect.width ? px - tip.offsetWidth - 14 : px + 14) + 'px';
+    tip.style.top = Math.max(0, y(vals[i]) * rect.height / H - 20) + 'px';
+  });
+}
+
+const RUNS_SHOWN = 10;                                 // the newest runs; the rest on demand
+let runsAll = false;
 async function loadRuns() {
   const list = await (await fetch('/api/runs')).json();
   const when = iso => new Date(iso).toLocaleString(loc(), {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
   const open = new Set([...document.querySelectorAll('#runs tr.run.open')].map(tr => tr.dataset.end));
   const lg = r => ((r.firestones || {}).gained_log10);
+  if (!$('#runs-chart').querySelector('.tip[style*="block"]')) runsChart($('#runs-chart'), list);
+  // The table keeps what tells runs apart; the rest (buffs, milestones, gold) is in each run's details.
   $('#runs').replaceChildren(
-    row(['', 'Ended', 'Length', 'Best stage', 'Stages / h', 'Reached 1000 after', 'Firestones gained', 'vs run before', 'Damage buff', 'Gold buff', 'Firestones found buff', 'Firestone effect buff', 'Level', 'Peak gold'], true),
+    row(['', 'Ended', 'Length', 'Best stage', 'Stages / h', 'Firestones gained', 'vs run before', 'Level'], true),
     ...list.flatMap((r, i) => {
       const fs = r.firestones || {}, prev = list[i + 1];
       const ratio = lg(r) != null && prev && lg(prev) != null ? Math.pow(10, lg(r) - lg(prev)) : null;
       const tr = row(['▸', when(r.end), r.duration, String(r.best_stage ?? '–'), String(r.stages_per_hour ?? '–'),
-        (r.reached || {})['1000'] || '–', fs.gained && fs.gained !== '–' ? '+' + fs.gained : '–',
+        fs.gained && fs.gained !== '–' ? '+' + fs.gained : '–',
         ratio == null ? '–' : '×' + (ratio >= 100 ? ratio.toExponential(1).replace('+', '') : ratio.toFixed(ratio < 10 ? 2 : 0)),
-        ...BUFF_COLUMNS.map(k => buffNow(r, k)), String(r.level ?? '–'), r.gold_peak || '–']);
+        String(r.level ?? '–')]);
       tr.className = 'run'; tr.dataset.end = r.end;
       const lo = r.longest_on_one_stage;
       const facts = [
@@ -1022,9 +1327,10 @@ async function loadRuns() {
         ['Firestones / h', fs.per_hour || '–'],
         ['Stages reached after', Object.entries(r.reached || {}).map(([k, v]) => `${k}: ${v}`).join(', ') || '–'],
         ['Longest on one stage', lo ? `${lo.stage} for ${lo.for}` : '–'],
+        ['Peak gold', r.gold_peak || '–'],
       ];
       const done = Object.entries({...(r.actions || {}), ...(r.bot_events || {})});
-      const detail = el('tr', {class: 'run-detail'}, el('td', {colspan: '14'},
+      const detail = el('tr', {class: 'run-detail'}, el('td', {colspan: '8'},
         el('div', {class: 'rsec'}, el('h4', {}, 'This run'),
           el('div', {class: 'facts'}, ...facts.map(([k, v]) => el('div', {}, el('span', {class: 'k'}, k), ' ', String(v))))),
         el('div', {class: 'rsec'}, el('h4', {}, 'What was done'),
@@ -1038,8 +1344,13 @@ async function loadRuns() {
       const toggle = show => { tr.classList.toggle('open', show); detail.hidden = !show; tr.cells[0].textContent = show ? '▾' : '▸'; };
       tr.onclick = () => toggle(detail.hidden);
       toggle(open.has(r.end));
+      if (i >= RUNS_SHOWN && !runsAll) { tr.hidden = true; detail.hidden = true; }
       return [tr, detail];
     }));
+  const more = $('#runs-more');
+  more.hidden = list.length <= RUNS_SHOWN;
+  more.textContent = runsAll ? 'Show fewer' : `Show all ${list.length} runs`;
+  more.onclick = () => { runsAll = !runsAll; loadRuns(); };
 }
 
 // "Rare Damage jewel 4 → 5" as pieces, so the rarity and the item's name are translated one by one.
@@ -1631,7 +1942,7 @@ async function init() {
   await applyDisplay();
   renderSettings();
   $('#settings').addEventListener('submit', save);
-  $('#save').addEventListener('click', save);
+  initExplain();
   $('#report').addEventListener('click', async () => {
     const b = $('#report'), m = $('#report-msg');
     b.disabled = true; m.textContent = 'Making the report…';
@@ -1659,6 +1970,16 @@ async function init() {
   poll(); setInterval(poll, 2000);
   loadRuns(); setInterval(loadRuns, 60000);
   initUpdates();
+}
+
+// A card's intro text sits behind a small "?" beside its title.
+function initExplain() {
+  for (const p of document.querySelectorAll('.explain')) {
+    const section = p.closest('section'), h2 = section && section.querySelector('h2');
+    if (!h2 || h2.querySelector('.qmark')) continue;
+    h2.append(el('button', {class: 'qmark', type: 'button', title: 'What is this?', 'aria-label': 'What is this?',
+                            onclick: () => section.classList.toggle('show-explain')}, '?'));
+  }
 }
 
 // ---- New versions ----
