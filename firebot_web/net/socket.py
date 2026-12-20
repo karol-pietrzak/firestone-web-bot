@@ -11,7 +11,7 @@ import json
 import re
 import time
 from collections import deque
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Callable
 
@@ -460,6 +460,67 @@ class MailState:
                 pass
 
 
+class PickaxeState:
+    """The guild's free pickaxes as the server reports them (UpdateFreePickaxesStateReplyNew): how many are
+    waiting and when the last one was made. The game asks for this by itself (UpdateUnclaimedFreePickaxes) each
+    time one is made, every 96 minutes exactly (2026-12-20: 03:51:45, 05:27:45, 07:03:45 … 18:15:45 UTC), so
+    the bot knows when the count reaches its threshold without opening the guild market."""
+
+    EVERY = 96 * 60
+
+    def __init__(self) -> None:
+        self.waiting: int | None = None     # pickaxes ready to claim
+        self.made_at: float | None = None   # unix time the last one was made
+
+    def on_message(self, msg: Message) -> None:
+        if msg.name != "UpdateFreePickaxesStateReplyNew" or not msg.data:
+            return
+        try:
+            data = msg.data[0]
+            data = json.loads(data) if isinstance(data, str) else data
+            made = datetime.fromisoformat(str(data["lastFreePickaxeClaimTimeString"]).replace("Z", "+00:00"))
+            self.waiting, self.made_at = int(data["pickaxesGenerated"]), made.timestamp()
+        except (KeyError, TypeError, ValueError):
+            pass
+
+    def ready_at(self, threshold: int) -> float | None:
+        """When at least `threshold` pickaxes will be waiting (now or earlier if there are already); None if
+        nothing is known yet."""
+        if self.waiting is None or self.made_at is None:
+            return None
+        return self.made_at + self.EVERY * max(0, threshold - self.waiting)
+
+
+class QuestState:
+    """Quests not claimed yet, as the last QuestLoadReply listed them (ids; the targets aren't sent), minus those
+    claimed since. Seen 2026-12-19..20: a load lists only unclaimed quests, and each QuestClaim removes one.
+    When every quest listed since the last daily reset is claimed, nothing new can be claimed before the next
+    reset (new dailies come with it)."""
+
+    def __init__(self) -> None:
+        self.open: set[int] | None = None
+        self.loaded_at: float | None = None
+
+    def on_message(self, msg: Message) -> None:
+        if msg.name == "QuestLoadReply" and msg.incoming and msg.data:
+            try:
+                data = msg.data[0]
+                data = json.loads(data) if isinstance(data, str) else data
+                self.open = {int(q["id"]) for q in data["quests"]}
+                self.loaded_at = msg.t
+            except (KeyError, TypeError, ValueError):
+                pass
+        elif msg.name == "QuestClaim" and not msg.incoming and self.open is not None and msg.args:
+            try:
+                self.open.discard(int(msg.args[0]))
+            except ValueError:
+                pass
+
+    def all_claimed(self, now: float) -> bool:
+        return (self.open is not None and not self.open and self.loaded_at is not None
+                and self.loaded_at >= last_daily_reset(now))
+
+
 class DailyClaims:
     """When the free daily gifts were last claimed, as the server reports them (unix seconds; None = not loaded
     yet). A gift is waiting when its last claim is older than the last daily reset."""
@@ -521,6 +582,8 @@ class GameSocket:
         self.mail = MailState()
         self.warfront = WarfrontState()
         self.daily = DailyClaims()
+        self.pickaxes = PickaxeState()
+        self.quests = QuestState()
         self.timers = TimerState()
         self.collection = CollectionState()
         self.beer = BeerState(BeerState.PATH)
@@ -577,6 +640,8 @@ class GameSocket:
         self.map.on_message(msg)
         self.warfront.on_message(msg)
         self.daily.on_message(msg)
+        self.pickaxes.on_message(msg)
+        self.quests.on_message(msg)
         self.timers.on_message(msg)
         self.collection.on_message(msg)
         self.beer.on_message(msg)

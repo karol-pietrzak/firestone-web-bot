@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.44.0 — 2026-12-20
+
+### Changed
+- Free pickaxes: the bot no longer opens the guild market just to count them. The game already tells it how many are waiting and when the last one came, and a new one comes every 96 minutes exactly. So the bot goes only when your "Claim when at least" number is reached. Before, 58 of 66 visits found too few.
+- Quests: once every quest the game listed since the daily reset has been claimed, the bot stops opening the quest window until the next reset. Before, it looked every hour, all evening and night, with nothing left to claim.
+
 ## 0.43.5 — 2026-12-20
 
 ### Fixed
