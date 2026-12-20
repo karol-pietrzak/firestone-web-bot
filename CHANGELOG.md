@@ -2,6 +2,17 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.45.0 — 2026-12-20
+
+### Changed
+- A new look for the whole page. It uses warm colours with an ember-orange accent, a light and a dark version that follow your system, and fewer boxes and lines. Long explanations sit behind a small "?" you can open.
+- Bot tab: the top now shows what the bot is doing, what comes next, your level and stage, and a timeline of the next 3 hours with every task on it. Tasks in the queue have small icons.
+- Runs: a chart of the best stage of each run sits above the list. The list shows the main columns and the 10 newest runs. Buffs, milestones and peak gold are in each run's details.
+- Settings save as you change them, so there's no Save button any more. Tasks are grouped (missions and timers, daily rewards, war machines, the run and heroes), and each group shows how many of its tasks are on.
+
+### Fixed
+- Languages: log lines such as "… next at 20:32 (after what you did in the game)", "paused between tasks" and the start-up and error messages are now translated too.
+
 ## 0.44.0 — 2026-12-20
 
 ### Changed

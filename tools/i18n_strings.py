@@ -122,7 +122,7 @@ def log_texts() -> list[str]:
             if not isinstance(node, ast.Call):
                 continue
             name = getattr(node.func, "id", getattr(node.func, "attr", ""))
-            if name not in ("report", "print", "RuntimeError", "log", "info", "warning") or not node.args:
+            if name not in ("report", "print", "RuntimeError", "log", "info", "warning", "say") or not node.args:
                 continue
             out += _strings(node.args[-1])
     return [re.sub(r"^\[\{0\}\] ", "", re.sub(r"^\[[a-z_]+\] ", "", t)) for t in out]

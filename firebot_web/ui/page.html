@@ -652,6 +652,7 @@ async function setLanguage(code) {
     const rx = k.replace(/[.*+?^$()|[\]\\]/g, '\\$&').replace(/\\?\{(\d)\\?\}/g, (_, n) => { names.push(n); return '(.+?)'; });
     PATTERNS.push([new RegExp('^' + rx + '$'), names, v]);
   }
+  PATTERNS.sort((a, b) => b[0].source.length - a[0].source.length);   // the most specific pattern first
   document.documentElement.lang = LANG === 'tlh' ? 'x-tlh' : LANG;
   translateTree(document.body);
   if (changed && typeof loadRuns === 'function') { loadRuns(); loadAnalytics(); }   // dates drawn in the old language
