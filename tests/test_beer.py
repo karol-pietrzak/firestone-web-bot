@@ -30,17 +30,29 @@ def test_counts_loads_deliveries_and_trades():
     assert b.beer == 60
 
 
-def game_with(beer):
-    return SimpleNamespace(socket=SimpleNamespace(beer=SimpleNamespace(beer=beer)))
+def game_with(beer, known_at=1_000_000.0):
+    return SimpleNamespace(socket=SimpleNamespace(beer=SimpleNamespace(beer=beer, known_at=known_at)))
 
 
 def test_goes_only_when_a_trade_is_possible(monkeypatch):
     now = [1_000_000.0]
     monkeypatch.setattr(tavern.time, "time", lambda: now[0])
     t = TavernBeer()
-    assert t.needed(game_with(None))                       # unknown: look
+    assert t.needed(game_with(None, None))                 # unknown: look
     assert t.needed(game_with(1500))
-    t._looked = now[0]
     assert not t.needed(game_with(1499))
-    now[0] += 12 * 3600
-    assert t.needed(game_with(10))                         # twice a day anyway (beer from rewards)
+    now[0] += 11 * 3600
+    assert not t.needed(game_with(10))                     # a restart or a few hours change nothing
+    now[0] += 3600
+    assert t.needed(game_with(10))                         # not exact for half a day: look (beer from rewards)
+
+
+def test_the_count_is_kept_across_restarts_and_the_market_is_believed(tmp_path):
+    path = tmp_path / "beer.json"
+    b = BeerState(path)
+    b.on_message(parse_incoming(500.0, CURRENCIES))
+    again = BeerState(path)
+    assert (again.beer, again.known_at) == (1517, 500.0)
+    assert BeerState().beer is None                        # without a path nothing is read
+    again.seen_below_a_trade(900.0)                        # the market offered no trade after all
+    assert (BeerState(path).beer, BeerState(path).known_at) == (1499, 900.0)

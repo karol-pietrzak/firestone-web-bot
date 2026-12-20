@@ -31,35 +31,32 @@ class TavernBeer(Task):
     TRADE = (243, 408, 423, 452)           # Tavern's market: the beer offer's button
     EVERY = timedelta(hours=4)
     MAX_TRADES = 20
-    LOOK_ANYWAY = 12 * 3600     # beer also comes from rewards the data shows only later: look twice a day anyway
-
-    def __init__(self, settings=None):
-        super().__init__(settings)
-        self._looked: float | None = None
+    STALE = 12 * 3600           # beer also comes from things the data shows only at the next currency list
 
     @staticmethod
-    def _beer(game) -> int | None:
-        state = getattr(getattr(game, "socket", None), "beer", None)
-        return getattr(state, "beer", None)
+    def _state(game):
+        return getattr(getattr(game, "socket", None), "beer", None)
 
     def needed(self, game) -> bool:
-        """Only when the game's data says there is beer for a trade; when it isn't known (no currency list yet),
-        or twice a day anyway, the market is looked at."""
-        beer = self._beer(game)
+        """Only when the game's data says there is beer for a trade. When the amount isn't known, or hasn't been
+        exact for half a day (the game sends it again at every load and daily reset, so that is rare), the
+        market is looked at."""
+        state = self._state(game)
+        beer, known_at = getattr(state, "beer", None), getattr(state, "known_at", None)
         if beer is None or beer >= BEER_PER_TRADE:
             return True
-        return self._looked is None or time.time() - self._looked >= self.LOOK_ANYWAY
+        return known_at is None or time.time() - known_at >= self.STALE
 
     def run(self, game: Game) -> datetime:
-        self._looked = time.time()
         game.go("tavern")
         game.click(self.TOKENS_PLUS, wait=1.5)
         if not game.wait_for("tavern_market", timeout=4):
             report(game, f"[tavern] the Tavern's market did not open ({game.save_shot('tavern-market')})")
             return datetime.now() + self.EVERY
-        traded = 0
+        traded, offered = 0, True
         for _ in range(self.MAX_TRADES):
             if not v.is_green(game.shot(), self.TRADE):
+                offered = False
                 break
             since = time.time()
             x1, y1, x2, y2 = self.TRADE
@@ -67,6 +64,9 @@ class TavernBeer(Task):
             if game.wait_for_message("TavernTradeBeersReply", since) is None:
                 break
             traded += 1
+        state = self._state(game)
+        if not offered and hasattr(state, "seen_below_a_trade"):
+            state.seen_below_a_trade(time.time())      # no (more) trade offered: believe the screen
         if traded:
             report(game, f"[tavern] traded {traded * BEER_PER_TRADE} beer for {traded * TOKENS_PER_TRADE} game tokens")
         return datetime.now() + self.EVERY

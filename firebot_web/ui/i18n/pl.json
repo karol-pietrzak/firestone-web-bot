@@ -419,7 +419,7 @@
  "Takes the hits: health, and armor that cuts what each enemy hit takes off.": "Przyjmuje ciosy: zdrowie i pancerz, który zmniejsza to, co zabiera każdy cios wroga.",
  "Tank": "Tank",
  "Tank heroes": "Bohaterowie tankujący",
- "Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. The game's data says how much beer there is, so the bot goes only when a trade is possible (and twice a day anyway). The offers paid with gems are never pressed.": "Targ Tawerny: 1500 piwa za 5 żetonów gry, tak często, jak pozwala piwo. Dane gry mówią, ile jest piwa, więc bot idzie tylko wtedy, gdy wymiana jest możliwa (i tak dwa razy dziennie). Oferty płatne klejnotami nigdy nie są naciskane.",
+ "Tavern's market, 1500 beer for 5 game tokens, as often as the beer allows. The game's data says how much beer there is (it is kept across restarts), so the bot goes only when a trade is possible, or when the count hasn't been refreshed for half a day. The offers paid with gems are never pressed.": "Rynek Tawerny: 1500 piwa za 5 żetonów gry, tak często, jak pozwala piwo. Dane gry mówią, ile jest piwa (zapamiętane także po restarcie), więc bot idzie tylko wtedy, gdy wymiana jest możliwa albo gdy stan nie był odświeżany od pół dnia. Oferty płatne klejnotami nigdy nie są wciskane.",
  "Tavern: beer for game tokens": "Tavern: piwo za żetony gry",
  "Team": "Zespół",
  "Team bonus": "Premia drużyny",

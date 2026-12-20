@@ -279,16 +279,45 @@ class PassProgress:
 
 
 class BeerState:
-    """The Tavern's beer, from the game's own data (no screen). The currency list at login and after each daily
-    reset (CurrenciesLoadReply) gives the amount; beer delivered while playing (TavernAskForBeersReply, "q") is
-    added and each trade (TavernTradeBeersReply) takes BEER_PER_TRADE. Beer is currency 14 (checked against
-    every load, delivery and trade of 2026-12-14..17). None until the list arrives."""
+    """The Tavern's beer, from the game's own data (no screen). The currency list at login, after each daily
+    reset and at every reload of the game (CurrenciesLoadReply) gives the amount; beer delivered while playing
+    (TavernAskForBeersReply, "q") is added and each trade (TavernTradeBeersReply) takes BEER_PER_TRADE. Beer is
+    currency 14 (checked against every load, delivery and trade of 2026-12-14..17). None until the list arrives.
+
+    Beer also comes from things the bot does not follow (event exchanges, prizes, the daily reset...): replayed
+    over 2026-12-14..20, the count between two lists was never too high but often too low (by 20 to 1,158), so
+    it is a lower bound, and `known_at` says when it was last exact (a list, or the Tavern's market seen).
+    With a `path` it is kept across restarts of the bot (the game itself keeps running in Chrome)."""
 
     CURRENCY = "14"
     PER_TRADE = 1500
+    PATH = ROOT / "data" / "beer.json"
 
-    def __init__(self) -> None:
+    def __init__(self, path: Path | None = None) -> None:
+        self.path = path
         self.beer: int | None = None
+        self.known_at: float | None = None
+        if path is not None:
+            try:
+                saved = json.loads(path.read_text())
+                self.beer, self.known_at = int(saved["beer"]), float(saved["known_at"])
+            except (OSError, ValueError, KeyError, TypeError):
+                pass
+
+    def _save(self) -> None:
+        if self.path is None or self.beer is None:
+            return
+        try:
+            self.path.parent.mkdir(parents=True, exist_ok=True)
+            self.path.write_text(json.dumps({"beer": self.beer, "known_at": self.known_at}))
+        except OSError:
+            pass
+
+    def seen_below_a_trade(self, now: float) -> None:
+        """The Tavern's market offers no trade: there is less than one trade's beer."""
+        self.beer = min(self.beer if self.beer is not None else 0, self.PER_TRADE - 1)
+        self.known_at = now
+        self._save()
 
     def on_message(self, msg: Message) -> None:
         if not msg.incoming or not msg.data:
@@ -298,13 +327,16 @@ class BeerState:
             if msg.name == "CurrenciesLoadReply" and isinstance(first, dict):
                 for c in first.get("curs") or []:
                     if c.get("t") == "Currency" and str(c.get("c")) == self.CURRENCY:
-                        self.beer = int(c["q"])
+                        self.beer, self.known_at = int(c["q"]), msg.t
             elif self.beer is None:
                 return
             elif msg.name == "TavernAskForBeersReply" and isinstance(first, dict):
                 self.beer += int(first.get("q") or 0)
             elif msg.name == "TavernTradeBeersReply":
                 self.beer = max(0, self.beer - self.PER_TRADE * (int(first) if int(first) > 0 else 1))
+            else:
+                return
+            self._save()
         except (TypeError, ValueError, KeyError):
             pass
 
@@ -491,7 +523,7 @@ class GameSocket:
         self.daily = DailyClaims()
         self.timers = TimerState()
         self.collection = CollectionState()
-        self.beer = BeerState()
+        self.beer = BeerState(BeerState.PATH)
         self.battle_pass = PassProgress()
         from firebot_web.analytics.stage_pace import StagePace
         self.pace = StagePace()          # how fast each guardian climbs (guardian switch)
