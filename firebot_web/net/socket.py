@@ -138,6 +138,9 @@ class MapState:
         self.path = path or self.PATH
         self.idle: dict[int, int] | None = None
         self.running: dict[int, tuple[float, float]] | None = None   # {mission id: (start, server duration)}
+        # A list brought missions that weren't waiting before: the game fetches a new list by itself every
+        # 6 hours (seen 2026-12-20 at 22:10), and the bot should start them then, not at its next planned visit.
+        self.fresh = False
         try:
             self.speed = float(json.loads(self.path.read_text())["speed"])
         except (OSError, ValueError, KeyError, TypeError):
@@ -169,8 +172,11 @@ class MapState:
         if msg.name in ("LoadMapMissionsReply", "DoMapMissionsRefreshReply") and msg.data \
                 and isinstance(msg.data[0], dict):
             data = msg.data[0]
+            before = self.idle
             self.idle = {int(m["T"]): int(m.get("D", 0)) for m in data.get("currentMissions", [])
                          if isinstance(m, dict) and "T" in m}
+            if before is not None and set(self.idle) - set(before):
+                self.fresh = True
             if "runningMissions" in data or self.running is None:
                 self.running = {int(m["T"]): (float(m.get("TS", 0)), float(m.get("D", 0)))
                                 for m in data.get("runningMissions", []) if isinstance(m, dict) and "T" in m}

@@ -500,3 +500,19 @@ def test_pause_stops_a_running_task(setup):
     assert s.current is None and not s._acting
     assert any("a stopped: paused" in line for line in control.log)
     game.sleep(1)                                       # outside a task, waits work while paused
+
+
+def test_new_map_missions_wake_the_task(setup):
+    """The game fetches a new mission list by itself every 6 hours: new missions make map_missions due now."""
+    from types import SimpleNamespace
+
+    game = FakeGame()
+    game.socket = SimpleNamespace(map=SimpleNamespace(fresh=True))
+    s = setup(game, [FakeTask("map_missions"), FakeTask("b")])
+    s.level = 232
+    far = datetime.now() + timedelta(hours=1)
+    s.next_run = {"map_missions": far, "b": far}
+    s.follow_map()
+    assert s.next_run["map_missions"] <= datetime.now() and s.next_run["b"] == far
+    assert not game.socket.map.fresh
+    assert any("new missions on the map" in line for line in s.control.log)
