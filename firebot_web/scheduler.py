@@ -317,6 +317,20 @@ class Scheduler:
         self._save()
         self.publish()
 
+    def follow_map(self) -> None:
+        """New map missions arrived (the game's own list refresh): make map_missions due now."""
+        state = getattr(getattr(self.game, "socket", None), "map", None)
+        if not getattr(state, "fresh", False):
+            return
+        state.fresh = False
+        now = datetime.now()
+        for task in self.tasks:
+            if task.name == "map_missions" and self.is_allowed(task) and self.next_run.get(task.name, now) > now:
+                self.next_run[task.name] = now
+                self.control.say(f"{task.name} next at {now:%H:%M:%S} (new missions on the map)")
+                self._save()
+                self.publish()
+
     def player_idle_for(self) -> float | None:
         """Seconds since the player last did something in the game themselves, or None if never seen."""
         import time
@@ -555,6 +569,7 @@ class Scheduler:
                 self.run_filler_now(filler)
             return
         self.follow_player()
+        self.follow_map()
         idle = self.player_idle_for()
         if idle is None or idle >= PLAYER_IDLE:
             self.control.ignore_player = False      # the player stopped: "Resume now" has done its job

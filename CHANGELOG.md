@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.45.1 — 2026-12-20
+
+### Fixed
+- Map missions: new missions now start as soon as the game gets them. The game brings a fresh set every 6 hours, and the bot used to wait for the end of a running mission first, sometimes over half an hour.
+
 ## 0.45.0 — 2026-12-20
 
 ### Changed

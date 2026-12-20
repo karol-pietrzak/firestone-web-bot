@@ -141,3 +141,21 @@ def test_daily_claims_from_server_replies():
     assert not daily.waiting("oracle_gift", now)
     daily.on_message(reply("MysteryBoxDailyClaimReply", [reset - 10]))
     assert daily.waiting("mystery_box", now)
+
+
+def test_map_state_marks_new_missions_fresh():
+    from firebot_web.net.socket import MapState
+
+    def listing(ids):
+        missions = ",".join('{\\"T\\":%d,\\"Q\\":0,\\"D\\":1800}' % i for i in ids)
+        return parse_incoming(1.0, '{"Function":"MapMissionsReplies","SubFunction":"LoadMapMissionsReply","Data":'
+                                   '["{\\"currentMissions\\":[' + missions + '],\\"runningMissions\\":[]}",1]}')
+
+    state = MapState()
+    state.on_message(listing([20, 44]))
+    assert not state.fresh            # the first list after starting: the bot visits the map anyway
+    state.on_message(listing([20]))
+    assert not state.fresh            # one started elsewhere: nothing new
+    state.on_message(listing([]))
+    state.on_message(listing([3, 7]))
+    assert state.fresh                # the 6-hourly refresh

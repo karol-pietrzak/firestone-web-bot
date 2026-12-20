@@ -256,6 +256,9 @@ class MapMissions(Task):
             # mission the bot can't start doesn't wait unseen until the missions refresh.
             report(game, f"[map_missions] squads are free but missions {', '.join(map(str, sorted(idle)))} still "
                          f"wait ({game.save_shot('map-missions-left')})")
+        state = getattr(game.socket, "map", None)
+        if state is not None:
+            state.fresh = False   # this visit saw the list already: it needs no second run
         return self._next_run(game)
 
     @staticmethod

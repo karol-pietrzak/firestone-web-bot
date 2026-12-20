@@ -137,6 +137,9 @@ another window opens (the crystal broke), close it and go on. At most 40 presses
 5. `next_run` = the earliest end time among active missions (the server's start time plus duration when
    its mission list has arrived; otherwise read off the running list) minus the free window. If none are active, use
    the map's own refresh timer.
+6. The game fetches a new mission list by itself every 6 hours. When a list brings missions that weren't
+   waiting before, map_missions becomes due at once, so the new missions start right away instead of at the
+   next planned visit (seen 2026-12-20: the list came at 22:10, the bot had planned 22:44).
 
 ### Quests (character window)
 Every hour: open the character window (portrait), Quests tab; on Daily, then Weekly, press each green
