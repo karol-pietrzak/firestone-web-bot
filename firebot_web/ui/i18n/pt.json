@@ -579,6 +579,7 @@
  "needs {0} seal": "requer selo {0}",
  "next: {0}'s {1} for {2} jewel dust (not enough dust yet)": "próximo: {1} de {0} por {2} pó de joia (ainda não há pó suficiente)",
  "no free speed-up found with {0} left ({1})": "nenhuma aceleração grátis encontrada com {0} restantes ({1})",
+ "no message from the game for {0} min: reconnecting to it": "nenhuma mensagem do jogo há {0} min: reconectando",
  "no progress for {0} min": "sem progresso há {0} min",
  "not checked yet": "ainda não verificado",
  "nothing to do": "nada a fazer",

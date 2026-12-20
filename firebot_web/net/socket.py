@@ -482,6 +482,7 @@ class GameSocket:
         self.character_level: int | None = None   # from the game's own data, see visual_level
         self.stage: int | None = None             # current run's stage, see run_stage
         self.stage_since = time.time()            # when the stage last changed (or the bot started)
+        self.last_frame = time.time()             # when the last message to or from the game was seen
         self.last_empowerment: float | None = None   # start of the current run, see last_empowerment
         self.guardian: int | None = None          # the active guardian, see run_guardian (live data only)
         self.map = MapState()
@@ -506,6 +507,7 @@ class GameSocket:
 
     def _on_frame(self, incoming: bool, event: dict) -> None:
         now = time.time()
+        self.last_frame = now
         text = _payload(event.get("response", {}))
         key = (incoming, event.get("requestId"), event.get("timestamp"), hash(text))
         if key in self._seen:

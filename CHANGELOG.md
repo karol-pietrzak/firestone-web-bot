@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.43.2 — 2026-12-20
+
+### Fixed
+- The bot no longer hangs when Chrome stops talking to it. Tonight at 05:21 Chrome stopped passing on the game's messages while the connection still looked open, and the bot waited over an hour for a reply, doing no tasks. Now, after 10 minutes without a single message from the game, it drops that connection and connects again. Chrome and the game keep running.
+
 ## 0.43.1 — 2026-12-19
 
 ### Fixed

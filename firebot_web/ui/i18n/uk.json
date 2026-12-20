@@ -579,6 +579,7 @@
  "needs {0} seal": "потрібна печатка: {0}",
  "next: {0}'s {1} for {2} jewel dust (not enough dust yet)": "далі: {1} героя {0} за {2} пилу коштовностей (ще замало пилу)",
  "no free speed-up found with {0} left ({1})": "безкоштовного прискорення не знайдено, лишилося {0} ({1})",
+ "no message from the game for {0} min: reconnecting to it": "жодного повідомлення від гри {0} хв: перепідключення",
  "no progress for {0} min": "жодного прогресу протягом {0} хв",
  "not checked yet": "ще не перевірено",
  "nothing to do": "нічого робити",

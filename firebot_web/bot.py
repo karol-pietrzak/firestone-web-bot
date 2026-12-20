@@ -48,6 +48,20 @@ RETRY_SECONDS = 5
 # A game page that loads for this long without showing the game is stuck (normally it starts within a minute).
 STUCK_LOADING_SECONDS = 180
 FRESH_FILES_EVERY = 30 * 60
+# The game sends something every half a minute or so; this long without a message means the connection to
+# Chrome is stuck (the bot then hangs in a call that never returns), so it is cut and made again.
+SILENT_SECONDS = 10 * 60
+WATCH_EVERY = 30
+
+
+def watch_messages(socket, done: threading.Event, on_silent, silent: float = SILENT_SECONDS,
+                   every: float = WATCH_EVERY, clock=time.time) -> None:
+    """Until `done` is set, call `on_silent(seconds)` once if no game message has been seen for `silent`."""
+    while not done.wait(every):
+        quiet = clock() - socket.last_frame
+        if quiet >= silent:
+            on_silent(quiet)
+            return
 
 
 def make_tasks():
@@ -162,7 +176,18 @@ class BotRunner:
             game = Game(session, socket)
             game.snapshot = self.snapshot      # the crew task reads the crew advice from it
             scheduler = Scheduler(game, self.tasks, self.settings, self.control, self.fillers)
-            scheduler.run_forever(should_stop=self.stop.is_set)
+            done = threading.Event()
+
+            def cut(quiet: float) -> None:
+                minutes = round(quiet / 60)
+                self.control.say(f"no message from the game for {minutes} min: reconnecting to it")
+                session.cut_connection()
+
+            threading.Thread(target=watch_messages, args=(socket, done, cut), name="watchdog", daemon=True).start()
+            try:
+                scheduler.run_forever(should_stop=self.stop.is_set)
+            finally:
+                done.set()
             return "stopped"
 
     _fresh_files_at = 0.0

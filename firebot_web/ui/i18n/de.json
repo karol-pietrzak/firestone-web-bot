@@ -579,6 +579,7 @@
  "needs {0} seal": "benötigt {0}-Siegel",
  "next: {0}'s {1} for {2} jewel dust (not enough dust yet)": "als Nächstes: {1} von {0} für {2} Juwelenstaub (noch zu wenig Staub)",
  "no free speed-up found with {0} left ({1})": "keine kostenlose Beschleunigung gefunden, noch {0} ({1})",
+ "no message from the game for {0} min: reconnecting to it": "seit {0} Min. keine Nachricht vom Spiel: neu verbinden",
  "no progress for {0} min": "kein Fortschritt seit {0} min",
  "not checked yet": "noch nicht geprüft",
  "nothing to do": "nichts zu tun",
