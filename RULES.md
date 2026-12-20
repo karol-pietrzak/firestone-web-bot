@@ -102,6 +102,9 @@ count) and the Hit button costs moons, press Hit, confirmed by `DarkGodHitReply`
 were free). The button never asks for more moons than there are; rift tokens are never spent.
 
 ### Free pickaxes (guild shop)
+0. The server says how many pickaxes are waiting and when the last was made (`UpdateFreePickaxesStateReplyNew`,
+   which the game asks for by itself each time one is made, every 96 minutes). If fewer than the threshold are
+   waiting: no visit, `next_run` = when the threshold is reached. Unknown: go and look as below.
 1. Open the guild shop, read the free pickaxe count.
 2. Claim only if count ≥ `pickaxe_claim_threshold` (default 30, range 1–30).
 3. `next_run` = the pickaxe refill timer.
@@ -139,6 +142,8 @@ another window opens (the crystal broke), close it and go on. At most 40 presses
 Every hour: open the character window (portrait), Quests tab; on Daily, then Weekly, press each green
 Claim (finished quests are listed first), each confirmed by the server. Grey Claims (unfinished) and the
 orange arrows (shortcuts to a quest's screen) are never pressed.
+The game lists the unclaimed quests when it loads (`QuestLoadReply`, ids and progress, no targets). When every
+quest listed since the last daily reset has been claimed, there is no visit until 5 minutes after the next reset.
 
 ### Battle pass
 When to look: after each daily reset (+10 min), when the pass challenges' counters change in the game's own

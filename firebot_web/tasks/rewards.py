@@ -54,6 +54,12 @@ class Quests(Task):
     EVERY = timedelta(hours=1)
 
     def run(self, game: Game) -> datetime:
+        from firebot_web.net.socket import last_daily_reset
+
+        quests = getattr(game.socket, "quests", None)
+        if quests is not None and quests.all_claimed(time.time()):
+            # Every quest the server listed since the reset is claimed: nothing new before the next reset.
+            return datetime.fromtimestamp(last_daily_reset(time.time()) + 86400 + 300)
         game.home()
         game.click(self.PORTRAIT, wait=1.5)
         if v.recognise(game.shot()) != "profile":

@@ -159,6 +159,11 @@ class FreePickaxes(Task):
         return max(1, min(30, int(self.settings.get("pickaxe_claim_threshold", 30))))
 
     def run(self, game: Game) -> datetime:
+        # The server says how many are waiting and when the next comes: go only when the threshold is reached.
+        state = getattr(game.socket, "pickaxes", None)
+        ready = state.ready_at(self.threshold) if state is not None else None
+        if ready is not None and ready > time.time():
+            return datetime.fromtimestamp(ready + 30)
         game.go("guild_market")
         game.click(self.SUPPLIES_TAB, wait=1.5)
         img = game.shot()
@@ -168,6 +173,10 @@ class FreePickaxes(Task):
             game.back_to("guild_market")
             game.click(self.SUPPLIES_TAB, wait=1.5)
             img = game.shot()
+        ready = state.ready_at(self.threshold) if state is not None else None
+        if ready is not None and ready > time.time():
+            return datetime.fromtimestamp(ready + 30)
+        # Unknown, or the count stopped short of the threshold (a cap): read the timer, at least 96 minutes.
         return now_plus(v.read_duration(img, self.NEXT_TIMER), timedelta(hours=1))
 
 
