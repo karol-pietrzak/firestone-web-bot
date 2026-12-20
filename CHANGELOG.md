@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.43.5 — 2026-12-20
+
+### Fixed
+- Languages: much more of the page now follows the language you pick. Dates and times are written the way your language writes them. The Runs details (what the bot did, what the chests held), the Analytics notes, the war machine notes, some settings help and a few log lines are translated too. They had been left out because the list of texts to translate skipped them. Rank names on the map goal stay as the game writes them: "General" had become "Ogólne" in Polish. After you change the language, the Runs and Analytics are redrawn straight away.
+- Daily rewards: the bot now comes back just after the daily reset (10:00) and no longer checks every 6 hours in between, because nothing new appears before the reset. It still tries again after 6 hours if the box or the Oracle's gift was waiting but couldn't be claimed.
+
 ## 0.43.4 — 2026-12-20
 
 ### Fixed

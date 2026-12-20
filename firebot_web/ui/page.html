@@ -496,7 +496,7 @@ const titleOf = name => (schema.find(s => s.key === 'tasks.' + name) || {}).titl
 const fmtTime = iso => {
   if (!iso) return '';
   const d = new Date(iso), mins = Math.round((d - Date.now()) / 60000);
-  const hhmm = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  const hhmm = d.toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit'});
   if (mins <= 0) return hhmm;
   return mins < 60 ? `${hhmm} · in ${mins} min` : `${hhmm} · in ${Math.floor(mins / 60)} h ${mins % 60} min`;
 };
@@ -507,10 +507,14 @@ const fmtTime = iso => {
 // fills a placeholder is translated too when it is a known text (a task name, say). Game names (heroes, beasts,
 // items as the game writes them) are not keys, so they stay as they are. Texts are translated as they are drawn
 // (a MutationObserver), so every part of the page follows without changes of its own.
-let LANG = 'en', DICT = {}, PATTERNS = [], NUMBERS = 'scientific';
+let LANG = 'en', DICT = {}, PATTERNS = [], NUMBERS = 'scientific', langSet = false;
 const SKIP = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'INPUT', 'CODE', 'PRE']);
 const original = new WeakMap();                 // text node -> its English text, so a language switch can redo it
+// Dates and times in the chosen language; English (and Klingon) keep the computer's own format.
+const loc = () => ({pl: 'pl-PL', pt: 'pt-PT', es: 'es-ES', de: 'de-DE', uk: 'uk-UA'})[LANG] || [];
 async function setLanguage(code) {
+  const changed = langSet && LANG !== (code || 'en');   // not at the page's first load: it draws everything then
+  langSet = true;
   LANG = code || 'en'; DICT = {}; PATTERNS = [];
   if (LANG !== 'en') {
     try { DICT = await (await fetch(`/i18n/${LANG}.json`)).json(); } catch (e) { DICT = {}; }
@@ -523,6 +527,7 @@ async function setLanguage(code) {
   }
   document.documentElement.lang = LANG === 'tlh' ? 'x-tlh' : LANG;
   translateTree(document.body);
+  if (changed && typeof loadRuns === 'function') { loadRuns(); loadAnalytics(); }   // dates drawn in the old language
 }
 function tr(text, numbers = true) {
   const t = text.trim().replace(/\s+/g, ' ');           // markup wraps long help texts over several lines
@@ -540,6 +545,7 @@ function tr(text, numbers = true) {
 }
 function translateNode(node) {
   if (node.nodeType === 3) {
+    if (node.parentElement && node.parentElement.closest('[translate="no"]')) return;   // a game name: as written
     if (!original.has(node) || original.get(node).shown !== node.nodeValue) original.set(node, {en: node.nodeValue});
     // Settings and help texts keep their examples ("Scientific (3.80e990)", "42aa = 4.2e16") as written.
     const el = node.parentElement, numbers = !(el && el.closest('#settings, .help, option'));
@@ -598,6 +604,8 @@ async function applyDisplay() {
   NUMBERS = d.numbers;
   await setLanguage(d.language);
 }
+// "health +2%, armor +1.6%": each part its own text, so "{0} +{1}%" translates the stat's name.
+const statList = stats => el('span', {}, ...Object.entries(stats).flatMap(([k, v], i) => [i ? ', ' : '', `${k} +${v}%`]));
 const sci = log10 => log10 == null ? '–' : `${(10 ** (log10 % 1)).toFixed(2)}e${Math.floor(log10)}`;
 
 function el(tag, attrs = {}, ...children) {
@@ -809,7 +817,7 @@ const rel = iso => {
 };
 const hhmm = iso => {
   if (!iso) return '';
-  const d = new Date(iso), t = d.toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  const d = new Date(iso), t = d.toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit'});
   return d.toDateString() === new Date().toDateString() ? t : 'tomorrow ' + t;
 };
 
@@ -993,7 +1001,7 @@ function splitTable(head, rows, nums = []) {
 
 async function loadRuns() {
   const list = await (await fetch('/api/runs')).json();
-  const when = iso => new Date(iso).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+  const when = iso => new Date(iso).toLocaleString(loc(), {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
   const open = new Set([...document.querySelectorAll('#runs tr.run.open')].map(tr => tr.dataset.end));
   const lg = r => ((r.firestones || {}).gained_log10);
   $('#runs').replaceChildren(
@@ -1061,7 +1069,7 @@ function showUpgrades(r) {
   const first = plan[0];
   const times = pct => '×' + (1 + pct / 100).toLocaleString(undefined, {maximumFractionDigits: pct < 900 ? 2 : 0});
   const item = itemLabel;
-  const what = o => jewels ? `${o.machine}: ` + Object.entries(o.stats).map(([k, v]) => `${k} +${v}%`).join(', ')
+  const what = o => jewels ? el('span', {}, `${o.machine}: `, statList(o.stats))
     : el('span', {}, `+${fmt(o.gain_pct)}%`, ...goldNote(o));
   if (!first) {
     $('#up-next').replaceChildren(el('div', {class: 'next none'}, el('div', {}, el('div', {class: 'big'}, 'Nothing to upgrade'),
@@ -1084,7 +1092,7 @@ function showUpgrades(r) {
         short > 0 ? `${fmt(short)} more needed` : `you have ${fmt(have)}`,
         upgradeKind === 'gear' && r.void_crystals_at ? ' · ' : '',
         upgradeKind === 'gear' && r.void_crystals_at
-          ? `balance seen at ${new Date(r.void_crystals_at * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}; open the Hall of heroes to update it` : '')),
+          ? `balance seen at ${new Date(r.void_crystals_at * 1000).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit'})}; open the Hall of heroes to update it` : '')),
     el('div', {style: 'text-align:right'}, el('div', {class: 'gainbig'}, `+${fmt(first.gain_pct)}%`),
       el('div', {class: 'meta'}, first.gold_pct > 0 && first.damage_pct > 0 ? 'damage and gold'
         : first.gold_pct > 0 ? 'gold' : 'party damage', ' ', `(${times(first.gain_pct)})`))));
@@ -1119,7 +1127,7 @@ function showJewels(r) {
   if (!r.jewels_machines) { $('#wm-jewel-next').replaceChildren(); $('#wm-jewel-note').textContent = ''; $('#wm-jewel-machines').replaceChildren(); return; }
   const first = plan[0];
   const machines = r.jewels_machines || [];
-  const stats = o => Object.entries(o.stats).map(([k, v]) => `${k} +${v}%`).join(', ');
+  const stats = o => statList(o.stats);
   const jobWord = m => m.job === 'toughness' ? 'toughness' : 'damage';
   const byCode = Object.fromEntries(machines.map(m => [m.code, m]));
   if (!first) {
@@ -1174,7 +1182,7 @@ function showJewels(r) {
 }
 
 const days = d => d == null ? 'unknown' : d === 0 ? 'now' : d < 1 ? 'today' :
-  new Date(Date.now() + d * 86400000).toLocaleDateString(undefined, {day: 'numeric', month: 'short'});
+  new Date(Date.now() + d * 86400000).toLocaleDateString(loc(), {day: 'numeric', month: 'short'});
 const inDays = d => d == null ? '' : d === 0 ? '' : ` (${Math.round(d)} d)`;
 const bigNum = n => n >= 1e9 ? `${(n / 1e9).toFixed(2)} billion` : n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : fmt(Math.round(n));
 
@@ -1244,7 +1252,7 @@ function showGoals(g) {
     const n = k.next;
     $('#rank-body').replaceChildren(
       el('div', {class: 'gfacts'},
-        el('div', {}, el('b', {}, k.rank), `rank ${k.rank_number || '?'} now`),
+        el('div', {}, el('b', {translate: 'no'}, k.rank), `rank ${k.rank_number || '?'} now`),
         el('div', {}, el('b', {}, fmt(k.missing)), n ? `honor to ${n.name}` : 'honor to the next rank'),
         el('div', {}, el('b', {}, k.per_day ? fmt(Math.round(k.per_day)) : '?'), 'honor a day (last 3 days)'),
         el('div', {}, el('b', {}, days(k.days)), k.days ? `in about ${Math.round(k.days * 10) / 10} days` : 'expected')),
@@ -1252,7 +1260,7 @@ function showGoals(g) {
       k.ladder ? el('div', {class: 'scroll'}, el('table', {class: 't plan'},
         row(['Rank', '', 'Squads', 'Missions on the map', 'Honor effect', 'Starts at (honor)', 'Expected'], true),
         ...k.ladder.map(x => {
-          const tr = row([String(x.rank), x.name || '?', String(x.squads), x.missions ? String(x.missions) : '?',
+          const tr = row([String(x.rank), el('span', {translate: 'no'}, x.name || '?'), String(x.squads), x.missions ? String(x.missions) : '?',
             x.honor_effect ? `+${fmt(x.honor_effect)}%` : '?',
             x.starts_at == null ? '' : el('span', {}, fmt(x.starts_at), ' ',
               el('span', {class: 'mini'}, x.source === 'game' ? '(game)' : x.source === 'guide' ? '(guide)' : '(estimate)')),
@@ -1275,7 +1283,7 @@ function showGoals(g) {
 async function loadAnalytics() {
   const r = await (await fetch('/api/analytics')).json();
   if (!r.ready) { $('#an-updated').textContent = r.reason; return; }
-  $('#an-updated').replaceChildren(`Data from ${new Date(r.updated * 1000).toLocaleString()}.`, ' ',
+  $('#an-updated').replaceChildren(`Data from ${new Date(r.updated * 1000).toLocaleString(loc())}.`, ' ',
     'Refreshing reloads the game once (the bot presses Play and claims the offline reward).');   // pieces: translated one by one
   const k = [['Void crystals', fmt(r.void_crystals)], ['Gold', r.gold_log10 ? sci(r.gold_log10) : '–'],
              ['Temple firestones', r.temple_firestones || '–'], ['Max stage', fmt(r.max_stage)],
@@ -1379,7 +1387,7 @@ function lineChart(box, ts, series, opts = {}) {
     add('line', {x1: L, x2: W - R, y1: yy, y2: yy, stroke: line, 'stroke-width': 1});
     add('text', {x: L - 8, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: muted}).textContent = fmt(Math.round(v));
   }
-  const hhmm = t => new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'});
+  const hhmm = t => new Date(t * 1000).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit'});
   for (let i = 0; i <= 4; i++) {
     const t = t0 + (t1 - t0) * i / 4;
     add('text', {x: x(t), y: H - 6, 'text-anchor': 'middle', 'font-size': 11, fill: muted}).textContent = hhmm(t);
@@ -1435,7 +1443,7 @@ function showLevels(hst) {
     return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; })}] : all;
   $('#lv-legend').replaceChildren(...(series.length > 1 ? series.map(s => el('span', {}, el('i', {style: `background:${s.color}`}), s.name)) : []));
   $('#lv-note').textContent = hst.t.length
-    ? `Party heroes' levels since this run started (${new Date(hst.t[0] * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}), one point every 2 minutes${together ? ' (they move together: the line is their average, hover for each)' : ''}. Every 25 levels doubles a hero's stats.`
+    ? `Party heroes' levels since this run started (${new Date(hst.t[0] * 1000).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit'})}), one point every 2 minutes${together ? ' (they move together: the line is their average, hover for each)' : ''}. Every 25 levels doubles a hero's stats.`
     : '';
   lineChart($('#lv-chart'), hst.t, series, {height: 220, tip: all});
   lineChart($('#st-chart'), hst.t, [{name: 'Stage', color: 'var(--s1)', values: hst.stage}], {height: 140});
@@ -1443,8 +1451,8 @@ function showLevels(hst) {
 
 function showChanges(list) {
   $('#an-changes').replaceChildren(...(list.length ? list.map(c => el('div', {class: 'change'},
-    el('span', {class: 'when'}, new Date(c.t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})),
-    el('span', {}, el('b', {}, `${c.hero} · ${c.slot}`), ` ${c.what} `, el('span', {class: 'mini'}, `(${c.boosts}${c.multiplier ? ' ×' + c.multiplier : ''})`)),
+    el('span', {class: 'when'}, new Date(c.t * 1000).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit'})),
+    el('span', {}, el('b', {}, `${c.hero} · ${c.slot}`), ` ${c.what} `, el('span', {class: 'mini'}, '(', c.boosts, c.multiplier ? ' ×' + c.multiplier : '', ')')),
     c.party_damage_pct ? el('span', {class: 'tag' + (c.party_damage_pct > 0 ? ' ok' : '')}, `${c.party_damage_pct > 0 ? '+' : ''}${c.party_damage_pct}% party damage`) : el('span', {class: 'mini'}, '')))
     : [el('p', {class: 'help'}, 'No gear changes since the game last loaded.')]));
 }
@@ -1570,7 +1578,7 @@ async function loadMessages() {
   const qs = new URLSearchParams({limit: 300, q: $('#msg-q').value.trim(), dir: $('#msg-dir').value});
   let list;
   try { list = await (await fetch('/api/messages?' + qs)).json(); } catch (e) { return; }
-  const time = t => new Date(t * 1000).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit', second: '2-digit'});
+  const time = t => new Date(t * 1000).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit', second: '2-digit'});
   $('#msg-table').replaceChildren(row(['Time', '', 'Message', 'Size', 'Text'], true), ...list.map(m => {
     const key = m.t + m.name, full = m.data + (m.size > m.data.length ? ' …' : '');
     const data = el('td', {class: 'data'}, opened.has(key) ? full : full.slice(0, 160));
@@ -1699,7 +1707,7 @@ function renderUpdate(u) {
   }
   b.hidden = !show;
   // Help → App version
-  const when = u.checked ? new Date(u.checked * 1000).toLocaleString([], {weekday: 'short', hour: '2-digit', minute: '2-digit'}) : null;
+  const when = u.checked ? new Date(u.checked * 1000).toLocaleString(loc(), {weekday: 'short', hour: '2-digit', minute: '2-digit'}) : null;
   $('#ver-line').innerHTML = '';
   $('#ver-line').append(el('b', {}, cur), ' — ',
     u.error ? u.error : !when ? 'not checked yet' : avail ? `${u.latest} is out (checked ${when})` : `the newest (checked ${when})`);
