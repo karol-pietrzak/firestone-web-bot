@@ -263,21 +263,20 @@ def test_empowerment_triggers_a_run_summary(setup, monkeypatch):
 
     from firebot_web.analytics import runs
 
-    made = []
-    monkeypatch.setattr(runs, "summarise", lambda start, end, **kw: {"start": start, "end": end, "duration": "1h00m",
-                                                                     "best_stage": 900})
-    monkeypatch.setattr(runs, "record", lambda s: made.append(s) or True)
+    calls = []
+    found = [[{"start": 0.0, "end": 1000.0, "duration": "1h00m", "best_stage": 900}], []]
+    monkeypatch.setattr(runs, "backfill", lambda **kw: calls.append(kw) or (found.pop(0) if found else []))
     g = FakeGame()
     g.socket = SimpleNamespace(last_empowerment=1000.0)
     s = setup(game=g)
-    s._watch_empowerment()                 # first sight: the current run's start, nothing to summarise
-    assert made == []
-    g.socket.last_empowerment = 4600.0     # empowered
+    s._in_background = lambda job: job()
+    s._watch_empowerment()                 # first sight: a run that ended just before (2026-12-20) is caught
+    assert len(calls) == 1 and any("run ended after 1h00m" in line for line in s.control.log)
+    s._watch_empowerment()                 # once per empowerment
+    assert len(calls) == 1
+    g.socket.last_empowerment = 4600.0     # empowered again
     s._watch_empowerment()
-    assert made == [{"start": 1000.0, "end": 4600.0, "duration": "1h00m", "best_stage": 900}]
-    assert any("run ended after 1h00m" in line for line in s.control.log)
-    s._watch_empowerment()                 # once only
-    assert len(made) == 1
+    assert len(calls) == 2
 
 
 def test_run_now_works_for_any_task(setup):

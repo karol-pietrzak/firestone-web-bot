@@ -480,22 +480,30 @@ class Scheduler:
             live.note_crystals(time.time(), quantity)
 
     def _watch_empowerment(self) -> None:
-        """When the temple has been empowered (by the bot or by you), summarise the run that just ended."""
+        """When the temple has been empowered (by the bot or by you), summarise the run that just ended.
+
+        Every finished run in the message logs that isn't in the run list yet is summarised (runs.backfill), not
+        just the one since the empowerment seen first: on 2026-12-20 you empowered two minutes after the bot
+        restarted, its first sight was already the new run, and the run before it went missing until the next
+        start. Done in the background: it reads the message logs."""
         last = getattr(getattr(self.game, "socket", None), "last_empowerment", None)
-        if not last:
+        if not last or (self._run_start is not None and last <= self._run_start + 1):
             return
-        if self._run_start is None or last <= self._run_start + 1:
-            self._run_start = self._run_start or last
-            return
-        start, self._run_start = self._run_start, last
+        self._run_start = last
+        self._in_background(self._summarise_runs)
+
+    def _summarise_runs(self) -> None:
         from firebot_web.analytics import runs
 
         try:
-            summary = runs.summarise(start, last, bot_log=self.control.log_file)
-            runs.record(summary)
-            self.control.say(runs.headline(summary))
+            for summary in runs.backfill(bot_log=self.control.log_file):
+                self.control.say(runs.headline(summary))
         except Exception as e:   # a summary must never stop the bot
             self.control.say(f"run summary failed: {e}")
+
+    @staticmethod
+    def _in_background(job) -> None:
+        threading.Thread(target=job, name="runs", daemon=True).start()
 
     def _prune(self) -> None:
         import time

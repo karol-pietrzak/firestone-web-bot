@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import math
 import re
+import threading
 from collections import Counter
 from datetime import date, datetime, timedelta
 from pathlib import Path
@@ -20,6 +21,7 @@ from firebot_web.config import ROOT
 
 LOG_DIR = ROOT / "logs"
 RUNS_FILE = ROOT / "data" / "runs.jsonl"
+_LOCK = threading.RLock()     # the startup backfill and the one after an empowerment may overlap
 
 _EMPOWER = re.compile(r'lastEmpowermentTimestamp\\*"\s*:\s*([\d.]+)')
 _STAGE = re.compile(r'curStage\\*"\s*:\s*(\d+)')
@@ -398,6 +400,11 @@ def load(path: Path = RUNS_FILE) -> list[dict]:
 
 def record(summary: dict, path: Path = RUNS_FILE) -> bool:
     """Add a summary unless that run is already there. Returns whether it was added."""
+    with _LOCK:
+        return _record(summary, path)
+
+
+def _record(summary: dict, path: Path) -> bool:
     if any(r.get("end") == summary["end"] for r in load(path)):
         return False
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -409,6 +416,11 @@ def record(summary: dict, path: Path = RUNS_FILE) -> bool:
 def backfill(path: Path = RUNS_FILE, log_dir: Path = LOG_DIR, bot_log: Path | None = None,
              now: float | None = None) -> list[dict]:
     """Summarise every finished run in the message logs that isn't in the file yet. Returns the new ones."""
+    with _LOCK:
+        return _backfill(path, log_dir, bot_log, now)
+
+
+def _backfill(path: Path, log_dir: Path, bot_log: Path | None, now: float | None) -> list[dict]:
     files = sorted(log_dir.glob("ws-*.jsonl"))
     if not files:
         return []
