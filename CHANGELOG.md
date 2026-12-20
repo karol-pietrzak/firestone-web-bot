@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.43.4 — 2026-12-20
+
+### Fixed
+- Runs: a run that ended shortly after the bot started could go missing from the Runs list. You empowered two minutes after a restart, and the bot took the new run as the first one it knew. Now every empowerment it sees also adds any finished run from the logs that the list is still missing, so today's 02:35–08:00 run appears.
+
 ## 0.43.3 — 2026-12-20
 
 ### Changed
