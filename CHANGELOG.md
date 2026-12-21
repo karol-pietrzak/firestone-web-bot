@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.45.6 — 2026-12-21
+
+### Changed
+- The page uses more of a wide window. The Bot tab is up to 1600 px wide; Analytics, War machines and Messages are up to 1800 px.
+- Analytics: the account boxes fill the row, the five party heroes sit side by side with room for their gear notes, and the bench shows two heroes per row on a wide screen.
+
 ## 0.45.5 — 2026-12-21
 
 ### Changed
