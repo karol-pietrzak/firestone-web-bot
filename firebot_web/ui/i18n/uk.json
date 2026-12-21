@@ -676,6 +676,7 @@
  "settings page: {0}": "сторінка налаштувань: {0}",
  "soulstone dust": "пилу каменів душі",
  "squads are free but missions {0} still wait ({1})": "загони вільні, але місії {0} ще чекають ({1})",
+ "stage {0} is where this run stops: a reload didn't move it, so no more reloads": "етап {0} — межа цього забігу: перезавантаження не допомогло, тож більше без перезавантажень",
  "stage {0}: {1} is now the active guardian ({2}{3}){4}": "етап {0}: {1} тепер активний вартовий ({2}{3}){4}",
  "started (paused: press Resume to let it act)": "запущено (на паузі: натисни Відновити, щоб діяв)",
  "started mission {0} ({1})": "запущено місію {0} ({1})",

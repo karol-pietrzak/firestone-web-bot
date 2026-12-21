@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.45.3 — 2026-12-21
+
+### Fixed
+- When a run stops moving on its last stage, the bot reloads the game once to rule out a frozen game. If the run is still on that same stage after the reload, it no longer reloads again, not even after the app restarts. Last night it reloaded twice on stage 2341 for nothing.
+
 ## 0.45.2 — 2026-12-21
 
 ### Fixed

@@ -676,6 +676,7 @@
  "settings page: {0}": "Einstellungsseite: {0}",
  "soulstone dust": "Seelensteinstaub",
  "squads are free but missions {0} still wait ({1})": "Squads sind frei, aber die Missionen {0} warten noch ({1})",
+ "stage {0} is where this run stops: a reload didn't move it, so no more reloads": "Stufe {0} ist das Ende dieses Laufs: ein Neuladen hat nichts bewegt, also kein weiteres Neuladen",
  "stage {0}: {1} is now the active guardian ({2}{3}){4}": "Stufe {0}: {1} ist jetzt der aktive Wächter ({2}{3}){4}",
  "started (paused: press Resume to let it act)": "gestartet (pausiert: drücke Fortsetzen, damit er handelt)",
  "started mission {0} ({1})": "Mission {0} gestartet ({1})",

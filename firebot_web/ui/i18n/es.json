@@ -676,6 +676,7 @@
  "settings page: {0}": "página de ajustes: {0}",
  "soulstone dust": "polvo de piedra de alma",
  "squads are free but missions {0} still wait ({1})": "los escuadrones están libres pero las misiones {0} siguen esperando ({1})",
+ "stage {0} is where this run stops: a reload didn't move it, so no more reloads": "la fase {0} es donde termina esta partida: recargar no la movió, así que no más recargas",
  "stage {0}: {1} is now the active guardian ({2}{3}){4}": "fase {0}: {1} es ahora el guardián activo ({2}{3}){4}",
  "started (paused: press Resume to let it act)": "iniciado (en pausa: pulsa Reanudar para que actúe)",
  "started mission {0} ({1})": "iniciada la misión {0} ({1})",
