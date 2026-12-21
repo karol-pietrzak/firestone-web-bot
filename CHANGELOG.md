@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.45.2 — 2026-12-21
+
+### Fixed
+- During an event the game asks the server for the event currency every few minutes by itself. The bot took that for you playing and waited, so it stopped doing anything from 1:34 at night. It now knows the game does this on its own.
+
 ## 0.45.1 — 2026-12-20
 
 ### Fixed

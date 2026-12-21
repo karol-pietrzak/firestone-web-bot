@@ -159,3 +159,10 @@ def test_map_state_marks_new_missions_fresh():
     state.on_message(listing([]))
     state.on_message(listing([3, 7]))
     assert state.fresh                # the 6-hourly refresh
+
+
+def test_event_currency_poll_is_not_the_player():
+    """The game asks for the event currency every few minutes by itself: that must not hold the bot."""
+    from firebot_web.net.socket import AUTOMATIC_COMMANDS
+
+    assert "AskForEventCurrency" in AUTOMATIC_COMMANDS
