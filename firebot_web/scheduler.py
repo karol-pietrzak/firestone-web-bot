@@ -155,6 +155,7 @@ class Scheduler:
         self.current: str | None = None
         self._stall_noted = False
         self._stall_reload_at = 0.0
+        self._reloaded_stage: int | None = None   # the stage a stall reload was last made on (kept on restart)
         self._run_start: float | None = None
         self.failures: dict[str, int] = {}   # task -> failures in a row
         self._acting = False                  # in a task or filler: Pause stops it at its next click or wait
@@ -173,6 +174,7 @@ class Scheduler:
                 raw = json.loads(STATE_FILE.read_text())
                 self.next_run = {k: datetime.fromisoformat(t) for k, t in raw.get("next_run", {}).items()}
                 self.held = set(raw.get("held", []))
+                self._reloaded_stage = raw.get("reloaded_stage")
             except (ValueError, OSError):
                 self.next_run = {}
 
@@ -183,7 +185,8 @@ class Scheduler:
     def _save_now(self) -> None:
         STATE_FILE.parent.mkdir(exist_ok=True)
         STATE_FILE.write_text(json.dumps({"next_run": {k: t.isoformat() for k, t in self.next_run.items()},
-                                          "held": sorted(self.held)}, indent=2))
+                                          "held": sorted(self.held), "reloaded_stage": self._reloaded_stage},
+                                         indent=2))
 
     # --- edits from the queue view --------------------------------------------------------------------------
 
@@ -462,7 +465,17 @@ class Scheduler:
                              + (": its boss is too strong for now, the bot keeps retrying" if boss else ""))
         if boss or time.time() - self._stall_reload_at < STALL_RELOAD_GAP:
             return
+        if stage is not None and stage == self._reloaded_stage:
+            # A reload on this very stage already left the run where it was: it is the run's wall, not a frozen
+            # game (seen 2026-12-20/21: stage 2299 and 2341 each reloaded twice, the run never moved).
+            if not getattr(self, "_wall_noted", False):
+                self._wall_noted = True
+                self.control.say(f"stage {stage} is where this run stops: a reload didn't move it, so no more reloads")
+            return
+        self._wall_noted = False
         self._stall_reload_at = time.time()
+        self._reloaded_stage = stage
+        self._save()
         self.control.say("reloading the game to get the run moving again")
         self._busy(True)
         try:

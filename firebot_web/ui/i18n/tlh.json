@@ -676,6 +676,7 @@
  "settings page: {0}": "SeHlaw nav: {0}",
  "soulstone dust": "qa' nagh ngav",
  "squads are free but missions {0} still wait ({1})": "Qu' ghajbe' QaSmey, 'ach loStaH Qu'mey {0} ({1})",
+ "stage {0} is where this run stops: a reload didn't move it, so no more reloads": "{0} mIw: vaj ghoS Qapbe' — QaghmoHbe'chugh nIb, latlh 'avwI' yIngevQo'",
  "stage {0}: {1} is now the active guardian ({2}{3}){4}": "may' {0}: DaH HubwI' Qapbogh ghaH {1}'e' ({2}{3}){4}",
  "started (paused: press Resume to let it act)": "tagh (yevlu': 'Resume' yIHotlh)",
  "started mission {0} ({1})": "Qu' {0} taghpu' ({1})",

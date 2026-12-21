@@ -676,6 +676,7 @@
  "settings page: {0}": "strona ustawień: {0}",
  "soulstone dust": "pyłu kamieni duszy",
  "squads are free but missions {0} still wait ({1})": "drużyny są wolne, ale misje {0} nadal czekają ({1})",
+ "stage {0} is where this run stops: a reload didn't move it, so no more reloads": "etap {0} to koniec tego przebiegu: przeładowanie go nie ruszyło, więc bez kolejnych przeładowań",
  "stage {0}: {1} is now the active guardian ({2}{3}){4}": "etap {0}: {1} jest teraz aktywnym strażnikiem ({2}{3}){4}",
  "started (paused: press Resume to let it act)": "uruchomiono (wstrzymany: naciśnij Wznów, aby działał)",
  "started mission {0} ({1})": "rozpoczęto misję {0} ({1})",

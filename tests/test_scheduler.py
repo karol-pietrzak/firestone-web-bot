@@ -516,3 +516,25 @@ def test_new_map_missions_wake_the_task(setup):
     assert s.next_run["map_missions"] <= datetime.now() and s.next_run["b"] == far
     assert not game.socket.map.fresh
     assert any("new missions on the map" in line for line in s.control.log)
+
+
+def test_no_second_reload_on_the_same_stage(setup, monkeypatch):
+    """A reload that left the run on its stage means a wall: later stalls there aren't reloaded, even after a
+    restart; a stall on a new stage is."""
+    import firebot_web.tasks.fillers as fl
+    import firebot_web.vision.vision as v
+
+    g, arrow = _stuck_game(45, arrow=False)
+    monkeypatch.setattr(fl, "stage_forward", arrow)
+    monkeypatch.setattr(v, "recognise", lambda img: "main")
+    s = setup(game=g)
+    s._watch_progress()
+    assert g.reloads == 1
+    s2 = setup(game=g)                   # the app restarted: the reload time is forgotten, the stage isn't
+    g.socket.stage_since -= 45 * 60
+    s2._watch_progress()
+    assert g.reloads == 1
+    assert any("where this run stops" in line for line in s2.control.log)
+    g.socket.stage += 1
+    s2._watch_progress()
+    assert g.reloads == 2

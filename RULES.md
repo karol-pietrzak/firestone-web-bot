@@ -44,6 +44,9 @@ Terms:
   downloaded files and reload, at most once every 30 minutes. (The game can be updated under the same file
   names; Chrome then mixes its old cached code with the new data and the game crashes at 90% on every
   reload. Logins, cookies and the game's saved settings are kept.)
+- A run on one stage for 30 minutes, with no forward arrow to press, gets one reload (at most one in two
+  hours). If a reload has already been made on that very stage, there is no other: that stage is where the
+  run stops. The stage is remembered across restarts.
 
 ### Level requirements
 
