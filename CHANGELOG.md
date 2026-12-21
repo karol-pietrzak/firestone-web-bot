@@ -2,6 +2,19 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.45.5 — 2026-12-21
+
+### Changed
+- Easier to read in the light look: grey notes, orange labels, the "paused" mark and green ticks are a little darker, so they stand out properly against the cream background.
+- Rarity colours on gear, jewels and chips are a shade deeper so their white text is readable. Mythic and the lighter rarities now use dark text.
+- Analytics: your party gets a row of its own under the account numbers instead of stretching every box.
+- The "?" buttons are a little bigger and easier to hit.
+- If your system is set to reduce motion, the page doesn't animate.
+- Screen readers now name every setting, the machine job lists and the message filter.
+
+### Fixed
+- Messages: the time and size of each message were drawn in large orange boxes. They are plain text again.
+
 ## 0.45.4 — 2026-12-21
 
 ### Fixed
