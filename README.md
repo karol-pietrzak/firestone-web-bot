@@ -49,9 +49,9 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 
 | Task | What happens |
 |---|---|
-| Map missions | Collects finished missions; starts new ones longest-first (or shortest-first) while squads are idle, remembering where each mission's pin is and looking under the bars too |
+| Map missions | Collects finished missions; starts new ones longest-first (or shortest-first) while squads are idle, remembering where each mission's pin is and looking under the bars too. Comes back when the first mission ends (by the server's own end times) and as soon as the game brings a fresh set of missions (every 6 hours) |
 | Daily rewards | Free mystery box, daily check-in and the Oracle's gift |
-| Quests | Claims finished daily and weekly quests |
+| Quests | Claims finished daily and weekly quests; once the game lists none left to claim, it stops looking until the next daily reset |
 | Battle pass | Claims every reached battle pass reward, golden and free |
 | Event prizes | Claims rewards waiting in the mailbox (leaderboard prizes) and finished event challenges |
 | Open chests | Opens everything in the bag's Chests tab every hour: gear, jewel and celestial chests, mystery boxes, Oracle's gifts, Pharaoh's vaults; better gear from a gear chest is equipped |
@@ -74,7 +74,7 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 | Task | What happens |
 |---|---|
 | Guild expeditions | Claims and starts expeditions |
-| Free pickaxes | Claims them once at least N have built up |
+| Free pickaxes | Claims them once at least N have built up. The game says how many are waiting and one comes every 96 minutes, so the bot goes only when N is reached, without opening the market to count |
 | Arcane crystal | Every hour hits the guild's arcane crystal with all your pickaxes, 20 per hit |
 | Chaos rift: free hits | Uses the day's free hits in the guild's Chaos rift |
 
@@ -97,21 +97,24 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 | Beasts, artifacts and heroes | Reads each beast, ancient artifact and hero you own once (again after a level-up or rarity change): name, rarity, bonuses and what each bonus does, from the game's own tooltips, plus pictures from your screens. New ones the game adds are learnt the same way; Upgrade and Rarity are never pressed |
 
 It moves around the game with the game's keyboard shortcuts (T town, M map, L library, G guardians, …) where it
-can, and clicks otherwise. If the run's stage hasn't moved for 30 minutes it says so, and reloads the game when
-that isn't just a boss that is too strong. The full behaviour is specified in [RULES.md](RULES.md). Not
+can, and clicks otherwise. If the run's stage hasn't moved for 30 minutes it says so, and reloads the game once
+when that isn't just a boss that is too strong; if the run is still on that stage afterwards, that is where the
+run stops, and it isn't reloaded again. The full behaviour is specified in [RULES.md](RULES.md). Not
 automated yet: choosing research talents by priority, and the start screen after the game reloads.
 
 ## The app
 
-- **Bot:** the connection, what the bot is doing now and next, your level and the run's stage, the activity
-  log (routine steps only with **every step**), and the **queue**. In the queue you can set the time a task
+- **Bot:** the connection, what the bot is doing now and next, your level and the run's stage, a timeline of
+  the next 3 hours with every task on it, the activity log (routine steps only with **every step**), and the
+  **queue**, each task with its own small icon. In the queue you can set the time a task
   runs, put it back 15 minutes or an hour, drag it into a new order, or drop it on **Held** to keep it out
   until you drag it back; changes take effect at once. **▶** runs a task as soon as the bot is free.
   **Resume now** lets the bot act even while you play, until you next stop playing.
-- **Runs** (on the Bot tab): one row per run, from one empowerment to the next: length, best stage, stages per
-  hour, time to stage 1000, longest time on one stage, firestones gained, level and peak gold. Click a row for
-  what was done in it, what the opened chests held, and your lasting buffs with what changed since the run
-  before. The same summary goes to the log after every empowerment.
+- **Runs** (on the Bot tab): a chart of the best stage of each run, and one row per run, from one empowerment
+  to the next: when it ended, length, best stage, stages per hour, firestones gained, how that compares with
+  the run before, and level. The 10 newest show first (**Show all** for the rest). Click a row for what was done
+  in it, buffs, milestones and peak gold, what the opened chests held, and your lasting buffs with what changed
+  since the run before. The same summary goes to the log after every empowerment.
 - **Analytics:** what to enchant next, goals (Titan map missions, the next map rank), where your buffs come
   from, your team as cards, the party's levels this run, gear changes, heroes to develop, and your beasts and
   artifacts. It follows the game's own saves while it plays, so it stays current without reloading
@@ -119,11 +122,16 @@ automated yet: choosing research talents by priority, and the start screen after
 - **War machines:** your **machine priority** (put the machines in order and give each a job: Damage or
   Sustain), the crews now and the best crews for your jewels (**Apply best crews now**), and the next jewel
   enchants for each machine (**Enchant now**).
-- **Settings:** switch each task on or off and tune it. **General** holds the language, number format, update
-  checks and "Wait while I'm playing".
+- **Settings:** switch each task on or off and tune it. Changes save as you make them (switches and lists at
+  once, numbers when you leave the box). Tasks are grouped (missions and timers, daily and free rewards, war
+  machines, the run and heroes), and each group shows how many of its tasks are on. **General** holds the
+  language, number format, update checks and "Wait while I'm playing".
 - **Help:** getting started, the app version, and **Make a report** for when something goes wrong.
 - **Messages:** the newest messages between the game and its server, live, with a filter; click one to see
   all of it.
+
+The look is warm parchment by day and dark embers by night, following your system. The longer explanations
+sit behind a small **?** beside each card's title.
 
 **Updates:** the app checks GitHub for a new version every 6 hours (one anonymous request; turn it off in
 Settings → General). When one is out it says so at the top, with what's new and an **Update now** button: the
@@ -150,7 +158,7 @@ Settings and logs are kept in `~/Library/Application Support/FirestoneBot` (macO
 | | |
 |---|---|
 | ![Dark mode](docs/screenshots/bot-dark.png) | ![Help tab: getting started and problem reports](docs/screenshots/help.png) |
-| **Bot**, in dark mode: the queue can be reordered by dragging | **Help**: getting started, and a privacy-safe problem report |
+| **Bot**, in dark mode: the 3-hour timeline, and the queue that can be reordered by dragging | **Help**: getting started, and a privacy-safe problem report |
 
 ![Next upgrades: what to enchant next and the next ten enchants in order](docs/screenshots/next-upgrades.png)
 **Analytics → Next upgrades**: what to enchant next, in large print, and the next enchants in the order that
@@ -198,8 +206,8 @@ for some heroes only are in bold, with the heroes they help.
 ![Levels and stage over the last runs](docs/screenshots/levels.png)
 **Analytics → Levels**: the party's levels and the stage this run.
 
-![Runs: one row per run](docs/screenshots/runs.png)
-**Runs**: how each run went (length, best stage, speed, firestones gained), and in its details your lasting
+![Runs: the best stage per run, and one row per run](docs/screenshots/runs.png)
+**Runs**: the best stage of each run as a chart, how each run went (length, best stage, speed, firestones gained), and in its details your lasting
 buffs: hero damage, health, armor, guardian damage, gold, firestones found and more, from the stat summary the
 game sends each time your best stage passes a multiple of 25.
 
@@ -242,7 +250,9 @@ folder removed; it is only sent if you attach it to an issue yourself.
   read with OCR, buttons are judged by colour (green = free action, grey = not ready).
 - **Acting:** synthetic mouse events sent into the page; your real mouse is never moved.
 - **Listening:** the game's WebSocket messages are read (never sent) to confirm actions, to know your level,
-  stage and empowerments, and for the run summaries and analytics. They are logged to `logs/ws-<day>.jsonl`
+  stage and empowerments, for the run summaries and analytics, and for timers the server states exactly (map
+  mission ends and new missions, free pickaxes, quests left to claim, the war machine dailies), so the bot
+  doesn't open a screen just to read a timer. They are logged to `logs/ws-<day>.jsonl`
   (the Messages tab) with the session and user ids and the login messages removed. They still hold your game
   data: don't share them publicly.
 - **Scheduling:** one task at a time, earliest due first; after each task the bot closes windows until it is
