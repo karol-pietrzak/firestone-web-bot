@@ -62,6 +62,8 @@ AUTOMATIC_COMMANDS = {
     "GetSocialsOnlineStatus", "GetOnlineUsers", "GetAllLeaderboardData", "EditLeaderboardData",
     "SetUserAnalyticsResourceUsage", "SetUserAnalyticsDeviceInfo", "EditHDSAccountData", "LoadSpecialOffers",
     "AuthenticateUser", "LoadUserData", "LoadNecessaryData", "LoadAchievements", "PostInstallEvents", "UpdateUnclaimedFreePickaxes",
+    # Every 2-4 minutes while an event runs (seen 2026-12-21 from 01:19: taken for the player, it held the bot).
+    "AskForEventCurrency",
 }
 
 
