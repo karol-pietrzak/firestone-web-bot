@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.45.8 — 2026-12-21
+
+### Fixed
+- Run summaries called every map mission speed-up a "gem speed-up", even the free ones the bot presses in a mission's last minutes. The row is now just "speed-ups" and also counts research and Alchemist speed-ups. The bot still only presses free ones.
+
 ## 0.45.7 — 2026-12-21
 
 ### Changed

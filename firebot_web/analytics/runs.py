@@ -32,7 +32,7 @@ _FIRESTONES = re.compile(_BIG.format(id="BIGCUR002"))
 # The server's answer to an empowerment: ["1", firestones gained, new total], both as log10 (seen 2026-12-08:
 # 333.98 before, "334.5156" gained, "334.6257" after). The next save can come over a minute later.
 _EMPOWER_REPLY = '{"Function":"CharacterReplies","SubFunction":"EmpowermentReply"'
-VERSION = 3   # summaries older than this are made again from the logs, while the logs are still there
+VERSION = 4   # summaries older than this are made again from the logs, while the logs are still there
 
 # What the summary counts, by the command the game sends (label, commands).
 ACTIONS = [
@@ -53,7 +53,9 @@ ACTIONS = [
     ("chests opened", ("OpenGearChest", "OpenJewelChest", "OpenCelestialChest", "OpenMysteryBox", "OpenOraclesGift",
                        "OpenPharaohsVault")),
     ("mail claimed", ("ClaimSystemMail",)),
-    ("gem speed-ups", ("DoMapMissionSpeedUp",)),
+    # Every speed-up, the free ones in a timer's last minutes too: the game sends both the same way, so the message
+    # can't tell them apart (the bot only ever presses the free ones).
+    ("speed-ups", ("DoMapMissionSpeedUp", "DoFirestoneResearchSpeedUp", "DoExperimentSpeedUp")),
     ("missions cancelled", ("CancelMapMission",)),
 ]
 _CHEST_OPENINGS = next(names for label, names in ACTIONS if label == "chests opened")
@@ -392,9 +394,13 @@ def load(path: Path = RUNS_FILE) -> list[dict]:
     out = []
     for line in path.read_text(errors="replace").splitlines():
         try:
-            out.append(json.loads(line))
+            r = json.loads(line)
         except ValueError:
-            pass
+            continue
+        acts = r.get("actions")
+        if isinstance(acts, dict) and "gem speed-ups" in acts:   # older summaries called every speed-up a gem one
+            r["actions"] = {("speed-ups" if k == "gem speed-ups" else k): v for k, v in acts.items()}
+        out.append(r)
     return out
 
 
