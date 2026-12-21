@@ -161,6 +161,11 @@ Settings and logs are kept in `~/Library/Application Support/FirestoneBot` (macO
 | **Bot**, in dark mode: the 3-hour timeline, and the queue that can be reordered by dragging | **Help**: getting started, and a privacy-safe problem report |
 
 ![Next upgrades: what to enchant next and the next ten enchants in order](docs/screenshots/next-upgrades.png)
+**Analytics → Day by day**: how the account grew each of the last 7 days: level, best stage, runs and firestones,
+hero damage and gold against the day before, honor, void crystals, jewel, soulstone and strange dust, beasts,
+artifacts, guardians and war machines, and how many enchants, trainings and upgrades were made. All of it comes
+from the game's own messages the bot already keeps; the materials are what the game sent at its last load that day.
+
 **Analytics → Next upgrades**: what to enchant next, in large print, and the next enchants in the order that
 gains the most per crystal or dust, each with the item's effect before and after, its cost and running totals
 that show how far what you have reaches (the dashed line). Gear and soulstones count progress: party damage

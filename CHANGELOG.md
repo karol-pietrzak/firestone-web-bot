@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.46.0 — 2026-12-21
+
+### Added
+- Analytics → Day by day: one column per day for the last 7 days. It shows your level, best stage, runs and firestones gained, how much hero damage and gold grew against the day before, your honor, void crystals, jewel dust, soulstone dust and strange dust, beasts, artifacts, guardians and war machines, and how many enchants, trainings and upgrades were made. Materials are what the game sent at its last load that day; a day without a load shows "–".
+
 ## 0.45.8 — 2026-12-21
 
 ### Fixed

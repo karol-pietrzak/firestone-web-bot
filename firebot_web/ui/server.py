@@ -9,6 +9,7 @@
   POST /api/run/<task>   run a task as soon as possible
   POST /api/queue        {name, action: at|delay|before|after|hold|release, value}: change when a task runs
   POST /api/open-game    open the bot's Chrome on the game page
+  GET  /api/daily        day by day: how the account grew each of the last 7 days
   GET  /api/analytics    progress report, upgrade plan and war machine crews from the latest game data
   GET  /api/messages     newest messages to and from the game server (?limit=&q=&dir=in|out)
   POST /api/refresh-data reload the game once to get fresh data
@@ -111,6 +112,9 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                     self._json({"error": "not found"}, 404)
             elif self.path == "/api/update":
                 self._json(updater.view())
+            elif self.path == "/api/daily":
+                from firebot_web.analytics import daily
+                self._json(daily.days(7))
             elif self.path == "/api/runs":
                 from firebot_web.analytics import runs
                 self._json(list(reversed(runs.with_buffs(runs.load())[-30:])))
