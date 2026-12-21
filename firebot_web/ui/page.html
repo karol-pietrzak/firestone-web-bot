@@ -40,9 +40,9 @@
   button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
   button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--accent) 88%, #000); }
   button:disabled { opacity: .5; cursor: default; }
-  main { max-width: 1120px; margin: 0 auto; padding: 24px; display: grid; gap: 22px; align-items: start;
+  main { max-width: 1600px; margin: 0 auto; padding: 24px; display: grid; gap: 22px; align-items: start;
          grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
-  #messages { max-width: 1400px; }
+  #messages { max-width: 1800px; }
   #msg-table td { font-size: 12.5px; vertical-align: top; }
   #msg-table td.mnum { white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
   #msg-table td.data { font: 12px/1.4 ui-monospace, Menlo, monospace; color: var(--muted); word-break: break-all;
@@ -152,12 +152,13 @@
                  box-shadow: inset 0 -2px 0 transparent; }
   .tabs button:hover { color: var(--text); }
   .tabs button.on { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
-  .an { max-width: 1120px; margin: 0 auto; padding: 24px; display: grid; gap: 22px; }
-  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .an { max-width: 1600px; margin: 0 auto; padding: 24px; display: grid; gap: 22px; }
+  .kpis { display: flex; flex-wrap: wrap; gap: 12px; }
+  .kpis > .kpi { flex: 1 1 150px; }
   .kpi { background: var(--sunk); border-radius: 12px; padding: 12px 14px; }
   .kpi .v { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
   .kpi .l { color: var(--muted); font-size: 13px; }
-  .kpi.wide { grid-column: 1 / -1; } .kpi.wide .v { font-size: 16px; line-height: 1.35; }
+  .kpis > .kpi.wide { flex-basis: 100%; } .kpi.wide .v { font-size: 16px; line-height: 1.35; }
   .kpis { align-items: start; }
   table.t th { text-align: left; font-size: 12.5px; color: var(--muted); font-weight: 500; padding: 6px 6px; vertical-align: bottom; }
   table.t td { font-variant-numeric: tabular-nums; font-size: 14px; }
@@ -174,8 +175,9 @@
   :root { --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --bar: #257de0; }
   @media (prefers-color-scheme: dark) { :root { --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --bar: #338ced; } }
   h3.sub { font-size: 13px; color: var(--muted); font-weight: 500; margin: 16px 0 8px; }
-  .team { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
-  #analytics, #warmachines { max-width: 1280px; }
+  .team { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px; }
+  .team > .hero { max-width: 440px; }
+  #analytics, #warmachines { max-width: 1800px; }
   .prio { display: grid; gap: 6px; margin-top: 10px; }
   .prow { display: flex; align-items: center; gap: 10px; background: var(--sunk); border-radius: 10px; padding: 6px 10px; }
   .prow .n { width: 1.5em; text-align: right; color: var(--muted); }
@@ -214,7 +216,7 @@
   .sealline .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 3px; vertical-align: 0; }
   .tile .gearpic { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; margin-bottom: 2px; }
   .gain { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 1px; font-variant-numeric: tabular-nums; min-height: 13px; }
-  .bench { display: grid; gap: 6px; }
+  .bench { display: grid; gap: 6px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 760px), 1fr)); }
   .bench .row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 10px; }
   .bench .gear { margin: 0; grid-template-columns: repeat(8, minmax(44px, 70px)); }
   .legend { display: flex; flex-wrap: wrap; gap: 4px 16px; font-size: 13px; margin-bottom: 6px; }
