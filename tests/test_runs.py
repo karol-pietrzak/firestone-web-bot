@@ -159,3 +159,13 @@ def test_firestone_effect_is_shown_as_the_temple_shows_it():
     assert runs._stat_text("temple", 2.7103015) == "5.132e4%"
     assert runs._stat_text("temple", 1.0) == "1,000%"
     assert runs._change_text("temple", 2.71, 2.77) == "×0.871"
+
+
+def test_speed_ups_count_every_kind_and_old_label_is_renamed(tmp_path):
+    from firebot_web.analytics import runs
+    names = dict(runs.ACTIONS)["speed-ups"]
+    assert set(names) == {"DoMapMissionSpeedUp", "DoFirestoneResearchSpeedUp", "DoExperimentSpeedUp"}
+    assert "gem speed-ups" not in dict(runs.ACTIONS)
+    f = tmp_path / "runs.jsonl"
+    f.write_text('{"end": "x", "actions": {"gem speed-ups": "2 (1 by the bot)", "mail claimed": 3}}\n')
+    assert runs.load(f)[0]["actions"] == {"speed-ups": "2 (1 by the bot)", "mail claimed": 3}
