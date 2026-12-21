@@ -274,6 +274,9 @@
   .feed .empty { color: var(--muted); }
   .q-more { display: block; width: 100%; margin-top: 6px; font-size: 13px; color: var(--muted); border-style: dashed; }
   .an.narrow { max-width: 760px; }
+  table.daily td, table.daily th { white-space: nowrap; }
+  table.daily td:not(:first-child), table.daily th:not(:first-child) { text-align: right; }
+  table.daily td:first-child { color: var(--muted); }
   ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
   .ver { font-size: 12px; color: var(--muted); cursor: pointer; }
   .pill.upd { cursor: pointer; color: var(--accent-ink); border-color: var(--accent); background: none; font: inherit; font-size: 13px; }
@@ -534,6 +537,10 @@
       <button id="refresh-data">Refresh data</button></div>
     <div class="kpis" id="an-kpis" style="margin-top:12px"></div>
   </section>
+  <section class="card" id="daily-card"><h2>Day by day</h2>
+    <p class="help explain">How your account grew each day, newest first. Materials, beasts, artifacts, guardians and war machines are what the game sent at its last load that day, with the change from the day before; a day without a load shows –. Damage and gold compare the day's last stat summary with the day before's, at the stages shown.</p>
+    <div class="scroll"><table class="t daily" id="daily"></table></div>
+  </section>
   <section class="card" id="up-card"><h2 style="margin:0">Next upgrades</h2>
     <div class="ptabs" id="up-tabs"></div>
     <div class="ptabs" id="up-focus"></div>
@@ -665,7 +672,7 @@ async function setLanguage(code) {
   PATTERNS.sort((a, b) => b[0].source.length - a[0].source.length);   // the most specific pattern first
   document.documentElement.lang = LANG === 'tlh' ? 'x-tlh' : LANG;
   translateTree(document.body);
-  if (changed && typeof loadRuns === 'function') { loadRuns(); loadAnalytics(); }   // dates drawn in the old language
+  if (changed && typeof loadRuns === 'function') { loadRuns(); loadAnalytics(); loadDaily(); }   // dates drawn in the old language
 }
 function tr(text, numbers = true) {
   const t = text.trim().replace(/\s+/g, ' ');           // markup wraps long help texts over several lines
@@ -1610,6 +1617,49 @@ function showGoals(g) {
   }
 }
 
+// Day by day: one column per day (newest first), one row per thing that grows.
+async function loadDaily() {
+  const days = await (await fetch('/api/daily')).json();
+  if (!days.length) { $('#daily-card').hidden = true; return; }
+  $('#daily-card').hidden = false;
+  const sign = n => n == null ? '' : (n > 0 ? ` (+${fmt(n)})` : n < 0 ? ` (${fmt(n)})` : '');
+  const pw = l => l == null ? '–' : '×' + (l < 3 ? Math.pow(10, l).toFixed(l < 1 ? 2 : 1) : `${Math.pow(10, l % 1).toFixed(1)}e${Math.floor(l)}`);
+  const val = (o, k) => o && o[k] ? fmt(o[k].now) + sign(o[k].change) : '–';
+  const ratio = r => r ? el('span', {}, pw(r.log10), el('span', {class: 'mini'}, ` ${fmt(r.from)} → ${fmt(r.to)}`)) : '–';
+  const done = (d, k) => d.done[k] ? fmt(d.done[k]) : '–';
+  const rows = [
+    ['Level', d => d.level == null ? '–' : fmt(d.level) + sign(d.level_change)],
+    ['Best stage', d => fmt(d.best_stage)],
+    ['Runs ended', d => fmt(d.runs)],
+    ['Firestones gained', d => d.firestones_gained ? '+' + d.firestones_gained : '–'],
+    ['Hero damage', d => ratio(d.damage)],
+    ['Gold', d => ratio(d.gold)],
+    ['Honor', d => val(d.currencies, 'honor')],
+    ['Void crystals', d => val(d.currencies, 'void_crystals')],
+    ['Jewel dust', d => val(d.currencies, 'jewel_dust')],
+    ['Soulstone dust', d => val(d.currencies, 'soulstone_dust')],
+    ['Strange dust', d => val(d.currencies, 'strange_dust')],
+    ['Beasts', d => val(d.beasts, 'count')],
+    ['Beast levels', d => val(d.beasts, 'levels')],
+    ['Artifacts', d => val(d.artifacts, 'count')],
+    ['Artifact levels', d => val(d.artifacts, 'levels')],
+    ['Guardian evolutions', d => val(d.guardians, 'evolutions')],
+    ['Guardian experience', d => val(d.guardians, 'xp')],
+    ['War machine rarity', d => val(d.war_machines, 'rarity')],
+    ['War machine blueprints', d => val(d.war_machines, 'blueprints')],
+    ['War machine experience', d => val(d.war_machines, 'xp')],
+    ['Gear enchants', d => done(d, 'gear_enchants')],
+    ['Jewel enchants', d => done(d, 'jewel_enchants')],
+    ['Soulstone enchants', d => done(d, 'soulstone_enchants')],
+    ['War machine upgrades', d => done(d, 'war_machine_upgrades')],
+    ['Guardian trainings', d => done(d, 'guardian_trainings')],
+    ['Beast level-ups', d => done(d, 'beast_level_ups')],
+    ['Artifact level-ups', d => done(d, 'artifact_level_ups')],
+  ];
+  const head = d => new Date(d.day + 'T12:00').toLocaleDateString(loc(), {weekday: 'short', month: 'short', day: 'numeric'});
+  $('#daily').replaceChildren(row(['', ...days.map(head)], true), ...rows.map(([l, f]) => row([l, ...days.map(f)])));
+}
+
 async function loadAnalytics() {
   const r = await (await fetch('/api/analytics')).json();
   if (!r.ready) { $('#an-updated').textContent = r.reason; return; }
@@ -1983,6 +2033,7 @@ async function init() {
   });
   poll(); setInterval(poll, 2000);
   loadRuns(); setInterval(loadRuns, 60000);
+  loadDaily(); setInterval(loadDaily, 300000);
   initUpdates();
 }
 
