@@ -153,7 +153,8 @@ def test_map_state_marks_new_missions_fresh():
 
     state = MapState()
     state.on_message(listing([20, 44]))
-    assert not state.fresh            # the first list after starting: the bot visits the map anyway
+    assert state.fresh                # the first list after starting: may be a refresh the game kept running into
+    state.fresh = False
     state.on_message(listing([20]))
     assert not state.fresh            # one started elsewhere: nothing new
     state.on_message(listing([]))

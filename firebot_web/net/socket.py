@@ -177,7 +177,9 @@ class MapState:
             before = self.idle
             self.idle = {int(m["T"]): int(m.get("D", 0)) for m in data.get("currentMissions", [])
                          if isinstance(m, dict) and "T" in m}
-            if before is not None and set(self.idle) - set(before):
+            # Before any list (the app restarted while the game kept running, seen 2026-12-21 at 04:10) every
+            # waiting mission counts as new: one visit too many at worst, never a refresh slept through.
+            if set(self.idle) - set(before or ()):
                 self.fresh = True
             if "runningMissions" in data or self.running is None:
                 self.running = {int(m["T"]): (float(m.get("TS", 0)), float(m.get("D", 0)))

@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.45.4 — 2026-12-21
+
+### Fixed
+- Map missions: the fix in 0.45.1 didn't work for the first new missions after the app restarted, so they waited for the next planned visit (at 4:10 they came and were started at 4:28). Now they start at once then too.
+
 ## 0.45.3 — 2026-12-21
 
 ### Fixed
