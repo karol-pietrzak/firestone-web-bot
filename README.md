@@ -189,8 +189,8 @@ earn, then which maxed items to seal.
 **Analytics → Goal: next map rank**: when your next map rank comes (honor still needed, honor a day, what the
 rank brings), with every rank known and the date each is expected as your squads grow.
 
-![Team: each party hero's level, next milestone, share of party damage and gear](docs/screenshots/team.png)
-**Analytics → Team**: levels, the next ×2 milestone, each hero's share of party damage, and every gear piece
+![Team: each party hero's share of party damage and gear](docs/screenshots/team.png)
+**Analytics → Team**: each hero's share of party damage, and every gear piece
 with its picture, its enchant level and what the next enchant adds. A round badge and "Legendary seal" mark a
 slot that holds the seal: it raises the item by itself at enchant 6 (9 for mythic).
 

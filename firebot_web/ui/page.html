@@ -191,7 +191,6 @@
   .hero .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   .hero .name { font-weight: 600; }
   .hero .meta { color: var(--muted); font-size: 12.5px; }
-  .hero .lvl { font-size: 22px; font-weight: 600; font-variant-numeric: tabular-nums; margin: 6px 0 2px; }
   .meter { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; margin: 3px 0 2px; }
   .meter > i { display: block; height: 100%; border-radius: 3px; background: var(--bar); }
   .mini { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -1678,16 +1677,11 @@ function showTeam(r) {
     r.stage ? ` · stage ${fmt(r.stage)}` : '', ` · ${fmt(r.void_crystals)} void crystals`,
     best ? ` · best next enchant: ${best.hero}'s ${best.slot} (+${best.gain_pct}% progress for ${fmt(best.cost)} crystals)` : '');
   $('#team-party').replaceChildren(...party.map((h, i) => {
-    const m = h.milestone || {};
-    const into = m.target ? 25 - m.levels : 0;
     return el('div', {class: 'hero'},
       el('div', {class: 'head'}, h.picture ? el('img', {src: h.picture, alt: '', class: 'teamface'}) : null,
         el('div', {}, el('div', {class: 'top'}, el('span', {class: 'dot', style: `background:${heroColour(i)}`}),
           el('span', {class: 'name'}, h.name), h.leader ? el('span', {class: 'tag'}, 'leader') : null),
           el('div', {class: 'meta'}, [h.class, h.role].filter(Boolean).join(' · ')))),
-      el('div', {class: 'lvl'}, fmt(h.gold_level)),
-      m.target ? el('div', {}, el('div', {class: 'meter'}, el('i', {style: `width:${Math.round(100 * into / 25)}%`})),
-        el('div', {class: 'mini'}, `${m.levels} to ${fmt(m.target)}: ×${m.multiplier} all stats`)) : null,
       h.damage_share_pct != null ? el('div', {style: 'margin-top:8px'},
         el('div', {class: 'meter'}, el('i', {style: `width:${h.damage_share_pct}%`})),
         el('div', {class: 'mini'}, `${h.damage_share_pct}% of party damage`)) : null,
