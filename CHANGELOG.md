@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.45.7 — 2026-12-21
+
+### Changed
+- Analytics → Team: the hero cards no longer show the level and the next ×2 milestone of the current run. They change every few minutes and the Bot tab already shows the level. The cards keep the share of party damage and the gear.
+
 ## 0.45.6 — 2026-12-21
 
 ### Changed
