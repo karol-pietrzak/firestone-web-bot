@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.48.1 — 2026-12-22
+
+### Fixed
+- Guild expeditions: new ones arrive every 6 hours, but the bot sometimes came back up to 2 hours later, because it read the renew timer off the screen and could misread it. It now takes the time from the game's own messages and checks a minute after new expeditions arrive. With nothing running and no expeditions waiting, it no longer opens the guild just to look.
+- The game's own 6-hourly request for new expeditions no longer counts as you playing, so it doesn't make the bot wait 10 minutes.
+
 ## 0.48.0 — 2026-12-22
 
 ### Added
