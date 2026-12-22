@@ -38,11 +38,12 @@ from firebot_web.tasks.guardian_switch import GuardianSwitch
 from firebot_web.tasks.collection import Collection
 from firebot_web.tasks.chaos_rift import ChaosRift
 from firebot_web.tasks.tavern import ScarabPlay, ScarabToken, TavernBeer
+from firebot_web.tasks.level_xp import LevelXP
 
 TASK_TYPES = [Collection, MapMissions, DailyRewards, EngineerTools, WarfrontLoot, WarMachineMissions, WarMachineCrews, EnchantJewels, GuardianTraining, GuardianSwitch,
               Expeditions,
               FreePickaxes, ArcaneCrystal, TavernBeer, ScarabToken, ScarabPlay, ChaosRift, FirestoneResearch, Alchemist, OracleRituals, Quests, BattlePass, EventPrizes, OpenChests,
-              Temple]
+              Temple, LevelXP]
 FILLER_TYPES = [AutoUpgrade, AutoSkill]
 RETRY_SECONDS = 5
 # A game page that loads for this long without showing the game is stuck (normally it starts within a minute).

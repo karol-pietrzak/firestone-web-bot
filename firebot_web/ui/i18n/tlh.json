@@ -835,5 +835,13 @@
  "damage {0} · health {1} · armor {2}": "QIH {0} · yIn {1} · yoD {2}",
  "no crew": "beq pagh",
  "war machines and stones failed: {0}": "veS QuS nagh je luj: {0}",
- "{0} pins opened while looking had no free Start": "{0} Duj Daq poSmoHlu'bogh tu'lu'be' Start"
+ "{0} pins opened while looking had no free Start": "{0} Duj Daq poSmoHlu'bogh tu'lu'be' Start",
+ "Every 30 minutes, and right after the bot empowers, the bot opens your profile and reads the experience bar under your level. The game doesn't send it, so this is the only way to know it. Analytics then shows each run's experience gained. Runs without two readings show it as unknown.": "Hoch 30 tup, 'ej HoSmoH bot, bot ghItlh Dalegh 'ej Qeq laH ngeD. ghItlh ngeQbe' Quj, vaj Qeq SovmeH mIw wa' neH. Qeq Suqlu'pu'bogh 'ang Analytics. cha' laDbe'chugh, Sovbe'lu'.",
+ "Experience / h": "Qeq / rep",
+ "Experience gained": "Qeq Suqlu'pu'bogh",
+ "Experience gained is read off your profile (the game doesn't send it): every 30 minutes and right after the bot empowers. A * means the readings missed part of the run.": "Qeq Suqlu'pu'bogh laDlu' Dalegh vo' (ngeQbe' Quj): Hoch 30 tup 'ej HoSmoH bot. * vaj laDmeyvo' leSlu'.",
+ "Experience measured": "Qeq juvlu'pu'",
+ "Level experience: measure it per run": "patlh Qeq: Hoch run juv",
+ "reading the level's experience failed: {0}": "patlh Qeq laDlu'be': {0}",
+ "the experience on the profile couldn't be read": "Dalegh Qeq laDlu'laHbe'"
 }

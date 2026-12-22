@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.50.0 — 2026-12-22
+
+### Added
+- Analytics → Runs: experience gained in each run, with experience per hour and when it was measured. The game doesn't send your level's experience, so the bot reads it off your profile every 30 minutes and right after it empowers. A * means the readings missed part of the run. A run without two readings shows it as unknown.
+- Settings → The run and heroes: "Level experience: measure it per run" (on by default).
+
 ## 0.49.1 — 2026-12-22
 
 ### Fixed

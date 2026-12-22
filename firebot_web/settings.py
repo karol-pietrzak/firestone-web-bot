@@ -124,6 +124,10 @@ SECTIONS: list[Section] = [
                  "how much beer there is (it is kept across restarts), so the bot goes only when a trade is possible, "
                  "or when the count hasn't been refreshed for half a day. "
                  "The offers paid with gems are never pressed."),
+    Section("tasks.level_xp", "Level experience: measure it per run", [_enabled(True)],
+            help="Every 30 minutes, and right after the bot empowers, the bot opens your profile and reads the "
+                 "experience bar under your level. The game doesn't send it, so this is the only way to know it. "
+                 "Analytics then shows each run's experience gained. Runs without two readings show it as unknown."),
     Section("tasks.scarab_token", "Scarab's game: free Pharaoh's token", [_enabled(True)],
             help="Once a day after the reset: the free Pharaoh's token in the Scarab's game market (Daily deals)."),
     Section("tasks.collection", "Beasts, artifacts and heroes: learn their bonuses", [_enabled(True)],

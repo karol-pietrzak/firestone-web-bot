@@ -835,5 +835,13 @@
  "damage {0} · health {1} · armor {2}": "Schaden {0} · Leben {1} · Rüstung {2}",
  "no crew": "keine Besatzung",
  "war machines and stones failed: {0}": "Kriegsmaschinen und Steine fehlgeschlagen: {0}",
- "{0} pins opened while looking had no free Start": "{0} beim Suchen geöffnete Marker hatten kein kostenloses Start"
+ "{0} pins opened while looking had no free Start": "{0} beim Suchen geöffnete Marker hatten kein kostenloses Start",
+ "Every 30 minutes, and right after the bot empowers, the bot opens your profile and reads the experience bar under your level. The game doesn't send it, so this is the only way to know it. Analytics then shows each run's experience gained. Runs without two readings show it as unknown.": "Alle 30 Minuten und direkt nach dem Ermächtigen durch den Bot öffnet der Bot dein Profil und liest die Erfahrungsleiste unter deinem Level. Das Spiel sendet sie nicht, daher ist das der einzige Weg, sie zu kennen. Die Analyse zeigt dann die gewonnene Erfahrung jedes Runs. Runs ohne zwei Messungen zeigen sie als unbekannt.",
+ "Experience / h": "Erfahrung / h",
+ "Experience gained": "Gewonnene Erfahrung",
+ "Experience gained is read off your profile (the game doesn't send it): every 30 minutes and right after the bot empowers. A * means the readings missed part of the run.": "Die gewonnene Erfahrung wird aus deinem Profil gelesen (das Spiel sendet sie nicht): alle 30 Minuten und direkt nach dem Ermächtigen durch den Bot. Ein * bedeutet, dass die Messungen einen Teil des Runs verpasst haben.",
+ "Experience measured": "Erfahrung gemessen",
+ "Level experience: measure it per run": "Level-Erfahrung: pro Run messen",
+ "reading the level's experience failed: {0}": "das Lesen der Level-Erfahrung ist fehlgeschlagen: {0}",
+ "the experience on the profile couldn't be read": "die Erfahrung im Profil konnte nicht gelesen werden"
 }
