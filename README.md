@@ -116,7 +116,7 @@ automated yet: choosing research talents by priority, and the start screen after
   in it, buffs, milestones and peak gold, what the opened chests held, and your lasting buffs with what changed
   since the run before. The same summary goes to the log after every empowerment.
 - **Analytics:** what to enchant next, goals (Titan map missions, the next map rank), where your buffs come
-  from, your team as cards, the party's levels this run, gear changes, heroes to develop, and your beasts and
+  from, your team as cards, gear changes, how the account grew day by day, heroes to develop, and your beasts and
   artifacts. It follows the game's own saves while it plays, so it stays current without reloading
   (**Refresh data** reloads the game for everything else).
 - **War machines:** your **machine priority** (put the machines in order and give each a job: Damage or
@@ -164,7 +164,8 @@ Settings and logs are kept in `~/Library/Application Support/FirestoneBot` (macO
 **Analytics → Day by day**: how the account grew each of the last 7 days: level, best stage, runs and firestones,
 hero damage and gold against the day before, honor, void crystals, jewel, soulstone and strange dust, beasts,
 artifacts, guardians and war machines, and how many enchants, trainings and upgrades were made. All of it comes
-from the game's own messages the bot already keeps; the materials are what the game sent at its last load that day.
+from the game's own messages the bot already keeps; the materials are what the game sent at its last load that day. **Choose rows** keeps only the rows you want.
+Every card in Analytics, War machines and Help folds away by its title.
 
 **Analytics → Next upgrades**: what to enchant next, in large print, and the next enchants in the order that
 gains the most per crystal or dust, each with the item's effect before and after, its cost and running totals
@@ -207,9 +208,6 @@ marked.
 ![Your beasts and artifacts with their bonuses](docs/screenshots/beasts-artifacts.png)
 **Analytics → Your beasts and artifacts**: each one's rarity, level and bonuses as the game shows them; bonuses
 for some heroes only are in bold, with the heroes they help.
-
-![Levels and stage over the last runs](docs/screenshots/levels.png)
-**Analytics → Levels**: the party's levels and the stage this run.
 
 ![Runs: the best stage per run, and one row per run](docs/screenshots/runs.png)
 **Runs**: the best stage of each run as a chart, how each run went (length, best stage, speed, firestones gained), and in its details your lasting
