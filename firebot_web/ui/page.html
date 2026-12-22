@@ -153,6 +153,21 @@
   .tabs button:hover { color: var(--text); }
   .tabs button.on { color: var(--text); font-weight: 600; box-shadow: inset 0 -2px 0 var(--accent); }
   .an { max-width: 1600px; margin: 0 auto; padding: 24px; display: grid; gap: 22px; }
+  .an > * { min-width: 0; }   /* a wide table scrolls inside its card instead of widening the whole page */
+  /* --- cards fold away behind the arrow by their title --------------------------------------------- */
+  .fold { width: 26px; height: 26px; padding: 0; margin: 0 6px 0 -4px; border: 0; background: none; color: var(--muted);
+          vertical-align: middle; border-radius: 6px; flex: none; }
+  .fold:hover { color: var(--text); background: var(--sunk); }
+  .fold svg { display: block; margin: auto; transition: transform .15s ease-out; }
+  section.folded .fold svg { transform: rotate(-90deg); }
+  section.folded > :not(.fhead) { display: none !important; }
+  section.folded h2, section.folded > .fhead { margin-bottom: 0 !important; }
+  section.folded > .fhead .help { display: none; }
+  @media (prefers-reduced-motion: reduce) { .fold svg { transition: none; } }
+  details.pick { margin: 0 0 12px; }
+  details.pick summary { cursor: pointer; color: var(--muted); font-size: 13.5px; }
+  .pickrows { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 4px 16px; margin: 10px 0 6px; }
+  .pickrows label { display: flex; gap: 8px; align-items: center; font-size: 13.5px; cursor: pointer; padding: 3px 0; }
   .kpis { display: flex; flex-wrap: wrap; gap: 12px; }
   .kpis > .kpi { flex: 1 1 150px; }
   .kpi { background: var(--sunk); border-radius: 12px; padding: 12px 14px; }
@@ -538,6 +553,8 @@
     <div class="kpis" id="an-kpis" style="margin-top:12px"></div>
   </section>
   <section class="card" id="daily-card"><h2>Day by day</h2>
+    <details class="pick" id="daily-pick"><summary>Choose rows</summary><div class="pickrows" id="daily-rows"></div>
+      <button type="button" id="daily-all">Show all</button></details>
     <p class="help explain">How your account grew each day, newest first. Materials, beasts, artifacts, guardians and war machines are what the game sent at its last load that day, with the change from the day before; a day without a load shows –. Damage and gold compare the day's last stat summary with the day before's, at the stages shown.</p>
     <div class="scroll"><table class="t daily" id="daily"></table></div>
   </section>
@@ -560,13 +577,6 @@
       Under a tile: what its next enchant adds to party damage, and its void-crystal cost. The outlined tile is the best next enchant.
       A round badge and "Legendary seal" / "Mythic seal" under a tile: that slot holds the seal, and it raises the item by
       itself (to legendary at enchant 6, to mythic at 9). Grey "needs … seal": the item is ready for it, but the slot holds none.</p>
-  </section>
-  <section class="card"><h2>Levels this run</h2>
-    <p class="help explain" id="lv-note"></p>
-    <div class="legend" id="lv-legend"></div>
-    <div class="chart" id="lv-chart"></div>
-    <h3 class="sub">Stage</h3>
-    <div class="chart small" id="st-chart"></div>
   </section>
   <section class="card"><h2>Recent gear changes</h2>
     <p class="help explain">Enchants, seals and better items from chests since the game last loaded, newest first, with what each one did.</p>
@@ -1617,47 +1627,68 @@ function showGoals(g) {
   }
 }
 
-// Day by day: one column per day (newest first), one row per thing that grows.
+// Day by day: one column per day (newest first), one row per thing that grows. The rows, each a label and how a day's value is shown. The reader picks which ones show (kept in the
+// browser); a row nobody picked stays out of the table, the others keep their order.
+const dSign = n => n == null ? '' : (n > 0 ? ` (+${fmt(n)})` : n < 0 ? ` (${fmt(n)})` : '');
+const dPow = l => l == null ? '–' : '×' + (l < 3 ? Math.pow(10, l).toFixed(l < 1 ? 2 : 1) : `${Math.pow(10, l % 1).toFixed(1)}e${Math.floor(l)}`);
+const dVal = (o, k) => o && o[k] ? fmt(o[k].now) + dSign(o[k].change) : '–';
+const dRatio = r => r ? el('span', {}, dPow(r.log10), el('span', {class: 'mini'}, ` ${fmt(r.from)} → ${fmt(r.to)}`)) : '–';
+const dDone = (d, k) => d.done[k] ? fmt(d.done[k]) : '–';
+const DAILY_ROWS = [
+  ['Level', d => d.level == null ? '–' : fmt(d.level) + dSign(d.level_change)],
+  ['Best stage', d => fmt(d.best_stage)],
+  ['Runs ended', d => fmt(d.runs)],
+  ['Firestones gained', d => d.firestones_gained ? '+' + d.firestones_gained : '–'],
+  ['Hero damage', d => dRatio(d.damage)],
+  ['Gold', d => dRatio(d.gold)],
+  ['Honor', d => dVal(d.currencies, 'honor')],
+  ['Void crystals', d => dVal(d.currencies, 'void_crystals')],
+  ['Jewel dust', d => dVal(d.currencies, 'jewel_dust')],
+  ['Soulstone dust', d => dVal(d.currencies, 'soulstone_dust')],
+  ['Strange dust', d => dVal(d.currencies, 'strange_dust')],
+  ['Beasts', d => dVal(d.beasts, 'count')],
+  ['Beast levels', d => dVal(d.beasts, 'levels')],
+  ['Artifacts', d => dVal(d.artifacts, 'count')],
+  ['Artifact levels', d => dVal(d.artifacts, 'levels')],
+  ['Guardian evolutions', d => dVal(d.guardians, 'evolutions')],
+  ['Guardian experience', d => dVal(d.guardians, 'xp')],
+  ['War machine rarity', d => dVal(d.war_machines, 'rarity')],
+  ['War machine blueprints', d => dVal(d.war_machines, 'blueprints')],
+  ['War machine experience', d => dVal(d.war_machines, 'xp')],
+  ['Gear enchants', d => dDone(d, 'gear_enchants')],
+  ['Jewel enchants', d => dDone(d, 'jewel_enchants')],
+  ['Soulstone enchants', d => dDone(d, 'soulstone_enchants')],
+  ['War machine upgrades', d => dDone(d, 'war_machine_upgrades')],
+  ['Guardian trainings', d => dDone(d, 'guardian_trainings')],
+  ['Beast level-ups', d => dDone(d, 'beast_level_ups')],
+  ['Artifact level-ups', d => dDone(d, 'artifact_level_ups')],
+];
+let dailyHidden = new Set(JSON.parse(localStorage.getItem('dailyHidden') || '[]'));
+let dailyDays = [];
+function dailyPicker() {
+  const box = $('#daily-rows');
+  if (box.children.length) return;
+  box.replaceChildren(...DAILY_ROWS.map(([l]) => el('label', {}, el('input', {type: 'checkbox', value: l,
+    onchange: e => { e.target.checked ? dailyHidden.delete(l) : dailyHidden.add(l); saveDaily(); }}), l)));
+  $('#daily-all').addEventListener('click', () => { dailyHidden.clear(); saveDaily(); });
+}
+function saveDaily() {
+  localStorage.setItem('dailyHidden', JSON.stringify([...dailyHidden]));
+  showDaily();
+}
+function showDaily() {
+  for (const c of $('#daily-rows').querySelectorAll('input')) c.checked = !dailyHidden.has(c.value);
+  const days = dailyDays, rows = DAILY_ROWS.filter(([l]) => !dailyHidden.has(l));
+  const head = d => new Date(d.day + 'T12:00').toLocaleDateString(loc(), {weekday: 'short', month: 'short', day: 'numeric'});
+  $('#daily').replaceChildren(row(['', ...days.map(head)], true), ...rows.map(([l, f]) => row([l, ...days.map(f)])));
+}
 async function loadDaily() {
   const days = await (await fetch('/api/daily')).json();
   if (!days.length) { $('#daily-card').hidden = true; return; }
   $('#daily-card').hidden = false;
-  const sign = n => n == null ? '' : (n > 0 ? ` (+${fmt(n)})` : n < 0 ? ` (${fmt(n)})` : '');
-  const pw = l => l == null ? '–' : '×' + (l < 3 ? Math.pow(10, l).toFixed(l < 1 ? 2 : 1) : `${Math.pow(10, l % 1).toFixed(1)}e${Math.floor(l)}`);
-  const val = (o, k) => o && o[k] ? fmt(o[k].now) + sign(o[k].change) : '–';
-  const ratio = r => r ? el('span', {}, pw(r.log10), el('span', {class: 'mini'}, ` ${fmt(r.from)} → ${fmt(r.to)}`)) : '–';
-  const done = (d, k) => d.done[k] ? fmt(d.done[k]) : '–';
-  const rows = [
-    ['Level', d => d.level == null ? '–' : fmt(d.level) + sign(d.level_change)],
-    ['Best stage', d => fmt(d.best_stage)],
-    ['Runs ended', d => fmt(d.runs)],
-    ['Firestones gained', d => d.firestones_gained ? '+' + d.firestones_gained : '–'],
-    ['Hero damage', d => ratio(d.damage)],
-    ['Gold', d => ratio(d.gold)],
-    ['Honor', d => val(d.currencies, 'honor')],
-    ['Void crystals', d => val(d.currencies, 'void_crystals')],
-    ['Jewel dust', d => val(d.currencies, 'jewel_dust')],
-    ['Soulstone dust', d => val(d.currencies, 'soulstone_dust')],
-    ['Strange dust', d => val(d.currencies, 'strange_dust')],
-    ['Beasts', d => val(d.beasts, 'count')],
-    ['Beast levels', d => val(d.beasts, 'levels')],
-    ['Artifacts', d => val(d.artifacts, 'count')],
-    ['Artifact levels', d => val(d.artifacts, 'levels')],
-    ['Guardian evolutions', d => val(d.guardians, 'evolutions')],
-    ['Guardian experience', d => val(d.guardians, 'xp')],
-    ['War machine rarity', d => val(d.war_machines, 'rarity')],
-    ['War machine blueprints', d => val(d.war_machines, 'blueprints')],
-    ['War machine experience', d => val(d.war_machines, 'xp')],
-    ['Gear enchants', d => done(d, 'gear_enchants')],
-    ['Jewel enchants', d => done(d, 'jewel_enchants')],
-    ['Soulstone enchants', d => done(d, 'soulstone_enchants')],
-    ['War machine upgrades', d => done(d, 'war_machine_upgrades')],
-    ['Guardian trainings', d => done(d, 'guardian_trainings')],
-    ['Beast level-ups', d => done(d, 'beast_level_ups')],
-    ['Artifact level-ups', d => done(d, 'artifact_level_ups')],
-  ];
-  const head = d => new Date(d.day + 'T12:00').toLocaleDateString(loc(), {weekday: 'short', month: 'short', day: 'numeric'});
-  $('#daily').replaceChildren(row(['', ...days.map(head)], true), ...rows.map(([l, f]) => row([l, ...days.map(f)])));
+  dailyDays = days;
+  dailyPicker();
+  showDaily();
 }
 
 async function loadAnalytics() {
@@ -1683,7 +1714,6 @@ async function loadAnalytics() {
   showGoals(r.goals);
   showBuffSources(r.buff_sources);
   showTeam(r);
-  showLevels(r.history || {t: [], stage: [], heroes: {}});
   showChanges(r.changes || []);
   $('#an-notes').replaceChildren(...r.notes.map(n => el('li', {}, n)));
   showCrews(r.crews || {ready: false, reason: ''});
@@ -1741,87 +1771,6 @@ function showTeam(r) {
     el('div', {class: 'row'}, el('div', {class: 'head'}, h.picture ? el('img', {src: h.picture, alt: '', class: 'teamface'}) : null,
         el('div', {}, el('div', {class: 'name'}, h.name), el('div', {class: 'meta'}, h.role || ''))),
       gearTiles(h, best))));
-}
-
-function lineChart(box, ts, series, opts = {}) {
-  const W = Math.max(320, box.clientWidth || 800), H = opts.height || 220, L = 64, R = 110, T = 10, B = 26;
-  const pts = series.flatMap(s => s.values.filter(v => v != null));
-  box.replaceChildren();
-  if (ts.length < 2 || !pts.length) { box.append(el('p', {class: 'help'}, 'Not enough data yet: a point is added every 2 minutes.')); return; }
-  let lo = Math.min(...pts), hi = Math.max(...pts);
-  if (hi === lo) { hi += 1; lo = Math.max(0, lo - 1); }
-  const t0 = ts[0], t1 = ts[ts.length - 1];
-  const x = t => L + (W - L - R) * (t - t0) / (t1 - t0), y = v => T + (H - T - B) * (1 - (v - lo) / (hi - lo));
-  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg');
-  const add = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag);
-    for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v); parent.append(e); return e; };
-  svg.setAttribute('viewBox', `0 0 ${W} ${H}`); svg.setAttribute('height', H);
-  const muted = getComputedStyle(document.body).getPropertyValue('--muted'), line = getComputedStyle(document.body).getPropertyValue('--line');
-  for (let i = 0; i <= 4; i++) {                                   // recessive grid, value labels on the left
-    const v = lo + (hi - lo) * i / 4, yy = y(v);
-    add('line', {x1: L, x2: W - R, y1: yy, y2: yy, stroke: line, 'stroke-width': 1});
-    add('text', {x: L - 8, y: yy + 4, 'text-anchor': 'end', 'font-size': 11, fill: muted}).textContent = fmt(Math.round(v));
-  }
-  const hhmm = t => new Date(t * 1000).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit'});
-  for (let i = 0; i <= 4; i++) {
-    const t = t0 + (t1 - t0) * i / 4;
-    add('text', {x: x(t), y: H - 6, 'text-anchor': 'middle', 'font-size': 11, fill: muted}).textContent = hhmm(t);
-  }
-  const ends = [];
-  series.forEach(s => {
-    const d = s.values.map((v, i) => v == null ? null : `${x(ts[i]).toFixed(1)},${y(v).toFixed(1)}`)
-      .reduce((acc, p) => p ? acc + (acc.endsWith(' ') || !acc ? 'M' : 'L') + p : acc + ' ', '');
-    add('path', {d, fill: 'none', stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'});
-    const last = s.values.map((v, i) => [v, i]).filter(([v]) => v != null).pop();
-    if (last && series.length > 1) ends.push({s, yy: y(last[0])});
-  });
-  ends.sort((a, b) => a.yy - b.yy);                                // direct labels, nudged apart
-  for (let i = 1; i < ends.length; i++) ends[i].yy = Math.max(ends[i].yy, ends[i - 1].yy + 14);
-  ends.forEach(e => { add('circle', {cx: W - R + 8, cy: e.yy, r: 3.5, fill: e.s.color});
-    add('text', {x: W - R + 16, y: e.yy + 4, 'font-size': 12, fill: getComputedStyle(document.body).getPropertyValue('--text')}).textContent = e.s.name; });
-  const cross = add('line', {y1: T, y2: H - B, stroke: muted, 'stroke-width': 1, visibility: 'hidden'});
-  const dots = series.map(s => add('circle', {r: 4, fill: s.color, stroke: getComputedStyle(document.body).getPropertyValue('--panel'), 'stroke-width': 2, visibility: 'hidden'}));
-  const hit = add('rect', {x: L, y: 0, width: W - L - R, height: H, fill: 'transparent'});
-  const tip = el('div', {class: 'tip'});
-  box.append(svg, tip);
-  const hide = () => { cross.setAttribute('visibility', 'hidden'); dots.forEach(d => d.setAttribute('visibility', 'hidden')); tip.style.display = 'none'; };
-  hit.addEventListener('mouseleave', hide);
-  hit.addEventListener('mousemove', ev => {
-    const rect = svg.getBoundingClientRect(), mx = (ev.clientX - rect.left) * W / rect.width;
-    let i = 0; ts.forEach((t, j) => { if (Math.abs(x(t) - mx) < Math.abs(x(ts[i]) - mx)) i = j; });
-    const xx = x(ts[i]);
-    cross.setAttribute('x1', xx); cross.setAttribute('x2', xx); cross.setAttribute('visibility', 'visible');
-    series.forEach((s, k) => { const v = s.values[i];
-      if (v == null) { dots[k].setAttribute('visibility', 'hidden'); return; }
-      dots[k].setAttribute('cx', xx); dots[k].setAttribute('cy', y(v)); dots[k].setAttribute('visibility', 'visible'); });
-    tip.replaceChildren(el('div', {class: 'mini'}, hhmm(ts[i])), ...(opts.tip || series).filter(s => s.values[i] != null).map(s =>
-      el('div', {}, el('span', {style: `display:inline-block;width:10px;height:3px;border-radius:2px;margin-right:6px;vertical-align:middle;background:${s.color}`}),
-        `${s.name}: `, el('b', {}, fmt(s.values[i])))));
-    tip.style.display = 'block';
-    const px = xx * rect.width / W;
-    tip.style.left = (px + 12 + tip.offsetWidth > rect.width ? px - tip.offsetWidth - 12 : px + 12) + 'px';
-    tip.style.top = '8px';
-  });
-}
-
-function showLevels(hst) {
-  const all = Object.keys(hst.heroes || {}).map((n, i) => ({name: n, color: heroColour(i), values: hst.heroes[n]}));
-  // The upgrade filler levels the party evenly: when every hero stays within 2% of the others for most of the run, one line (their
-  // average) says it all, and the tooltip still lists each hero.
-  const close = hst.t.filter((_, i) => {
-    const v = all.map(s => s.values[i]).filter(x => x != null);
-    return !v.length || Math.max(...v) - Math.min(...v) <= Math.max(25, Math.max(...v) * 0.02);
-  }).length;
-  const together = all.length > 1 && close >= hst.t.length * 0.9;   // a run's first minutes can differ
-  const series = together ? [{name: 'Party', color: heroColour(0), values: hst.t.map((_, i) => {
-    const v = all.map(s => s.values[i]).filter(x => x != null);
-    return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null; })}] : all;
-  $('#lv-legend').replaceChildren(...(series.length > 1 ? series.map(s => el('span', {}, el('i', {style: `background:${s.color}`}), s.name)) : []));
-  $('#lv-note').textContent = hst.t.length
-    ? `Party heroes' levels since this run started (${new Date(hst.t[0] * 1000).toLocaleTimeString(loc(), {hour: '2-digit', minute: '2-digit'})}), one point every 2 minutes${together ? ' (they move together: the line is their average, hover for each)' : ''}. Every 25 levels doubles a hero's stats.`
-    : '';
-  lineChart($('#lv-chart'), hst.t, series, {height: 220, tip: all});
-  lineChart($('#st-chart'), hst.t, [{name: 'Stage', color: 'var(--s1)', values: hst.stage}], {height: 140});
 }
 
 function showChanges(list) {
@@ -2007,6 +1956,7 @@ async function init() {
   renderSettings();
   $('#settings').addEventListener('submit', save);
   initExplain();
+  initFold();
   $('#report').addEventListener('click', async () => {
     const b = $('#report'), m = $('#report-msg');
     b.disabled = true; m.textContent = 'Making the report…';
@@ -2035,6 +1985,41 @@ async function init() {
   loadRuns(); setInterval(loadRuns, 60000);
   loadDaily(); setInterval(loadDaily, 300000);
   initUpdates();
+}
+
+// Every card in Analytics, War machines and Help folds away behind an arrow by its title; the browser remembers which.
+function foldIcon() {
+  const ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg'), path = document.createElementNS(ns, 'path');
+  for (const [k, v] of [['width', 14], ['height', 14], ['viewBox', '0 0 14 14'], ['aria-hidden', 'true']]) svg.setAttribute(k, v);
+  for (const [k, v] of [['d', 'M3 5l4 4 4-4'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', 1.8],
+                        ['stroke-linecap', 'round'], ['stroke-linejoin', 'round']]) path.setAttribute(k, v);
+  svg.append(path);
+  return svg;
+}
+function initFold() {
+  const folded = new Set(JSON.parse(localStorage.getItem('folded') || '[]'));
+  for (const box of ['analytics', 'warmachines', 'help'].map(id => document.getElementById(id))) {
+    [...box.children].filter(c => c.matches('section.card')).forEach((section, i) => {
+      const h2 = section.querySelector('h2');
+      if (!h2) return;
+      let head = h2;
+      while (head.parentElement !== section) head = head.parentElement;
+      head.classList.add('fhead');
+      const key = box.id + ':' + (section.id || i);
+      const btn = el('button', {class: 'fold', type: 'button', 'aria-label': 'Show or hide this section'}, foldIcon());
+      const set = on => {
+        section.classList.toggle('folded', on);
+        btn.setAttribute('aria-expanded', String(!on));
+        on ? folded.add(key) : folded.delete(key);
+        localStorage.setItem('folded', JSON.stringify([...folded]));
+      };
+      btn.addEventListener('click', () => set(!section.classList.contains('folded')));
+      h2.style.cursor = 'pointer';
+      h2.addEventListener('click', e => { if (!e.target.closest('button')) set(!section.classList.contains('folded')); });
+      h2.prepend(btn);
+      set(folded.has(key));
+    });
+  }
 }
 
 // A card's intro text sits behind a small "?" beside its title.

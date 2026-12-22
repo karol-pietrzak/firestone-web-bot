@@ -2,6 +2,18 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.47.0 — 2026-12-22
+
+### Added
+- Every card in Analytics, War machines and Help folds away: click its title or the arrow beside it. The panel remembers which cards you folded.
+- Analytics → Day by day: **Choose rows** picks which rows the table shows (**Show all** brings them all back). The choice is remembered.
+
+### Changed
+- Analytics: the "Levels this run" chart is gone.
+
+### Fixed
+- Analytics was wider than the window since Day by day arrived, so the whole tab scrolled sideways. A wide table now scrolls inside its own card.
+
 ## 0.46.0 — 2026-12-21
 
 ### Added
