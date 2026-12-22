@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.49.0 — 2026-12-22
+
+### Added
+- Analytics → Team: under each hero's gear, the war machine they crew and the bonus they give it (damage, health, armor), then their jewels and soulstones as chips in the rarity's colour with level / max. Hover a chip for its effect.
+- Analytics → War machines: every machine with its rarity, experience, blueprint levels, crew and the crew's bonus. The game doesn't send a machine's level, so only the experience shows. A machine the bot doesn't know by name yet shows its number.
+
 ## 0.48.2 — 2026-12-22
 
 ### Fixed

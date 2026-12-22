@@ -822,5 +822,17 @@
  "Check again": "Erneut prüfen",
  "Days as rows": "Tage als Zeilen",
  "Days as columns": "Tage als Spalten",
- "Choose what to show": "Auswählen, was angezeigt wird"
+ "Choose what to show": "Auswählen, was angezeigt wird",
+ "Blueprint levels": "Bauplanstufen",
+ "Crew": "Besatzung",
+ "Crew bonus": "Besatzungsbonus",
+ "Each machine as the game last loaded it, with its crew now. Crew bonus: what the crew's jewels add to the machine's damage, health and armor (each hero +40% in their own role). The game doesn't send a machine's level, only its experience. Machines the bot doesn't know by name yet show their number.": "Jede Maschine so, wie das Spiel sie zuletzt geladen hat, mit ihrer jetzigen Besatzung. Besatzungsbonus: was die Juwelen der Besatzung zu Schaden, Leben und Rüstung der Maschine beitragen (jeder Held +40 % in seiner Rolle). Das Spiel sendet nicht die Stufe einer Maschine, nur ihre Erfahrung. Maschinen, deren Namen der Bot noch nicht kennt, zeigen ihre Nummer.",
+ "Experience": "Erfahrung",
+ "Not on a war machine": "Auf keiner Kriegsmaschine",
+ "Rarity": "Seltenheit",
+ "all heroes": "alle Helden",
+ "firestones": "Feuersteine",
+ "damage {0} · health {1} · armor {2}": "Schaden {0} · Leben {1} · Rüstung {2}",
+ "no crew": "keine Besatzung",
+ "war machines and stones failed: {0}": "Kriegsmaschinen und Steine fehlgeschlagen: {0}"
 }

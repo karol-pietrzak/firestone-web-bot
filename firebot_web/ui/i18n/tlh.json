@@ -822,5 +822,17 @@
  "Check again": "yInejqa'",
  "Days as rows": "jajmey tlhegh",
  "Days as columns": "jajmey tut",
- "Choose what to show": "nuq cha'lu' yIwIv"
+ "Choose what to show": "nuq cha'lu' yIwIv",
+ "Blueprint levels": "pIn'a' patlhmey",
+ "Crew": "beq",
+ "Crew bonus": "beq Dub",
+ "Each machine as the game last loaded it, with its crew now. Crew bonus: what the crew's jewels add to the machine's damage, health and armor (each hero +40% in their own role). The game doesn't send a machine's level, only its experience. Machines the bot doesn't know by name yet show their number.": "Hoch QuS: Quj 'oH, beq DaH. beq Dub: beq naghmey Dub QuS QIH, yIn, yoD je. Quj QuS patlh ngeHbe', Qeq neH. QuS pongbe'lu'chugh, mI' 'oH.",
+ "Experience": "Qeq",
+ "Not on a war machine": "veS QuS Daqbe'",
+ "Rarity": "qub",
+ "all heroes": "Hoch SuvwI'",
+ "firestones": "qul naghmey",
+ "damage {0} · health {1} · armor {2}": "QIH {0} · yIn {1} · yoD {2}",
+ "no crew": "beq pagh",
+ "war machines and stones failed: {0}": "veS QuS nagh je luj: {0}"
 }
