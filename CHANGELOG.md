@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.48.2 — 2026-12-22
+
+### Fixed
+- Guild expeditions after a restart of the app: the bot now reads the last renewal from today's and yesterday's game messages. Before, it knew the time only when the game next sent it, up to 6 hours later.
+
 ## 0.48.1 — 2026-12-22
 
 ### Fixed

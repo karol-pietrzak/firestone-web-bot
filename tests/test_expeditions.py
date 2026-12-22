@@ -82,3 +82,14 @@ def test_without_server_data_the_screen_still_decides(monkeypatch):
     monkeypatch.setattr(more.v, "read_duration", lambda *a, **k: None)
     nxt = Expeditions().run(game)
     assert abs((nxt - datetime.now()).total_seconds() - 2 * 3600) < 5
+
+
+def test_a_restart_catches_up_from_the_message_logs(tmp_path):
+    from datetime import date
+    rows = [{"t": 1.0, "dir": "in", "data": board(1797936320, ["GUEXP014", "GUEXP010"])},
+            {"t": 2.0, "dir": "out", "data": "StartExpedition|==|-|==|-|==|GUEXP014|-+-|x|-+-|1"},
+            {"t": 3.0, "dir": "in", "data": reply("StartExpeditionReply", ["GUEXP014", 440, 277, 1797936709])}]
+    (tmp_path / f"ws-{date.today().isoformat()}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    s = ExpeditionState(tmp_path)
+    assert s.renew_at() == 1797936320 + 6 * 3600 and s.waiting == 1 and s.active_since == 1797936709
+    assert ExpeditionState(tmp_path / "none").renew_at() is None
