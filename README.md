@@ -198,7 +198,9 @@ rank brings), with every rank known and the date each is expected as your squads
 ![Team: each party hero's share of party damage and gear](docs/screenshots/team.png)
 **Analytics → Team**: each hero's share of party damage, and every gear piece
 with its picture, its enchant level and what the next enchant adds. A round badge and "Legendary seal" mark a
-slot that holds the seal: it raises the item by itself at enchant 6 (9 for mythic).
+slot that holds the seal: it raises the item by itself at enchant 6 (9 for mythic). Under the gear: the war machine
+the hero crews with the bonus they give it, and their jewels and soulstones. **Analytics → War machines** lists
+every machine with its rarity, experience, blueprint levels and crew.
 
 ![Heroes to develop: heroes ranked by the beast and artifact bonuses that boost them](docs/screenshots/heroes-to-develop.png)
 **Analytics → Heroes to develop**: your heroes ranked by how many of your beast and artifact bonuses boost them

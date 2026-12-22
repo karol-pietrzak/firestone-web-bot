@@ -229,6 +229,13 @@
   .sealline.need { color: var(--muted); font-weight: 500; }
   .sealline .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 3px; vertical-align: 0; }
   .tile .gearpic { display: block; width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 4px; margin-bottom: 2px; }
+  /* Jewels and soulstones under a hero's gear: one chip each, in the rarity's colour. */
+  .stones { margin-top: 8px; display: grid; gap: 4px; }
+  .stones .chips { display: flex; flex-wrap: wrap; gap: 3px; }
+  .stones .chip { border-radius: 5px; padding: 1px 6px; font-size: 11px; color: #fff; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .stones .chip.r0 { background: var(--line); color: var(--muted); }
+  .bench .stones { grid-column: 2; margin-top: 0; }
+  table.machines td:nth-child(3), table.machines td:nth-child(4) { font-variant-numeric: tabular-nums; }
   .gain { font-size: 10.5px; color: var(--muted); text-align: center; margin-top: 1px; font-variant-numeric: tabular-nums; min-height: 13px; }
   .bench { display: grid; gap: 6px 28px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 760px), 1fr)); }
   .bench .row { display: grid; grid-template-columns: 150px 1fr; align-items: center; gap: 10px; }
@@ -584,6 +591,9 @@
       A round badge and "Legendary seal" / "Mythic seal" under a tile: that slot holds the seal, and it raises the item by
       itself (to legendary at enchant 6, to mythic at 9). Grey "needs … seal": the item is ready for it, but the slot holds none.</p>
   </section>
+  <section class="card" id="machines-card" hidden><h2>War machines</h2>
+    <p class="help explain">Each machine as the game last loaded it, with its crew now. Crew bonus: what the crew's jewels add to the machine's damage, health and armor (each hero +40% in their own role). The game doesn't send a machine's level, only its experience. Machines the bot doesn't know by name yet show their number.</p>
+    <div class="scroll"><table class="t machines" id="an-machines"></table></div></section>
   <section class="card"><h2>Recent gear changes</h2>
     <p class="help explain">Enchants, seals and better items from chests since the game last loaded, newest first, with what each one did.</p>
     <div id="an-changes"></div>
@@ -1781,12 +1791,44 @@ function showTeam(r) {
       h.damage_share_pct != null ? el('div', {style: 'margin-top:8px'},
         el('div', {class: 'meter'}, el('i', {style: `width:${h.damage_share_pct}%`})),
         el('div', {class: 'mini'}, `${h.damage_share_pct}% of party damage`)) : null,
-      gearTiles(h, best));
+      gearTiles(h, best), stonesBlock(h));
   }));
   $('#team-bench').replaceChildren(...r.heroes.filter(h => !h.in_party).map(h =>
     el('div', {class: 'row'}, el('div', {class: 'head'}, h.picture ? el('img', {src: h.picture, alt: '', class: 'teamface'}) : null,
         el('div', {}, el('div', {class: 'name'}, h.name), el('div', {class: 'meta'}, h.role || ''))),
-      gearTiles(h, best))));
+      gearTiles(h, best), stonesBlock(h))));
+  showMachines(r.war_machines || []);
+}
+
+// A hero's war machine seat, its bonus there, and its jewels and soulstones (level / max, effect on hover).
+const pctBig = n => '+' + fmt(n) + '%';
+function crewBonus(b) {
+  return b ? `damage ${pctBig(b.damage)} · health ${pctBig(b.health)} · armor ${pctBig(b.armor)}` : '';
+}
+function stoneChip(x, words) {   // words: each translated on its own ("damage", "+", "health")
+  const n = RARITY_CLASS[x.rarity] || 0;
+  const parts = words.flatMap((w, i) => i ? [el('span', {}, '+'), el('span', {}, w)] : [el('span', {}, w)]);
+  return el('span', {class: 'chip r' + n, title: [x.rarity, x.slot, x.effect_pct != null ? pctBig(x.effect_pct) : null].filter(Boolean).join(' · ')},
+    ...parts, ' ' + x.level + (x.cap ? '/' + x.cap : ''));
+}
+function stonesBlock(h) {
+  const jewels = h.jewels || [], souls = h.soulstones || [];
+  if (h.machine === undefined && !jewels.length && !souls.length) return '';
+  const soulLabel = x => x.s === 5 ? ['all heroes'] : [x.attribute];
+  return el('div', {class: 'stones'},
+    el('div', {class: 'mini'}, h.machine ? el('span', {}, el('b', {}, h.machine), ' · ', crewBonus(h.crew_bonus_pct)) : 'Not on a war machine'),
+    jewels.length ? el('div', {class: 'chips'}, el('span', {class: 'mini'}, 'Jewels'), ...jewels.map(j => stoneChip(j, j.stats))) : '',
+    souls.length ? el('div', {class: 'chips'}, el('span', {class: 'mini'}, 'Soulstones'), ...souls.map(x => stoneChip(x, soulLabel(x)))) : '');
+}
+function showMachines(list) {
+  $('#machines-card').hidden = !list.length;
+  $('#an-machines').replaceChildren(row(['War machine', 'Rarity', 'Experience', 'Blueprint levels', 'Crew', 'Crew bonus'], true),
+    ...list.map(m => row([m.name,
+      m.rarity ? el('span', {class: 'gearcell r' + (RARITY_CLASS[m.rarity] || 0)}, m.rarity) : '–',
+      m.xp != null ? fmt(m.xp) : '–',
+      m.blueprints.length ? m.blueprints.join(' · ') : '–',
+      m.crew.length ? m.crew.join(', ') : 'no crew',
+      crewBonus(m.crew_bonus_pct) || '–'])));
 }
 
 function showChanges(list) {

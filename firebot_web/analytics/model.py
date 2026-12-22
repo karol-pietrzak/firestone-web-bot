@@ -348,6 +348,16 @@ def _goals(store, heroes, crystals) -> dict:
         return {}
 
 
+def _machines(store, heroes) -> dict:
+    """Each hero's war machine, jewels and soulstones, and the machines (analytics/machines.py); empty if that fails."""
+    from firebot_web.analytics import machines
+    try:
+        return machines.build(store, heroes)
+    except Exception as e:     # noqa: BLE001 - this part must not take the whole report down
+        print(f"[analytics] war machines and stones failed: {e}")
+        return {}
+
+
 def _buffs(heroes) -> dict:
     """Where hero damage, gold and the firestone buffs come from (analytics/buffs.py); empty if that fails."""
     from firebot_web.analytics import buffs, runs
@@ -463,6 +473,10 @@ def build_report(store, live=None, jobs=None) -> dict:
             "gear": gear,
         })
 
+    extra = _machines(store, heroes)
+    for row in hero_rows:
+        row.update((extra.get("hero_stones") or {}).get(row["code"], {}))
+
     damage_plan = sorted((o for o in options if o["progress_pct"] > 0),
                          key=lambda o: -o["progress_per_1000_crystals"])
     other = sorted((o for o in options if o["progress_pct"] == 0),
@@ -493,6 +507,7 @@ def build_report(store, live=None, jobs=None) -> dict:
         "empowerments": round(10 ** stats["STA007"]) if "STA007" in stats else None,
         "party": [hero_name(c, str(c)) for c in party], "leader": hero_name(leader, str(leader)),
         "heroes": sorted(hero_rows, key=lambda r: (not r["in_party"], r["name"])),
+        "war_machines": extra.get("war_machines", []),
         "damage_plan": damage_plan[:15],
         "upgrade_plan": upgrade_plan(heroes, party, crystals),
         "upgrade_plan_damage": upgrade_plan(heroes, party, crystals, focus="damage"),
