@@ -512,10 +512,32 @@ class ExpeditionState:
 
     EVERY = 6 * 3600
 
-    def __init__(self) -> None:
+    def __init__(self, log_dir: Path | None = None) -> None:
         self.refreshed: float | None = None      # unix time of the last renewal
         self.waiting: int | None = None          # expeditions on the board, not started yet
         self.active_since: float | None = None   # start of the running expedition, None when none runs
+        if log_dir is not None:
+            self.replay(log_dir)
+
+    def replay(self, log_dir: Path) -> None:
+        """Catch up from the message logs of today and yesterday: after a restart of the bot the game keeps
+        running in Chrome and sends the next board only at the next renewal, up to 6 hours later."""
+        today = date.today()
+        for day in (date.fromordinal(today.toordinal() - 1), today):
+            try:
+                with (log_dir / f"ws-{day.isoformat()}.jsonl").open(errors="replace") as f:
+                    for line in f:
+                        if "Expedition" not in line or '"dir": "in"' not in line:
+                            continue
+                        try:
+                            row = json.loads(line)
+                            msg = parse_incoming(row["t"], row["data"])
+                        except (ValueError, KeyError, TypeError):
+                            continue
+                        if msg is not None:
+                            self.on_message(msg)
+            except OSError:
+                continue
 
     def on_message(self, msg: Message) -> None:
         if not msg.incoming or not msg.data:
@@ -638,7 +660,7 @@ class GameSocket:
         self.warfront = WarfrontState()
         self.daily = DailyClaims()
         self.pickaxes = PickaxeState()
-        self.expeditions = ExpeditionState()
+        self.expeditions = ExpeditionState(LOG_DIR)
         self.quests = QuestState()
         self.timers = TimerState()
         self.collection = CollectionState()
