@@ -817,8 +817,10 @@
  "War machine experience": "Досвід бойових машин",
  "War machine rarity": "Рідкісність бойових машин",
  "War machine upgrades": "Покращення бойових машин",
- "Choose rows": "Вибрати рядки",
  "Show all": "Показати все",
  "Show or hide this section": "Показати або сховати цей розділ",
- "Check again": "Перевірити знову"
+ "Check again": "Перевірити знову",
+ "Days as rows": "Дні рядками",
+ "Days as columns": "Дні стовпцями",
+ "Choose what to show": "Вибрати, що показувати"
 }

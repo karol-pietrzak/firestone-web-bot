@@ -292,6 +292,10 @@
   table.daily td, table.daily th { white-space: nowrap; }
   table.daily td:not(:first-child), table.daily th:not(:first-child) { text-align: right; }
   table.daily td:first-child { color: var(--muted); }
+  table.daily.flip th:not(:first-child) { white-space: normal; min-width: 6.5em; max-width: 9em; vertical-align: bottom; }
+  .dailytools { display: flex; gap: 6px 16px; align-items: baseline; flex-wrap: wrap; margin: 0 0 12px; }
+  .dailytools details.pick { flex: 1; margin: 0; }
+  .dailytools details.pick[open] { flex-basis: 100%; }
   ol.steps { margin: 0; padding-left: 20px; display: grid; gap: 8px; }
   .ver { font-size: 12px; color: var(--muted); cursor: pointer; }
   .pill.upd { cursor: pointer; color: var(--accent-ink); border-color: var(--accent); background: none; font: inherit; font-size: 13px; }
@@ -554,8 +558,9 @@
     <div class="kpis" id="an-kpis" style="margin-top:12px"></div>
   </section>
   <section class="card" id="daily-card"><h2>Day by day</h2>
-    <details class="pick" id="daily-pick"><summary>Choose rows</summary><div class="pickrows" id="daily-rows"></div>
-      <button type="button" id="daily-all">Show all</button></details>
+    <div class="dailytools"><button type="button" id="daily-flip" aria-pressed="false">Days as rows</button>
+      <details class="pick" id="daily-pick"><summary>Choose what to show</summary><div class="pickrows" id="daily-rows"></div>
+        <button type="button" id="daily-all">Show all</button></details></div>
     <p class="help explain">How your account grew each day, newest first. Materials, beasts, artifacts, guardians and war machines are what the game sent at its last load that day, with the change from the day before; a day without a load shows –. Damage and gold compare the day's last stat summary with the day before's, at the stages shown.</p>
     <div class="scroll"><table class="t daily" id="daily"></table></div>
   </section>
@@ -1672,6 +1677,10 @@ function dailyPicker() {
   box.replaceChildren(...DAILY_ROWS.map(([l]) => el('label', {}, el('input', {type: 'checkbox', value: l,
     onchange: e => { e.target.checked ? dailyHidden.delete(l) : dailyHidden.add(l); saveDaily(); }}), l)));
   $('#daily-all').addEventListener('click', () => { dailyHidden.clear(); saveDaily(); });
+  $('#daily-flip').addEventListener('click', () => {   // one row per day and one column per thing, or the other way round
+    localStorage.setItem('dailyFlip', localStorage.getItem('dailyFlip') === '1' ? '0' : '1');
+    showDaily();
+  });
 }
 function saveDaily() {
   localStorage.setItem('dailyHidden', JSON.stringify([...dailyHidden]));
@@ -1681,7 +1690,13 @@ function showDaily() {
   for (const c of $('#daily-rows').querySelectorAll('input')) c.checked = !dailyHidden.has(c.value);
   const days = dailyDays, rows = DAILY_ROWS.filter(([l]) => !dailyHidden.has(l));
   const head = d => new Date(d.day + 'T12:00').toLocaleDateString(loc(), {weekday: 'short', month: 'short', day: 'numeric'});
-  $('#daily').replaceChildren(row(['', ...days.map(head)], true), ...rows.map(([l, f]) => row([l, ...days.map(f)])));
+  const flip = localStorage.getItem('dailyFlip') === '1';
+  $('#daily-flip').setAttribute('aria-pressed', String(flip));
+  $('#daily-flip').textContent = flip ? 'Days as columns' : 'Days as rows';
+  $('#daily').classList.toggle('flip', flip);
+  $('#daily').replaceChildren(...(flip
+    ? [row(['', ...rows.map(([l]) => l)], true), ...days.map(d => row([head(d), ...rows.map(([, f]) => f(d))]))]
+    : [row(['', ...days.map(head)], true), ...rows.map(([l, f]) => row([l, ...days.map(f)]))]));
 }
 async function loadDaily() {
   const days = await (await fetch('/api/daily')).json();
