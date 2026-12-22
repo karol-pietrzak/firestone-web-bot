@@ -136,7 +136,18 @@ class Temple(Task):
             return datetime.now() + CHECK_EVERY
         game.click(confirm[0], wait=5.0)
         game.save_shot("temple-empowered")
+        self._read_xp(game)
         return datetime.now() + CHECK_EVERY
+
+    @staticmethod
+    def _read_xp(game: Game) -> None:
+        """The level's experience right after empowering: the end of the run just over and the start of the
+        next one, for the runs' experience gained (analytics/xp.py)."""
+        try:
+            from firebot_web.analytics import xp
+            xp.read(game)
+        except Exception as e:     # noqa: BLE001 - a reading must never stop the temple
+            print(f"[temple] reading the level's experience failed: {e}")
 
     def _stage_wait(self, game: Game) -> timedelta | None:
         """Slowdown rule: how long until the run's best stage has stood still for STALL (None: it has, or the stage

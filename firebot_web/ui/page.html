@@ -473,6 +473,7 @@
   <section class="card" style="grid-column:1/-1">
     <h2>Runs</h2>
     <p class="help explain">One row per run, from one temple empowerment to the next (newest first). Click a row to see what the bot did in it.</p>
+    <p class="help explain">Experience gained is read off your profile (the game doesn't send it): every 30 minutes and right after the bot empowers. A * means the readings missed part of the run.</p>
     <div class="runs-chart"><div class="chart-title">Best stage per run</div><div class="chart" id="runs-chart"></div></div>
     <div class="scroll"><table class="t" id="runs"></table></div>
     <button class="q-more" id="runs-more" hidden></button>
@@ -653,7 +654,7 @@ const TASK_ICON = {
   free_pickaxes: 'pick', daily_rewards: 'gift', quests: 'check', battle_pass: 'star', event_prizes: 'mail',
   open_chests: 'chest', scarab_token: 'coin', scarab_play: 'coin', tavern_beer: 'mug', chaos_rift: 'swirl',
   arcane_crystal: 'crystal', war_machine_missions: 'cog', war_machine_crews: 'cog', enchant_jewels: 'gem',
-  temple: 'flame', auto_upgrade: 'up', auto_skill: 'bolt', collection: 'grid',
+  temple: 'flame', level_xp: 'star', auto_upgrade: 'up', auto_skill: 'bolt', collection: 'grid',
 };
 function taskIcon(name) {
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
@@ -798,7 +799,7 @@ const SETTING_GROUPS = [
   ['Daily and free rewards', ['daily_rewards', 'quests', 'battle_pass', 'event_prizes', 'open_chests', 'scarab_token',
                               'scarab_play', 'tavern_beer', 'chaos_rift', 'arcane_crystal']],
   ['War machines', ['war_machine_missions', 'war_machine_crews', 'enchant_jewels']],
-  ['The run and heroes', ['temple', 'guardian_switch', 'auto_upgrade', 'auto_skill', 'collection']],
+  ['The run and heroes', ['temple', 'guardian_switch', 'auto_upgrade', 'auto_skill', 'collection', 'level_xp']],
 ];
 const openGroups = new Set(['General']);
 
@@ -1352,6 +1353,8 @@ function runsChart(box, list) {
   });
 }
 
+// Experience as the profile shows it: up to two decimals, grouped by the language's rules.
+const xpNum = n => Number(n).toLocaleString(loc(), {maximumFractionDigits: 2});
 const RUNS_SHOWN = 10;                                 // the newest runs; the rest on demand
 let runsAll = false;
 async function loadRuns() {
@@ -1362,14 +1365,14 @@ async function loadRuns() {
   if (!$('#runs-chart').querySelector('.tip[style*="block"]')) runsChart($('#runs-chart'), list);
   // The table keeps what tells runs apart; the rest (buffs, milestones, gold) is in each run's details.
   $('#runs').replaceChildren(
-    row(['', 'Ended', 'Length', 'Best stage', 'Stages / h', 'Firestones gained', 'vs run before', 'Level'], true),
+    row(['', 'Ended', 'Length', 'Best stage', 'Stages / h', 'Firestones gained', 'vs run before', 'Level', 'Experience gained'], true),
     ...list.flatMap((r, i) => {
       const fs = r.firestones || {}, prev = list[i + 1];
       const ratio = lg(r) != null && prev && lg(prev) != null ? Math.pow(10, lg(r) - lg(prev)) : null;
       const tr = row(['▸', when(r.end), r.duration, String(r.best_stage ?? '–'), String(r.stages_per_hour ?? '–'),
         fs.gained && fs.gained !== '–' ? '+' + fs.gained : '–',
         ratio == null ? '–' : '×' + (ratio >= 100 ? ratio.toExponential(1).replace('+', '') : ratio.toFixed(ratio < 10 ? 2 : 0)),
-        String(r.level ?? '–')]);
+        String(r.level ?? '–'), r.xp ? '+' + xpNum(r.xp.gained) + (r.xp.whole ? '' : '*') : '–']);
       tr.className = 'run'; tr.dataset.end = r.end;
       const lo = r.longest_on_one_stage;
       const facts = [
@@ -1380,9 +1383,12 @@ async function loadRuns() {
         ['Stages reached after', Object.entries(r.reached || {}).map(([k, v]) => `${k}: ${v}`).join(', ') || '–'],
         ['Longest on one stage', lo ? `${lo.stage} for ${lo.for}` : '–'],
         ['Peak gold', r.gold_peak || '–'],
+        ['Experience gained', r.xp ? '+' + xpNum(r.xp.gained) : '–'],
+        ['Experience / h', r.xp && r.xp.per_hour != null ? xpNum(r.xp.per_hour) : '–'],
+        ['Experience measured', r.xp ? `${when(r.xp.from)} → ${when(r.xp.to)}` : '–'],
       ];
       const done = Object.entries({...(r.actions || {}), ...(r.bot_events || {})});
-      const detail = el('tr', {class: 'run-detail'}, el('td', {colspan: '8'},
+      const detail = el('tr', {class: 'run-detail'}, el('td', {colspan: '9'},
         el('div', {class: 'rsec'}, el('h4', {}, 'This run'),
           el('div', {class: 'facts'}, ...facts.map(([k, v]) => el('div', {}, el('span', {class: 'k'}, k), ' ', String(v))))),
         el('div', {class: 'rsec'}, el('h4', {}, 'What was done'),

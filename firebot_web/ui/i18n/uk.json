@@ -835,5 +835,13 @@
  "damage {0} · health {1} · armor {2}": "шкода {0} · здоров'я {1} · броня {2}",
  "no crew": "без екіпажу",
  "war machines and stones failed: {0}": "бойові машини та камені не вдалися: {0}",
- "{0} pins opened while looking had no free Start": "{0} відкритих під час пошуку позначок не мали безплатного Start"
+ "{0} pins opened while looking had no free Start": "{0} відкритих під час пошуку позначок не мали безплатного Start",
+ "Every 30 minutes, and right after the bot empowers, the bot opens your profile and reads the experience bar under your level. The game doesn't send it, so this is the only way to know it. Analytics then shows each run's experience gained. Runs without two readings show it as unknown.": "Кожні 30 хвилин і одразу після посилення бот відкриває ваш профіль і читає смугу досвіду під рівнем. Гра його не надсилає, тож це єдиний спосіб його знати. Аналітика потім показує досвід, здобутий у кожному забігу. Забіги без двох зчитувань показують його як невідомий.",
+ "Experience / h": "Досвід / год",
+ "Experience gained": "Здобутий досвід",
+ "Experience gained is read off your profile (the game doesn't send it): every 30 minutes and right after the bot empowers. A * means the readings missed part of the run.": "Здобутий досвід зчитується з профілю (гра його не надсилає): кожні 30 хвилин і одразу після посилення ботом. * означає, що зчитування пропустили частину забігу.",
+ "Experience measured": "Досвід виміряно",
+ "Level experience: measure it per run": "Досвід рівня: вимірювати за забіг",
+ "reading the level's experience failed: {0}": "не вдалося зчитати досвід рівня: {0}",
+ "the experience on the profile couldn't be read": "не вдалося прочитати досвід у профілі"
 }

@@ -116,8 +116,8 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                 from firebot_web.analytics import daily
                 self._json(daily.days(7))
             elif self.path == "/api/runs":
-                from firebot_web.analytics import runs
-                self._json(list(reversed(runs.with_buffs(runs.load())[-30:])))
+                from firebot_web.analytics import runs, xp
+                self._json(list(reversed(xp.with_xp(runs.with_buffs(runs.load())[-30:]))))
             elif self.path.split("?", 1)[0] == "/api/messages":
                 from urllib.parse import parse_qs, urlsplit
 

@@ -94,6 +94,7 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 | Temple: new run (prestige) | Empowers once the gold gain the game offers stops growing fast: after the stage stalls it reads the offer every 15 minutes and empowers when the last half hour added less than an average half hour of the run (or at the longest run you allow), never below the gain you set (off by default) |
 | Auto upgrade | Between tasks: spends the gold on the hero cards you choose, cheapest first, 100 levels at a time and then milestone by milestone; for the first minutes after an empowerment it uses "Upgrade max". Retries a boss the run is stuck below every few minutes (off by default) |
 | Auto skill | Between tasks: presses the hero skills in the order you set (off by default) |
+| Level experience | Every 30 minutes and right after an empowerment: opens your profile and reads the experience bar under your level (the game doesn't send it), for each run's experience gained |
 | Beasts, artifacts and heroes | Reads each beast, ancient artifact and hero you own once (again after a level-up or rarity change): name, rarity, bonuses and what each bonus does, from the game's own tooltips, plus pictures from your screens. New ones the game adds are learnt the same way; Upgrade and Rarity are never pressed |
 
 It moves around the game with the game's keyboard shortcuts (T town, M map, L library, G guardians, …) where it
@@ -112,7 +113,7 @@ automated yet: choosing research talents by priority, and the start screen after
   **Resume now** lets the bot act even while you play, until you next stop playing.
 - **Runs** (on the Bot tab): a chart of the best stage of each run, and one row per run, from one empowerment
   to the next: when it ended, length, best stage, stages per hour, firestones gained, how that compares with
-  the run before, and level. The 10 newest show first (**Show all** for the rest). Click a row for what was done
+  the run before, level, and experience gained. The 10 newest show first (**Show all** for the rest). Click a row for what was done
   in it, buffs, milestones and peak gold, what the opened chests held, and your lasting buffs with what changed
   since the run before. The same summary goes to the log after every empowerment.
 - **Analytics:** what to enchant next, goals (Titan map missions, the next map rank), where your buffs come
@@ -212,7 +213,7 @@ marked.
 for some heroes only are in bold, with the heroes they help.
 
 ![Runs: the best stage per run, and one row per run](docs/screenshots/runs.png)
-**Runs**: the best stage of each run as a chart, how each run went (length, best stage, speed, firestones gained), and in its details your lasting
+**Runs**: the best stage of each run as a chart, how each run went (length, best stage, speed, firestones gained, experience gained), and in its details your lasting
 buffs: hero damage, health, armor, guardian damage, gold, firestones found and more, from the stat summary the
 game sends each time your best stage passes a multiple of 25.
 
