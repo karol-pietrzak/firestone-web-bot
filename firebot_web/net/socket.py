@@ -64,6 +64,9 @@ AUTOMATIC_COMMANDS = {
     "AuthenticateUser", "LoadUserData", "LoadNecessaryData", "LoadAchievements", "PostInstallEvents", "UpdateUnclaimedFreePickaxes",
     # Every 2-4 minutes while an event runs (seen 2026-12-21 from 01:19: taken for the player, it held the bot).
     "AskForEventCurrency",
+    # Every 6 hours to the second (2026-12-21/22: 05:45:15, 11:45:16, 17:45:16, 23:45:18, 05:45:19, 11:45:20):
+    # the game asks for the new guild expeditions when its renew timer runs out.
+    "GetExpeditions",
 }
 
 
@@ -501,6 +504,48 @@ class PickaxeState:
         return self.made_at + self.EVERY * max(0, threshold - self.waiting)
 
 
+class ExpeditionState:
+    """Guild expeditions as the server reports them (GetExpeditionsReply, StartExpeditionReply,
+    ClaimExpeditionReply). New ones come every 6 hours after the last renewal (expeditionsTimeRefreshed):
+    seen 2026-12-21/22, the game asks for them by itself 6 h after that time, to the second. The server sends no
+    expedition's length, so the running one's end still comes from the screen."""
+
+    EVERY = 6 * 3600
+
+    def __init__(self) -> None:
+        self.refreshed: float | None = None      # unix time of the last renewal
+        self.waiting: int | None = None          # expeditions on the board, not started yet
+        self.active_since: float | None = None   # start of the running expedition, None when none runs
+
+    def on_message(self, msg: Message) -> None:
+        if not msg.incoming or not msg.data:
+            return
+        try:
+            if msg.name == "GetExpeditionsReply":
+                data = msg.data[0]
+                data = json.loads(data) if isinstance(data, str) else data
+                self.refreshed = float(data["expeditionsTimeRefreshed"])
+                self.waiting = sum(1 for i in data.get("expeditionIDs") or [] if i)
+                start = data.get("activeExpeditionStartTime")
+                self.active_since = float(start) if start else None
+            elif msg.name == "StartExpeditionReply":
+                if self.waiting:
+                    self.waiting -= 1
+                self.active_since = float(msg.data[3]) if len(msg.data) > 3 else time.time()
+            elif msg.name == "ClaimExpeditionReply":
+                self.active_since = None
+        except (KeyError, TypeError, ValueError, IndexError):
+            pass
+
+    def renew_at(self) -> float | None:
+        """When the next expeditions come; None if no renewal was seen yet."""
+        return None if self.refreshed is None else self.refreshed + self.EVERY
+
+    def nothing_to_do(self) -> bool:
+        """Known for sure: nothing runs and the board is empty, so only the next renewal brings work."""
+        return self.waiting == 0 and self.active_since is None and self.refreshed is not None
+
+
 class QuestState:
     """Quests not claimed yet, as the last QuestLoadReply listed them (ids; the targets aren't sent), minus those
     claimed since. Seen 2026-12-19..20: a load lists only unclaimed quests, and each QuestClaim removes one.
@@ -593,6 +638,7 @@ class GameSocket:
         self.warfront = WarfrontState()
         self.daily = DailyClaims()
         self.pickaxes = PickaxeState()
+        self.expeditions = ExpeditionState()
         self.quests = QuestState()
         self.timers = TimerState()
         self.collection = CollectionState()
@@ -651,6 +697,7 @@ class GameSocket:
         self.warfront.on_message(msg)
         self.daily.on_message(msg)
         self.pickaxes.on_message(msg)
+        self.expeditions.on_message(msg)
         self.quests.on_message(msg)
         self.timers.on_message(msg)
         self.collection.on_message(msg)

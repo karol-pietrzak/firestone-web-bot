@@ -135,13 +135,24 @@ class Expeditions(Task):
     RENEW_TIMER = (690, 95, 790, 122)   # "Expeditions will be renewed in: h:mm(:ss)"
     CURRENT_TIMER = (300, 222, 630, 250)  # running expedition's remaining time
 
+    AFTER_RENEW = 60   # seconds after the renewal: the game asks for the new ones by itself, then they are there
+
     def run(self, game: Game) -> datetime:
+        state = getattr(game.socket, "expeditions", None)
+        renew_at = state.renew_at() if state is not None else None
+        if state is not None and state.nothing_to_do() and renew_at is not None and renew_at > time.time():
+            return datetime.fromtimestamp(renew_at + self.AFTER_RENEW)   # empty board, nothing running: no visit
         game.go("expeditions")
         click_green(game, self.AREA, limit=3, screen="expeditions")
         game.wait_for("expeditions", timeout=6)   # a connection overlay can cover the timers for a moment
         img = game.shot()
         running = v.read_duration(img, self.CURRENT_TIMER)
-        renew = v.read_duration(img, self.RENEW_TIMER, short_is_hm=True)
+        # The renewal from the server's messages; the screen's timer only when none was seen lately (2026-12-22 it
+        # was misread twice, and the bot came back 2 hours later instead of at the renewal).
+        if renew_at is not None and renew_at > time.time() - 300:   # older: the renewal went by unseen
+            renew = timedelta(seconds=max(self.AFTER_RENEW, renew_at + self.AFTER_RENEW - time.time()))
+        else:
+            renew = v.read_duration(img, self.RENEW_TIMER, short_is_hm=True)
         # Back when the running expedition ends, or when new ones arrive; at least every 2 hours.
         return now_plus(earliest(running, renew, timedelta(hours=2)), timedelta(hours=1))
 
