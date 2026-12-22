@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.49.1 — 2026-12-22
+
+### Fixed
+- Map missions: when a press on a mission's pin opened nothing, the bot forgot where that mission was and then kept missing it, so one mission could wait for hours with a squad free. Now it waits a moment and presses once more before giving up on the place. It never presses again when a mission window opened late.
+- Map missions: when missions still wait with squads free, the log also says how many pins the bot opened that had no free Start.
+
 ## 0.49.0 — 2026-12-22
 
 ### Added

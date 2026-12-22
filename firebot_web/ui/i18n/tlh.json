@@ -834,5 +834,6 @@
  "firestones": "qul naghmey",
  "damage {0} · health {1} · armor {2}": "QIH {0} · yIn {1} · yoD {2}",
  "no crew": "beq pagh",
- "war machines and stones failed: {0}": "veS QuS nagh je luj: {0}"
+ "war machines and stones failed: {0}": "veS QuS nagh je luj: {0}",
+ "{0} pins opened while looking had no free Start": "{0} Duj Daq poSmoHlu'bogh tu'lu'be' Start"
 }

@@ -21,6 +21,13 @@ class FakeGame:
         self.clicks = []
         self.started = []
         self.shift = 0                    # how far the map is dragged down from its framed place
+        self.deaf = set()                 # pins whose first press opens nothing (seen 2026-12-21)
+        self.late = set()                 # pins whose preview opens only after a wait
+        self.pending = None
+
+    def sleep(self, seconds):
+        if self.pending:
+            self.screen_now, self.open, self.pending = "mission_preview", self.pending, None
 
     def drag(self, start, end, wait=None):
         self.shift += end[1] - start[1]
@@ -32,7 +39,12 @@ class FakeGame:
         self.clicks.append(point)
         if self.screen_now == "map":
             at = (point[0], point[1] - self.shift)
-            if at in self.missions:
+            if at in self.deaf:
+                self.deaf.discard(at)
+            elif at in self.late:
+                self.late.discard(at)
+                self.pending = at
+            elif at in self.missions:
                 self.screen_now, self.open = "mission_preview", at
         elif point == (727, 600) and self.squads:
             mission = self.missions[self.open][0]
@@ -151,6 +163,29 @@ def test_a_wrong_saved_pin_is_forgotten_and_the_mission_found_by_looking(monkeyp
     t._start_idle(game, framed=True)
     assert game.started == [26] and game.clicks[0] == (333, 275)
     assert mm.load_pins() == {26: (613, 411), 5: (400, 300)}
+
+
+def test_a_press_that_opens_nothing_is_tried_again_and_the_pin_kept(monkeypatch, tmp_path):
+    # 2026-12-21: one press on mission 49's saved pin opened nothing, the place was forgotten, and the mission
+    # waited for hours on 2026-12-22 because looking for it kept missing.
+    t = make_task(monkeypatch, tmp_path)
+    mm.save_pins({49: (858, 475)})
+    game = FakeGame({(858, 475): (49, 27)}, idle={49: 1620})
+    game.deaf.add((858, 475))
+    patch_vision(monkeypatch, game, candidates=[])
+    t._start_idle(game, framed=True)
+    assert game.started == [49] and game.clicks[:2] == [(858, 475), (858, 475)]
+    assert mm.load_pins() == {49: (858, 475)}
+
+
+def test_a_late_preview_gets_no_second_press(monkeypatch, tmp_path):
+    t = make_task(monkeypatch, tmp_path)
+    mm.save_pins({49: (858, 475)})
+    game = FakeGame({(858, 475): (49, 27)}, idle={49: 1620})
+    game.late.add((858, 475))
+    patch_vision(monkeypatch, game, candidates=[])
+    t._start_idle(game, framed=True)
+    assert game.started == [49] and game.clicks.count((858, 475)) == 1
 
 
 def test_free_speedup_only_on_the_free_button():

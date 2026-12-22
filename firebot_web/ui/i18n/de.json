@@ -834,5 +834,6 @@
  "firestones": "Feuersteine",
  "damage {0} · health {1} · armor {2}": "Schaden {0} · Leben {1} · Rüstung {2}",
  "no crew": "keine Besatzung",
- "war machines and stones failed: {0}": "Kriegsmaschinen und Steine fehlgeschlagen: {0}"
+ "war machines and stones failed: {0}": "Kriegsmaschinen und Steine fehlgeschlagen: {0}",
+ "{0} pins opened while looking had no free Start": "{0} beim Suchen geöffnete Marker hatten kein kostenloses Start"
 }
