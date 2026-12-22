@@ -834,5 +834,6 @@
  "firestones": "firestones",
  "damage {0} · health {1} · armor {2}": "obrażenia {0} · zdrowie {1} · pancerz {2}",
  "no crew": "bez załogi",
- "war machines and stones failed: {0}": "maszyny wojenne i kamienie nie powiodły się: {0}"
+ "war machines and stones failed: {0}": "maszyny wojenne i kamienie nie powiodły się: {0}",
+ "{0} pins opened while looking had no free Start": "{0} otwartych przy szukaniu pinów nie miało darmowego Start"
 }

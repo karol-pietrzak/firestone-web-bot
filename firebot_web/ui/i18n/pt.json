@@ -834,5 +834,6 @@
  "firestones": "firestones",
  "damage {0} · health {1} · armor {2}": "dano {0} · vida {1} · armadura {2}",
  "no crew": "sem tripulação",
- "war machines and stones failed: {0}": "máquinas de guerra e pedras falharam: {0}"
+ "war machines and stones failed: {0}": "máquinas de guerra e pedras falharam: {0}",
+ "{0} pins opened while looking had no free Start": "{0} marcadores abertos na busca não tinham Iniciar grátis"
 }

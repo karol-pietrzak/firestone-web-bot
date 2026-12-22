@@ -249,6 +249,7 @@ class MapMissions(Task):
         framed = frame_map(game)
         if not framed:
             game.save_shot("map-not-framed")
+        self.unstartable = 0
         self._start_idle(game, framed)
         idle = getattr(getattr(game.socket, "map", None), "idle", None)
         if idle and self._idle_map(game):
@@ -256,6 +257,8 @@ class MapMissions(Task):
             # mission the bot can't start doesn't wait unseen until the missions refresh.
             report(game, f"[map_missions] squads are free but missions {', '.join(map(str, sorted(idle)))} still "
                          f"wait ({game.save_shot('map-missions-left')})")
+            if self.unstartable:
+                report(game, f"[map_missions] {self.unstartable} pins opened while looking had no free Start")
         state = getattr(game.socket, "map", None)
         if state is not None:
             state.fresh = False   # this visit saw the list already: it needs no second run
@@ -361,12 +364,13 @@ class MapMissions(Task):
                 done.append(at)
                 if not self._idle_map(game, banner=False):
                     return
-                game.click(point, wait=1.2)
-                preview = game.shot()
+                preview = self._open(game, point)
                 if v.recognise(preview) == "mission_preview" and v.is_green(preview, PREVIEW_START):
                     duration = v.read_duration(preview, PREVIEW_TIME)
                     if duration is not None:
                         startable.append((duration, point, at))
+                else:
+                    self.unstartable += 1
                 if not game.back_to("map"):
                     game.go("map")
             startable.sort(key=lambda d: d[0], reverse=self.longest_first)
@@ -399,6 +403,7 @@ class MapMissions(Task):
         return True
 
     _why = ""
+    unstartable = 0      # pins opened while looking this run that showed no mission with a free Start
     _wrong_pin = False   # the last _try_start opened no mission preview at all
 
     def _show(self, game: Game, at: tuple[int, int]) -> tuple[int, int] | None:
@@ -408,6 +413,23 @@ class MapMissions(Task):
             if is_clear(point) and self._go_view(game, shift):
                 return point
         return None
+
+    @staticmethod
+    def _open(game: Game, point: tuple[int, int]) -> np.ndarray:
+        """Click a pin and return the screen. A click that opened nothing is tried once more: seen 2026-12-21,
+        one press on mission 49's right place opened nothing, the place was forgotten, and the mission then
+        waited for hours because looking for it kept missing its pin."""
+        game.click(point, wait=1.2)
+        preview = game.shot()
+        if v.recognise(preview) == "map":
+            game.sleep(1.0)
+            preview = game.shot()
+            # Only pressed again when the map still shows after the wait: a preview that opened late has a
+            # gem Speed up, and a second press must never land on it.
+            if v.recognise(preview) == "map":
+                game.click(point, wait=1.2)
+                preview = game.shot()
+        return preview
 
     @staticmethod
     def _idle_map(game: Game, banner: bool = True) -> bool:
@@ -425,8 +447,7 @@ class MapMissions(Task):
         confirmed, and remembers the pin's framed-map place `at` for it (`pins` is None when the map
         isn't framed)."""
         at = at or point
-        game.click(point, wait=1.2)
-        preview = game.shot()
+        preview = self._open(game, point)
         self._wrong_pin = v.recognise(preview) != "mission_preview"
         if self._wrong_pin or not v.is_green(preview, PREVIEW_START):
             self._why = (f"its pin {at} opened '{v.recognise(preview)}', not a mission with a free Start "

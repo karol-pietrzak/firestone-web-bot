@@ -834,5 +834,6 @@
  "firestones": "вогняні камені",
  "damage {0} · health {1} · armor {2}": "шкода {0} · здоров'я {1} · броня {2}",
  "no crew": "без екіпажу",
- "war machines and stones failed: {0}": "бойові машини та камені не вдалися: {0}"
+ "war machines and stones failed: {0}": "бойові машини та камені не вдалися: {0}",
+ "{0} pins opened while looking had no free Start": "{0} відкритих під час пошуку позначок не мали безплатного Start"
 }
