@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.48.0 — 2026-12-22
+
+### Added
+- Analytics → Day by day: **Days as rows** turns the table round, one row per day and one column per stat (**Days as columns** turns it back). The choice is remembered. "Choose rows" is now **Choose what to show**, as it picks columns in that view.
+
 ## 0.47.1 — 2026-12-22
 
 ### Fixed

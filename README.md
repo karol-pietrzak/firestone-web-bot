@@ -164,7 +164,7 @@ Settings and logs are kept in `~/Library/Application Support/FirestoneBot` (macO
 **Analytics → Day by day**: how the account grew each of the last 7 days: level, best stage, runs and firestones,
 hero damage and gold against the day before, honor, void crystals, jewel, soulstone and strange dust, beasts,
 artifacts, guardians and war machines, and how many enchants, trainings and upgrades were made. All of it comes
-from the game's own messages the bot already keeps; the materials are what the game sent at its last load that day. **Choose rows** keeps only the rows you want.
+from the game's own messages the bot already keeps; the materials are what the game sent at its last load that day. **Choose what to show** keeps only the stats you want, and **Days as rows** turns the table round.
 Every card in Analytics, War machines and Help folds away by its title.
 
 **Analytics → Next upgrades**: what to enchant next, in large print, and the next enchants in the order that

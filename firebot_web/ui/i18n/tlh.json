@@ -817,8 +817,10 @@
  "War machine experience": "veS jo' Qeq",
  "War machine rarity": "veS jo' motlhbe'",
  "War machine upgrades": "veS jo' DubmoH",
- "Choose rows": "tlhegh yIwIv",
  "Show all": "Hoch yIcha'",
  "Show or hide this section": "DIvI' yIcha' pagh yIso'",
- "Check again": "yInejqa'"
+ "Check again": "yInejqa'",
+ "Days as rows": "jajmey tlhegh",
+ "Days as columns": "jajmey tut",
+ "Choose what to show": "nuq cha'lu' yIwIv"
 }

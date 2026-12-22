@@ -817,8 +817,10 @@
  "War machine experience": "Kriegsmaschinen-Erfahrung",
  "War machine rarity": "Kriegsmaschinen-Seltenheit",
  "War machine upgrades": "Kriegsmaschinen-Aufwertungen",
- "Choose rows": "Zeilen wählen",
  "Show all": "Alle zeigen",
  "Show or hide this section": "Diesen Abschnitt ein- oder ausblenden",
- "Check again": "Erneut prüfen"
+ "Check again": "Erneut prüfen",
+ "Days as rows": "Tage als Zeilen",
+ "Days as columns": "Tage als Spalten",
+ "Choose what to show": "Auswählen, was angezeigt wird"
 }
