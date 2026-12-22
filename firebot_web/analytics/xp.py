@@ -54,7 +54,11 @@ def read(game, path: Path | None = None) -> dict | None:
     img = game.shot()
     if v.recognise(img) != "profile":
         return None
-    xp = parse_xp(v.read_text(img, PROFILE_XP, whitelist="0123456789.,/XPeKMB"))
+    # White text on the green bar: read as white first (seen 2026-12-22: the plain reading dropped the "," and
+    # "." of "10,807.74/12,485 XP" over a mostly filled bar), the plain reading only when that fails.
+    whitelist = "0123456789.,/XPeKMB"
+    xp = parse_xp(v.read_white_text(img, PROFILE_XP, whitelist=whitelist)) or \
+        parse_xp(v.read_text(img, PROFILE_XP, whitelist=whitelist))
     level = parse_level(v.read_text(img, PROFILE_LEVEL, whitelist="0123456789Level: "))
     if level is None:
         level = game.known_level() if hasattr(game, "known_level") else None

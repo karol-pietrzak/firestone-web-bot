@@ -26,6 +26,13 @@ def test_profile_fixture_reads():
     assert xp.parse_level(v.read_text(img, xp.PROFILE_LEVEL, whitelist="0123456789Level: ")) == 255
 
 
+def test_a_mostly_filled_bar_reads():
+    from firebot_web.vision import vision as v
+    img = cv2.imread("tests/fixtures/profile_xp_big.png")      # only the level and the bar kept
+    assert xp.parse_xp(v.read_white_text(img, xp.PROFILE_XP, whitelist="0123456789.,/XPeKMB")) == (10807.74, 12485.0)
+    assert xp.parse_level(v.read_text(img, xp.PROFILE_LEVEL, whitelist="0123456789Level: ")) == 361
+
+
 def test_gain_in_one_level_and_across_levels():
     rs = [at(0, 360, 100, 1000), at(120, 360, 700, 1000)]
     g = xp.gained(rs, T0, T0 + 120 * 60)

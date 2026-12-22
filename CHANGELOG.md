@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.50.1 — 2026-12-22
+
+### Fixed
+- Runs → experience gained: the experience bar on the profile couldn't be read when it was mostly filled (the numbers over the green part were misread). It reads now.
+
 ## 0.50.0 — 2026-12-22
 
 ### Added
