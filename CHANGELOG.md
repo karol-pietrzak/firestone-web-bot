@@ -2,6 +2,13 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.47.1 — 2026-12-22
+
+### Fixed
+- The "Update to …" button in the header seemed to do nothing while the new version's download was still being built. It now shows the update card at the top of the Bot tab and asks GitHub again; the card has a **Check again** button, and the panel checks by itself every 5 minutes until the download is there.
+- Help → App version: **Update now** sits next to **Check now** whenever a new version is out (greyed out, with the reason, until its download is ready).
+- The update card's text was half translated in some languages.
+
 ## 0.47.0 — 2026-12-22
 
 ### Added
