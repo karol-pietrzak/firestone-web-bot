@@ -1,4 +1,4 @@
-.venv/
+.venv
 .chrome-profile/
 spike_out/
 __pycache__/
