@@ -866,5 +866,5 @@
  "Remove": "Usuń",
  "Research first": "Najpierw badaj",
  "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "Najważniejsze na górze, jedna lista dla wszystkich drzew. Gdy któreś jest jeszcze zablokowane, bot najpierw bada to, co je odblokowuje. Badania spoza listy idą potem, od lewej do prawej.",
- "a mission found while special mission(s) {0} wait offers no free Speed up ({1})": "misja znaleziona, gdy czeka misja specjalna {0}, nie ma darmowego przyspieszenia ({1})"
+ "special mission: {0}": "misja specjalna: {0}"
 }

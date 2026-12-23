@@ -866,5 +866,5 @@
  "Remove": "Entfernen",
  "Research first": "Zuerst erforschen",
  "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "Die wichtigsten zuerst, eine Liste für alle Bäume. Ist eine noch gesperrt, erforscht der Bot zuerst, was sie freischaltet. Nicht aufgeführte Forschungen folgen danach, von links nach rechts.",
- "a mission found while special mission(s) {0} wait offers no free Speed up ({1})": "eine gefundene Mission bietet keine kostenlose Beschleunigung, während Sondermission(en) {0} warten ({1})"
+ "special mission: {0}": "Sondermission: {0}"
 }

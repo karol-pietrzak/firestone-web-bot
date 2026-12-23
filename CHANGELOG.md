@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.53.3 — 2026-12-23
+
+### Fixed
+- Special map missions (World Domination event) are taken now. They turned out to be ordinary missions, "Mystery mission" with a gift pin, that need one free squad and stay on the map until taken. While the event runs, the bot looks for them first whenever a squad is free and starts them before any other mission. With every squad out it no longer opens missions to look for them, and it no longer saves the "map-special-candidate" pictures.
+
 ## 0.53.2 — 2026-12-23
 
 ### Fixed
