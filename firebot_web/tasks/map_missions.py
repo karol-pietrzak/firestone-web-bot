@@ -240,6 +240,7 @@ class MapMissions(Task):
     _specials_at_start: set = frozenset()
     _squads = True       # squads idle when this visit began: Start may be pressed
     _banner = True       # look only while squads are idle (False while a special mission waits)
+    _looked_for: frozenset = frozenset()   # special missions whose search already saved its previews
 
     @property
     def longest_first(self) -> bool:
@@ -335,6 +336,9 @@ class MapMissions(Task):
         self._home = game.shot() if framed else None
         self._shift = 0
         done: list[tuple[int, int]] = []          # map points already opened this run
+        # Previews saved for a look (a special's isn't known yet): up to 3, once per special mission, not every 5 min.
+        kept = 0 if specials - self._looked_for else 3
+        self._looked_for = self._looked_for | specials
 
         if idle is not None and framed:
             sign = -1 if self.longest_first else 1
@@ -344,11 +348,11 @@ class MapMissions(Task):
                     return
                 # The squads may run out during the run (seen 2026-12-23: with a special waiting, every other
                 # known pin was then opened for nothing): without one, only a special is worth opening.
+                done.append(pins[mission])                 # not opened again when looking below
                 self._squads = self._idle_map(game)
                 if not self._squads and mission not in specials:
                     continue
                 point = self._show(game, pins[mission])
-                done.append(pins[mission])
                 if point is None:
                     report(game, f"[map_missions] mission {mission}: its pin {pins[mission]} can't be shown clear "
                                  f"of the screen's bars")
@@ -394,6 +398,11 @@ class MapMissions(Task):
                         startable.append((duration, point, at))
                 else:
                     self.unstartable += 1
+                    if specials and not self._squads and v.recognise(preview) == "mission_preview" and kept < 3:
+                        kept += 1
+                        report(game, f"[map_missions] a mission found while special mission(s) "
+                                     f"{', '.join(map(str, sorted(specials)))} wait offers no free Speed up "
+                                     f"({game.save_shot('map-special-candidate', preview)})")
                 if not game.back_to("map"):
                     game.go("map")
             startable.sort(key=lambda d: d[0], reverse=self.longest_first)

@@ -865,5 +865,6 @@
  "Move down": "Descer",
  "Remove": "Remover",
  "Research first": "Pesquisar primeiro",
- "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "As mais desejadas primeiro, a mesma lista para todas as árvores. Se uma ainda estiver bloqueada, o bot pesquisa antes o que a desbloqueia. As pesquisas fora da lista vêm depois, da esquerda para a direita."
+ "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "As mais desejadas primeiro, a mesma lista para todas as árvores. Se uma ainda estiver bloqueada, o bot pesquisa antes o que a desbloqueia. As pesquisas fora da lista vêm depois, da esquerda para a direita.",
+ "a mission found while special mission(s) {0} wait offers no free Speed up ({1})": "uma missão encontrada enquanto a(s) missão(ões) especial(is) {0} espera(m) não oferece aceleração grátis ({1})"
 }

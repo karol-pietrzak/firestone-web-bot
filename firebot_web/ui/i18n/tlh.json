@@ -865,5 +865,6 @@
  "Move down": "bIng yIvIH",
  "Remove": "teq",
  "Research first": "wa'DIch yIQul",
- "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "potlh law' wa'DIch, Hoch Sor wa' tetlh. ngaQ wa' vaj ngaQHa'moHwI' wa'DIch Qul bot. tetlhDaq ghobe' Qul tlha', poS vo' nIH."
+ "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "potlh law' wa'DIch, Hoch Sor wa' tetlh. ngaQ wa' vaj ngaQHa'moHwI' wa'DIch Qul bot. tetlhDaq ghobe' Qul tlha', poS vo' nIH.",
+ "a mission found while special mission(s) {0} wait offers no free Speed up ({1})": "{0} Qu' le' loS 'ej Qu' tu'lu'bogh nom chenmoHmeH Duj Hutlh ({1})"
 }

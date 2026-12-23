@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.53.2 — 2026-12-23
+
+### Fixed
+- Map missions: with no squad free while a special mission waits, the bot no longer opens the other missions it knows when it looks around the map (0.53.1 still did).
+- Map missions: the first time it looks for a special mission it can't take, the bot saves a few of the previews it opened (logs/shots, "map-special-candidate"). The special mission's window hasn't been seen yet; these show which button takes it.
+
 ## 0.53.1 — 2026-12-23
 
 ### Fixed
