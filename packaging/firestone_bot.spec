@@ -18,6 +18,7 @@ datas = [
     (str(ROOT / "firebot_web/vision/templates"), "firebot_web/vision/templates"),
     (str(ROOT / "firebot_web/ui/page.html"), "firebot_web/ui"),
     (str(ROOT / "firebot_web/ui/i18n"), "firebot_web/ui/i18n"),
+    (str(ROOT / "firebot_web/data"), "firebot_web/data"),
 ]
 binaries = []
 
