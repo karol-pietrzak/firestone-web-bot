@@ -20,6 +20,7 @@ PREVIEW_TIME = (660, 527, 810, 555)                # "Real time" in the mission 
 PREVIEW_START = (640, 572, 815, 628)               # green "Start mission" (never the orange paid button)
 NEW_MISSIONS = (40, 684, 275, 710)                 # "New missions in" timer, bottom left
 PREVIEW_SPEEDUP = (840, 500, 1018, 560)            # running mission: orange "Speed up" (gems) or "Free"
+PREVIEW_KIND = (300, 140, 590, 185)                # the preview's kind, top left: "Mystery mission", "Scout mission"
 REWARDS_POPUP = (255, 135, 1025, 485)              # "Mission Rewards" popup with a green Okay
 PANEL_AREA = (10, 140, 195, 700)                   # running/finished missions list (green = Claim)
 CLAIM_MIN_HEIGHT = 35   # a Claim is ~39 px tall; a running mission's green bar joined to its icon is ~31
@@ -89,6 +90,12 @@ def drag_point(img: np.ndarray, move: tuple[int, int] = (0, 0), half: int = 30) 
             if best is None or d < best[0]:
                 best = (d, (x, y))
     return DRAG_FROM if best is None else best[1]
+
+
+def is_mystery(preview: np.ndarray) -> bool:
+    """A mission preview of an event's special mission: its kind reads "Mystery mission" (seen 2026-12-23)."""
+    letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz "
+    return "myster" in v.read_text(preview, PREVIEW_KIND, letters).lower()
 
 
 def is_clear(point: tuple[int, int]) -> bool:
@@ -240,7 +247,6 @@ class MapMissions(Task):
     _specials_at_start: set = frozenset()
     _squads = True       # squads idle when this visit began: Start may be pressed
     _banner = True       # look only while squads are idle (False while a special mission waits)
-    _looked_for: frozenset = frozenset()   # special missions whose search already saved its previews
 
     @property
     def longest_first(self) -> bool:
@@ -325,20 +331,22 @@ class MapMissions(Task):
         each pin candidate is opened, and only a real mission preview counts."""
         state = getattr(game.socket, "map", None)
         specials = set(getattr(state, "special", None) or ())
-        # A special mission (an event's) is looked for even with every squad out: its preview may offer a free
-        # Speed up that takes it at once (the player's way, 2026-12-23). Start is pressed only with squads idle.
+        # A special mission (an event's "Mystery mission", gift pin) is an ordinary one that needs a squad (seen
+        # 2026-12-23): with every squad out there is nothing to do. With one idle, specials go first.
         self._squads = self._idle_map(game)
-        self._banner = not specials
-        if not self._squads and not specials:
+        self._banner = True
+        if not self._squads:
             return
         idle = getattr(state, "idle", None)
         pins = load_pins() if framed else {}
         self._home = game.shot() if framed else None
         self._shift = 0
         done: list[tuple[int, int]] = []          # map points already opened this run
-        # Previews saved for a look (a special's isn't known yet): up to 3, once per special mission, not every 5 min.
-        kept = 0 if specials - self._looked_for else 3
-        self._looked_for = self._looked_for | specials
+
+        if idle is not None and framed:
+            unplaced = {t for t in specials if t in idle and t not in pins}
+            if unplaced:
+                self._find_specials(game, pins, unplaced)
 
         if idle is not None and framed:
             sign = -1 if self.longest_first else 1
@@ -349,9 +357,6 @@ class MapMissions(Task):
                 # The squads may run out during the run (seen 2026-12-23: with a special waiting, every other
                 # known pin was then opened for nothing): without one, only a special is worth opening.
                 done.append(pins[mission])                 # not opened again when looking below
-                self._squads = self._idle_map(game)
-                if not self._squads and mission not in specials:
-                    continue
                 point = self._show(game, pins[mission])
                 if point is None:
                     report(game, f"[map_missions] mission {mission}: its pin {pins[mission]} can't be shown clear "
@@ -398,11 +403,6 @@ class MapMissions(Task):
                         startable.append((duration, point, at))
                 else:
                     self.unstartable += 1
-                    if specials and not self._squads and v.recognise(preview) == "mission_preview" and kept < 3:
-                        kept += 1
-                        report(game, f"[map_missions] a mission found while special mission(s) "
-                                     f"{', '.join(map(str, sorted(specials)))} wait offers no free Speed up "
-                                     f"({game.save_shot('map-special-candidate', preview)})")
                 if not game.back_to("map"):
                     game.go("map")
             startable.sort(key=lambda d: d[0], reverse=self.longest_first)
@@ -413,6 +413,40 @@ class MapMissions(Task):
             idle = getattr(getattr(game.socket, "map", None), "idle", None)
             if idle is not None and not any(t not in pins for t in idle):
                 return   # the server lists nothing still waiting that hasn't been placed
+
+    def _find_specials(self, game: Game, pins: dict, wanted: set[int]) -> None:
+        """Look, view by view, for the pins of special missions whose place isn't known yet, and start each
+        one found ("Mystery mission" preview) before any other mission. Pins of other known missions are
+        not opened."""
+        others = [p for t, p in pins.items() if t not in wanted]
+        for shift in VIEW_SHIFTS:
+            if not wanted or not self._idle_map(game):
+                return
+            if not self._go_view(game, shift):
+                continue
+            for pin in v.find_pin_candidates(game.shot()):
+                point = (pin.x, pin.y)
+                at = (point[0], point[1] - self._shift)
+                if not is_clear(point) or any(abs(at[0] - x) <= PIN_NEAR and abs(at[1] - y) <= PIN_NEAR
+                                              for x, y in others):
+                    continue
+                if not self._idle_map(game):
+                    return
+                preview = self._open(game, point)
+                mystery = v.recognise(preview) == "mission_preview" and is_mystery(preview)
+                if not game.back_to("map"):
+                    game.go("map")
+                if not mystery:
+                    others.append(at)
+                    continue
+                mission = self._try_start(game, point, pins, at)
+                if mission is None:
+                    report(game, f"[map_missions] special mission: {self._why}")
+                    continue
+                wanted.discard(mission)
+                others.append(at)
+                if not wanted:
+                    return
 
     def _go_view(self, game: Game, shift: int) -> bool:
         """Drag the map so it sits `shift` px below its framed place, and check it got there."""

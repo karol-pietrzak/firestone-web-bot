@@ -80,6 +80,7 @@ def patch_vision(monkeypatch, game, candidates):
     monkeypatch.setattr(mm.v, "recognise", lambda img: game.screen_now)
     monkeypatch.setattr(mm.v, "has", lambda img, name: game.squads > 0)
     monkeypatch.setattr(mm.v, "is_green", lambda img, rect: True)
+    monkeypatch.setattr(mm, "is_mystery", lambda img: game.open in getattr(game, "mystery", set()))
     monkeypatch.setattr(mm.v, "is_free_speedup", lambda img, rect: game.screen_now == "mission_preview" and game.open in game.free)
     monkeypatch.setattr(mm, "click_green", lambda game, rect, limit=1: False)
     monkeypatch.setattr(mm, "report", lambda game, text: game.reports.append(text) if hasattr(game, "reports") else None)
@@ -225,6 +226,7 @@ def test_free_speedups_press_free_and_stop_at_paid(monkeypatch):
 
     monkeypatch.setattr(mm, "read_panel", lambda game: panel[0])
     monkeypatch.setattr(mm.v, "recognise", lambda img: "mission_preview")
+    monkeypatch.setattr(mm, "is_mystery", lambda img: game.open in getattr(game, "mystery", set()))
     monkeypatch.setattr(mm.v, "is_free_speedup", lambda img, rect: free["yes"])
     monkeypatch.setattr(mm, "click_green", lambda *a, **k: 1)
     MapMissions({"free_speedup_seconds": 170})._free_speedups(G())
@@ -232,21 +234,6 @@ def test_free_speedups_press_free_and_stop_at_paid(monkeypatch):
     pressed.clear(); panel[0] = [(150, timedelta(seconds=100))]; free["yes"] = False
     MapMissions({"free_speedup_seconds": 170})._free_speedups(G())
     assert pressed == [(100, 180)]                       # not free: opened, nothing pressed
-
-
-def test_a_special_mission_is_taken_with_its_free_speed_up_even_with_every_squad_out(monkeypatch, tmp_path):
-    t = make_task(monkeypatch, tmp_path)
-    mm.save_pins({5: (400, 300)})
-    game = FakeGame({(400, 300): (5, 30), (638, 365): (64, 3)}, idle={5: 1800, 64: 285}, squads=0)
-    game.socket.map.special = {64: 0.0}
-    game.free = {(638, 365)}
-    game.reports = []
-    patch_vision(monkeypatch, game, candidates=[(400, 300), (638, 365)])
-    t._specials_at_start = {64}
-    t._start_idle(game, framed=True)
-    assert game.started == [64]                         # mission 5 needs a squad: not started
-    assert mm.load_pins()[64] == (638, 365)             # its place is learnt
-    assert any("took special mission 64" in r for r in game.reports)
 
 
 def test_without_a_special_mission_busy_squads_mean_no_look(monkeypatch, tmp_path):
@@ -258,7 +245,7 @@ def test_without_a_special_mission_busy_squads_mean_no_look(monkeypatch, tmp_pat
     assert game.clicks == []
 
 
-def test_squads_running_out_mid_run_leave_only_the_special_to_open(monkeypatch, tmp_path):
+def test_squads_running_out_mid_run_end_the_run_even_with_a_special_waiting(monkeypatch, tmp_path):
     # Seen 2026-12-23: with a special waiting, the last squad went out and the bot then opened every other
     # known pin ("You do not have enough squads"), 13 previews for nothing.
     t = make_task(monkeypatch, tmp_path)
@@ -270,21 +257,31 @@ def test_squads_running_out_mid_run_leave_only_the_special_to_open(monkeypatch, 
     patch_vision(monkeypatch, game, candidates=[(400, 300), (600, 500), (800, 200)])
     t._start_idle(game, framed=True)
     assert game.started == [5]
-    assert game.clicks == [(400, 300), (727, 600)]      # nothing opened once the squad was out, nor when looking
+    assert len(game.clicks) == 2 and game.clicks[1] == (727, 600)   # one pin and Start: nothing else opened
     assert not any("not a mission with a free Start" in r for r in game.reports)
 
 
-def test_a_preview_found_while_a_special_waits_and_squads_are_out_is_kept_for_a_look(monkeypatch, tmp_path):
-    # The special's preview hasn't been seen yet (2026-12-23): a mission found by looking that the bot can't take
-    # is saved, a few per run, so its buttons can be learnt.
+def test_a_special_mission_needs_a_squad_so_none_out_means_no_look(monkeypatch, tmp_path):
+    # Seen 2026-12-23: the special ("Mystery mission", gift pin) is an ordinary mission needing one squad.
     t = make_task(monkeypatch, tmp_path)
-    game = FakeGame({(638, 365): (69, 6), (700, 545): (7, 20)}, idle={69: 342}, squads=0)
+    game = FakeGame({(638, 365): (69, 6)}, idle={69: 342}, squads=0)
     game.socket.map.special = {69: 0.0}
-    game.reports = []
-    patch_vision(monkeypatch, game, candidates=[(638, 365), (700, 545)])
+    game.mystery = {(638, 365)}
+    patch_vision(monkeypatch, game, candidates=[(638, 365)])
     t._start_idle(game, framed=True)
-    shots = [r for r in game.reports if "map-special-candidate" in r]
-    assert len(shots) == 2 and "69" in shots[0]
-    game.reports.clear()
-    t._start_idle(game, framed=True)                    # 5 minutes later, same special: no more shots
-    assert not any("map-special-candidate" in r for r in game.reports)
+    assert game.clicks == []
+
+
+def test_a_special_mission_whose_place_is_unknown_is_found_and_started_first(monkeypatch, tmp_path):
+    t = make_task(monkeypatch, tmp_path)
+    mm.save_pins({5: (400, 300)})
+    game = FakeGame({(400, 300): (5, 30), (700, 545): (8, 20), (638, 365): (69, 6)},
+                    idle={5: 1800, 8: 1200, 69: 342}, squads=1)
+    game.socket.map.special = {69: 0.0}
+    game.mystery = {(638, 365)}
+    game.reports = []
+    patch_vision(monkeypatch, game, candidates=[(400, 300), (700, 545), (638, 365)])
+    t._start_idle(game, framed=True)
+    assert game.started == [69]                         # before the longer known mission 5
+    assert (400, 300) not in game.clicks                # a known other mission's pin isn't opened to look
+    assert mm.load_pins()[69] == (638, 365)
