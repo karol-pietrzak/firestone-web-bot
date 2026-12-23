@@ -111,7 +111,7 @@ automated yet: choosing research talents by priority, and the start screen after
   runs, put it back 15 minutes or an hour, drag it into a new order, or drop it on **Held** to keep it out
   until you drag it back; changes take effect at once. **▶** runs a task as soon as the bot is free.
   **Resume now** lets the bot act even while you play, until you next stop playing.
-- **Runs** (on the Bot tab): a chart of the best stage of each run, and one row per run, from one empowerment
+- **Runs** (on the Bot tab): a chart of the best stage of each run, with the trend of the last runs carried forward as a forecast, and one row per run, from one empowerment
   to the next: when it ended, length, best stage, stages per hour, firestones gained, how that compares with
   the run before, level, and experience gained. The 10 newest show first (**Show all** for the rest). Click a row for what was done
   in it, buffs, milestones and peak gold, what the opened chests held, and your lasting buffs with what changed
@@ -213,7 +213,7 @@ marked.
 for some heroes only are in bold, with the heroes they help.
 
 ![Runs: the best stage per run, and one row per run](docs/screenshots/runs.png)
-**Runs**: the best stage of each run as a chart, how each run went (length, best stage, speed, firestones gained, experience gained), and in its details your lasting
+**Runs**: the best stage of each run as a chart with a forecast, how each run went (length, best stage, speed, firestones gained, experience gained), and in its details your lasting
 buffs: hero damage, health, armor, guardian damage, gold, firestones found and more, from the stat summary the
 game sends each time your best stage passes a multiple of 25.
 

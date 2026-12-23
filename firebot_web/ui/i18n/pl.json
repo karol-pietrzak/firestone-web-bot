@@ -843,5 +843,8 @@
  "Experience measured": "Pomiar doświadczenia",
  "Level experience: measure it per run": "Doświadczenie poziomu: mierz je w każdym runie",
  "reading the level's experience failed: {0}": "odczyt doświadczenia poziomu nie powiódł się: {0}",
- "the experience on the profile couldn't be read": "nie udało się odczytać doświadczenia z profilu"
+ "the experience on the profile couldn't be read": "nie udało się odczytać doświadczenia z profilu",
+ "Forecast": "Prognoza",
+ "Trend of the last {0} runs: about {1} stages a day": "Trend ostatnich {0} biegów: około {1} etapów dziennie",
+ "Trend of the last {0} runs": "Trend ostatnich {0} biegów"
 }
