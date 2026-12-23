@@ -36,6 +36,7 @@ LABEL_MIN_SCORE = 0.8
 LABEL_MIN_SCORE_HOME = 0.65   # at its home spot a long running list can cover part of the label
 PINS_FILE = ROOT / "data" / "map_pins.json"   # mission id -> where its pin is on the framed map
 PIN_NEAR = 20
+SPECIAL_EVERY = timedelta(minutes=5)   # how often the map is looked at while an event brings special missions
 # Fully zoomed out the world still doesn't fit between the screen's bars: the bottom coast hides under the
 # banners and the northern islands under the currencies. Pins are looked for in three views: framed, the
 # map raised by 200 px and lowered by 200 px. Drags move the map exactly; each view is checked against the
@@ -236,6 +237,9 @@ def frame_map(game: Game, attempts: int = 5) -> bool:
 
 class MapMissions(Task):
     name = "map_missions"
+    _specials_at_start: set = frozenset()
+    _squads = True       # squads idle when this visit began: Start may be pressed
+    _banner = True       # look only while squads are idle (False while a special mission waits)
 
     @property
     def longest_first(self) -> bool:
@@ -250,6 +254,7 @@ class MapMissions(Task):
         if not framed:
             game.save_shot("map-not-framed")
         self.unstartable = 0
+        self._specials_at_start = set(getattr(getattr(game.socket, "map", None), "special", None) or ())
         self._start_idle(game, framed)
         idle = getattr(getattr(game.socket, "map", None), "idle", None)
         if idle and self._idle_map(game):
@@ -317,18 +322,25 @@ class MapMissions(Task):
         missions wait and how long each takes; a mission whose pin was seen before is clicked straight away,
         in whichever view shows it clear of the screen's bars. The rest are found by looking, view by view:
         each pin candidate is opened, and only a real mission preview counts."""
-        if not self._idle_map(game):
+        state = getattr(game.socket, "map", None)
+        specials = set(getattr(state, "special", None) or ())
+        # A special mission (an event's) is looked for even with every squad out: its preview may offer a free
+        # Speed up that takes it at once (the player's way, 2026-12-23). Start is pressed only with squads idle.
+        self._squads = self._idle_map(game)
+        self._banner = not specials
+        if not self._squads and not specials:
             return
-        idle = getattr(getattr(game.socket, "map", None), "idle", None)
+        idle = getattr(state, "idle", None)
         pins = load_pins() if framed else {}
         self._home = game.shot() if framed else None
         self._shift = 0
         done: list[tuple[int, int]] = []          # map points already opened this run
 
         if idle is not None and framed:
-            known = sorted(((d, t) for t, d in idle.items() if t in pins), reverse=self.longest_first)
+            sign = -1 if self.longest_first else 1
+            known = sorted(((d, t) for t, d in idle.items() if t in pins), key=lambda dt: (dt[1] not in specials, sign * dt[0]))
             for _, mission in known:
-                if not self._idle_map(game):
+                if not self._idle_map(game, banner=self._banner):
                     return
                 point = self._show(game, pins[mission])
                 done.append(pins[mission])
@@ -347,7 +359,7 @@ class MapMissions(Task):
                 return   # every waiting mission was known: nothing left to look for
 
         for shift in (VIEW_SHIFTS if framed else (0,)):
-            if not self._idle_map(game):
+            if not self._idle_map(game, banner=self._banner):
                 return
             if framed and not self._go_view(game, shift):
                 continue
@@ -365,7 +377,12 @@ class MapMissions(Task):
                 if not self._idle_map(game, banner=False):
                     return
                 preview = self._open(game, point)
-                if v.recognise(preview) == "mission_preview" and v.is_green(preview, PREVIEW_START):
+                taken = self._take_free(game, preview)
+                if taken is not None:
+                    if framed:
+                        pins[taken] = at
+                        save_pins(pins)
+                elif self._squads and v.recognise(preview) == "mission_preview" and v.is_green(preview, PREVIEW_START):
                     duration = v.read_duration(preview, PREVIEW_TIME)
                     if duration is not None:
                         startable.append((duration, point, at))
@@ -375,7 +392,7 @@ class MapMissions(Task):
                     game.go("map")
             startable.sort(key=lambda d: d[0], reverse=self.longest_first)
             for _, point, at in startable:
-                if not self._idle_map(game):
+                if not self._idle_map(game, banner=self._banner):
                     return
                 self._try_start(game, point, pins if framed else None, at)
             idle = getattr(getattr(game.socket, "map", None), "idle", None)
@@ -449,6 +466,16 @@ class MapMissions(Task):
         at = at or point
         preview = self._open(game, point)
         self._wrong_pin = v.recognise(preview) != "mission_preview"
+        taken = self._take_free(game, preview)
+        if taken is not None:
+            if pins is not None and pins.get(taken) != at:
+                pins[taken] = at
+                save_pins(pins)
+            return taken
+        if not getattr(self, "_squads", True):
+            self._why = "every squad is out: only a free Speed up could take it"
+            game.back_to("map")
+            return None
         if self._wrong_pin or not v.is_green(preview, PREVIEW_START):
             self._why = (f"its pin {at} opened '{v.recognise(preview)}', not a mission with a free Start "
                          f"({game.save_shot('map-pin-not-startable', preview)})")
@@ -476,6 +503,30 @@ class MapMissions(Task):
             save_pins(pins)
         return mission
 
+    def _take_free(self, game: Game, preview: np.ndarray) -> int | None:
+        """A preview whose Speed up is free (the word and no gem, v.is_free_speedup) is pressed: an event's
+        special mission is taken that way at once, a running one in its last minutes is finished. Returns the
+        mission id the server confirmed, None when there was nothing free to press or no reply."""
+        if v.recognise(preview) != "mission_preview" or not v.is_free_speedup(preview, PREVIEW_SPEEDUP):
+            return None
+        x1, y1, x2, y2 = PREVIEW_SPEEDUP
+        sent = time.time()
+        game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=2.0)
+        reply = game.wait_for_message("DoMapMissionSpeedUpReply", since=sent)
+        if reply is None:
+            report(game, f"[map_missions] the free speed-up got no reply ({game.save_shot('map-free-no-reply')})")
+            game.back_to("map")
+            return None
+        try:
+            mission = int(reply.data[0])
+        except (IndexError, TypeError, ValueError):
+            mission = None
+        report(game, f"[map_missions] took special mission {mission} with the free speed-up"
+                     if mission in self._specials_at_start else "[map_missions] finished a mission with the free speed-up")
+        click_green(game, REWARDS_POPUP, limit=1)
+        game.back_to("map")
+        return mission
+
     def plan_from_data(self, game: Game, commands: set[str] | None = None) -> datetime | None:
         """When to come back after the player's own map actions, from the server's end times alone (no
         screen). Only missions started: the first end's free window. A mission claimed, finished or cancelled
@@ -488,6 +539,15 @@ class MapMissions(Task):
         return after_timer(timedelta(seconds=max(30.0, min(ends.values()) - time.time())), self.settings)
 
     def _next_run(self, game: Game) -> datetime:
+        due = self._planned(game)
+        state = getattr(game.socket, "map", None)
+        log = getattr(state, "specials", None)
+        if log is not None and log.event_on() or getattr(state, "special", None):
+            # An event brings special missions at random for a short while: look every few minutes.
+            due = min(due, datetime.now() + SPECIAL_EVERY)
+        return due
+
+    def _planned(self, game: Game) -> datetime:
         state = getattr(game.socket, "map", None)
         ends = getattr(state, "ends", None)
         if ends and getattr(state, "running", None) is not None:

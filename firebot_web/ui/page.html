@@ -470,6 +470,11 @@
       <label class="help" style="margin:0"><input type="checkbox" id="log-all"> every step</label></div>
     <div id="log" class="feed"></div>
   </section>
+  <section class="card" id="specials-card" style="grid-column:1/-1" hidden>
+    <h2>Special map missions</h2>
+    <p class="help explain">During some events (World Domination) a short special mission with a gift pin appears on the map at random moments. While the event runs the bot looks at the map every 5 minutes and takes them.</p>
+    <div id="specials-body"></div>
+  </section>
   <section class="card" style="grid-column:1/-1">
     <h2>Runs</h2>
     <p class="help explain">One row per run, from one temple empowerment to the next (newest first). Click a row to see what the bot did in it.</p>
@@ -1402,6 +1407,27 @@ function runsChart(box, list) {
   });
 }
 
+// An event's special map missions: shown while the event runs, or once any appeared.
+async function loadSpecials() {
+  let s;
+  try { s = await (await fetch('/api/specials')).json(); } catch (e) { return; }
+  const card = $('#specials-card');
+  card.hidden = !(s.event_on || s.seen);
+  if (card.hidden) return;
+  const when = t => new Date(t * 1000).toLocaleString(loc(), {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
+  const waiting = Math.max(0, s.seen - s.by_bot - s.by_you - s.missed);
+  $('#specials-body').replaceChildren(
+    el('div', {class: 'gfacts'},
+      el('div', {}, el('b', {}, String(s.seen)), 'appeared'),
+      el('div', {}, el('b', {}, String(s.by_bot)), 'taken by the bot'),
+      el('div', {}, el('b', {}, String(s.by_you)), 'taken by you'),
+      el('div', {}, el('b', {}, String(s.missed)), 'missed'),
+      waiting ? el('div', {}, el('b', {}, String(waiting)), 'on the map now') : ''),
+    el('p', {class: 'help'}, ...[
+      s.event ? (s.event_on ? `The event runs until ${when(s.event.end)}.` : `The event ended ${when(s.event.end)}.`) : '',
+      s.last_seen ? ' ' + `Last one appeared ${when(s.last_seen)}.` : ''].filter(Boolean)));
+}
+
 // Experience as the profile shows it: up to two decimals, grouped by the language's rules.
 const xpNum = n => Number(n).toLocaleString(loc(), {maximumFractionDigits: 2});
 const RUNS_SHOWN = 10;                                 // the newest runs; the rest on demand
@@ -2096,6 +2122,7 @@ async function init() {
   });
   poll(); setInterval(poll, 2000);
   loadRuns(); setInterval(loadRuns, 60000);
+  loadSpecials(); setInterval(loadSpecials, 60000);
   loadDaily(); setInterval(loadDaily, 300000);
   initUpdates();
 }

@@ -846,5 +846,16 @@
  "the experience on the profile couldn't be read": "die Erfahrung im Profil konnte nicht gelesen werden",
  "Forecast": "Prognose",
  "Trend of the last {0} runs: about {1} stages a day": "Trend der letzten {0} Läufe: etwa {1} Stufen pro Tag",
- "Trend of the last {0} runs": "Trend der letzten {0} Läufe"
+ "Trend of the last {0} runs": "Trend der letzten {0} Läufe",
+ "During some events (World Domination) a short special mission with a gift pin appears on the map at random moments. While the event runs the bot looks at the map every 5 minutes and takes them.": "Bei manchen Events (World Domination) erscheint zu zufälligen Zeiten eine kurze Sondermission mit Geschenk-Markierung auf der Karte. Solange das Event läuft, schaut der Bot alle 5 Minuten auf die Karte und nimmt sie an.",
+ "Last one appeared {0}.": "Die letzte erschien {0}.",
+ "Special map missions": "Sondermissionen auf der Karte",
+ "The event ended {0}.": "Das Event endete {0}.",
+ "The event runs until {0}.": "Das Event läuft bis {0}.",
+ "on the map now": "jetzt auf der Karte",
+ "taken by the bot": "vom Bot angenommen",
+ "taken by you": "von dir angenommen",
+ "took special mission {0} with the free speed-up": "Sondermission {0} mit der kostenlosen Beschleunigung angenommen",
+ "appeared": "erschienen",
+ "missed": "verpasst"
 }

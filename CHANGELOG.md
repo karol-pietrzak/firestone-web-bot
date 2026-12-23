@@ -2,6 +2,15 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.52.0 — 2026-12-23
+
+### New
+- Special map missions (World Domination event): the short missions with a gift pin that appear at random moments. While the event runs, the bot looks at the map every 5 minutes and takes them first, with the free speed-up when the mission offers one (this works even with every squad out).
+- Bot tab → Special map missions: how many appeared, how many the bot took, how many you took, and how many were missed.
+
+### Fixed
+- Map missions: a new mission list the game sends by itself is no longer ignored. Missions in it, like the event's special ones, were never looked for.
+
 ## 0.51.0 — 2026-12-23
 
 ### New

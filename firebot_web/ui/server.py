@@ -9,6 +9,7 @@
   POST /api/run/<task>   run a task as soon as possible
   POST /api/queue        {name, action: at|delay|before|after|hold|release, value}: change when a task runs
   POST /api/open-game    open the bot's Chrome on the game page
+  GET  /api/specials     an event's special map missions: how many appeared, were taken, were missed
   GET  /api/daily        day by day: how the account grew each of the last 7 days
   GET  /api/analytics    progress report, upgrade plan and war machine crews from the latest game data
   GET  /api/messages     newest messages to and from the game server (?limit=&q=&dir=in|out)
@@ -118,6 +119,9 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
             elif self.path == "/api/runs":
                 from firebot_web.analytics import runs, xp
                 self._json(list(reversed(xp.with_xp(runs.with_buffs(runs.load())[-30:]))))
+            elif self.path == "/api/specials":
+                from firebot_web.analytics import specials
+                self._json(specials.summary())
             elif self.path.split("?", 1)[0] == "/api/messages":
                 from urllib.parse import parse_qs, urlsplit
 

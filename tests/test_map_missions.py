@@ -24,6 +24,7 @@ class FakeGame:
         self.deaf = set()                 # pins whose first press opens nothing (seen 2026-12-21)
         self.late = set()                 # pins whose preview opens only after a wait
         self.pending = None
+        self.free = set()                 # pins whose preview offers a free Speed up (an event's special mission)
 
     def sleep(self, seconds):
         if self.pending:
@@ -46,6 +47,10 @@ class FakeGame:
                 self.pending = at
             elif at in self.missions:
                 self.screen_now, self.open = "mission_preview", at
+        elif point == (929, 530) and self.open in self.free:
+            mission = self.missions[self.open][0]
+            self.started.append(mission)
+            self.reply = Message(0, True, "DoMapMissionSpeedUpReply", data=[mission])
         elif point == (727, 600) and self.squads:
             mission = self.missions[self.open][0]
             self.started.append(mission)
@@ -75,6 +80,9 @@ def patch_vision(monkeypatch, game, candidates):
     monkeypatch.setattr(mm.v, "recognise", lambda img: game.screen_now)
     monkeypatch.setattr(mm.v, "has", lambda img, name: game.squads > 0)
     monkeypatch.setattr(mm.v, "is_green", lambda img, rect: True)
+    monkeypatch.setattr(mm.v, "is_free_speedup", lambda img, rect: game.screen_now == "mission_preview" and game.open in game.free)
+    monkeypatch.setattr(mm, "click_green", lambda game, rect, limit=1: False)
+    monkeypatch.setattr(mm, "report", lambda game, text: game.reports.append(text) if hasattr(game, "reports") else None)
     monkeypatch.setattr(mm.v, "read_duration", lambda img, rect: timedelta(minutes=game.missions[game.open][1]))
     # Candidates are framed-map points; on screen they move with the view.
     monkeypatch.setattr(mm.v, "find_pin_candidates",
@@ -224,3 +232,27 @@ def test_free_speedups_press_free_and_stop_at_paid(monkeypatch):
     pressed.clear(); panel[0] = [(150, timedelta(seconds=100))]; free["yes"] = False
     MapMissions({"free_speedup_seconds": 170})._free_speedups(G())
     assert pressed == [(100, 180)]                       # not free: opened, nothing pressed
+
+
+def test_a_special_mission_is_taken_with_its_free_speed_up_even_with_every_squad_out(monkeypatch, tmp_path):
+    t = make_task(monkeypatch, tmp_path)
+    mm.save_pins({5: (400, 300)})
+    game = FakeGame({(400, 300): (5, 30), (638, 365): (64, 3)}, idle={5: 1800, 64: 285}, squads=0)
+    game.socket.map.special = {64: 0.0}
+    game.free = {(638, 365)}
+    game.reports = []
+    patch_vision(monkeypatch, game, candidates=[(400, 300), (638, 365)])
+    t._specials_at_start = {64}
+    t._start_idle(game, framed=True)
+    assert game.started == [64]                         # mission 5 needs a squad: not started
+    assert mm.load_pins()[64] == (638, 365)             # its place is learnt
+    assert any("took special mission 64" in r for r in game.reports)
+
+
+def test_without_a_special_mission_busy_squads_mean_no_look(monkeypatch, tmp_path):
+    t = make_task(monkeypatch, tmp_path)
+    game = FakeGame({(638, 365): (64, 3)}, idle={64: 285}, squads=0)
+    game.socket.map.special = {}
+    patch_vision(monkeypatch, game, candidates=[(638, 365)])
+    t._start_idle(game, framed=True)
+    assert game.clicks == []

@@ -846,5 +846,16 @@
  "the experience on the profile couldn't be read": "не вдалося прочитати досвід у профілі",
  "Forecast": "Прогноз",
  "Trend of the last {0} runs: about {1} stages a day": "Тренд останніх {0} забігів: близько {1} етапів на день",
- "Trend of the last {0} runs": "Тренд останніх {0} забігів"
+ "Trend of the last {0} runs": "Тренд останніх {0} забігів",
+ "During some events (World Domination) a short special mission with a gift pin appears on the map at random moments. While the event runs the bot looks at the map every 5 minutes and takes them.": "Під час деяких івентів (World Domination) на мапі у випадкові моменти з'являється коротка спеціальна місія з позначкою-подарунком. Поки івент триває, бот зазирає на мапу кожні 5 хвилин і бере її.",
+ "Last one appeared {0}.": "Остання з'явилася {0}.",
+ "Special map missions": "Спеціальні місії на мапі",
+ "The event ended {0}.": "Івент закінчився {0}.",
+ "The event runs until {0}.": "Івент триває до {0}.",
+ "on the map now": "зараз на мапі",
+ "taken by the bot": "взято ботом",
+ "taken by you": "взято тобою",
+ "took special mission {0} with the free speed-up": "взяв спеціальну місію {0} безкоштовним прискоренням",
+ "appeared": "з'явилося",
+ "missed": "втрачено"
 }
