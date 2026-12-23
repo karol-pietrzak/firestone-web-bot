@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.53.1 — 2026-12-23
+
+### Fixed
+- Map missions: when the last free squad went out while a special mission was waiting, the bot went on to open every other mission on the map, only to read "You do not have enough squads" each time. Now, with no squad free, it opens only the special mission.
+
 ## 0.53.0 — 2026-12-23
 
 ### New

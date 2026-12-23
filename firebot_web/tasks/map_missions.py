@@ -342,6 +342,11 @@ class MapMissions(Task):
             for _, mission in known:
                 if not self._idle_map(game, banner=self._banner):
                     return
+                # The squads may run out during the run (seen 2026-12-23: with a special waiting, every other
+                # known pin was then opened for nothing): without one, only a special is worth opening.
+                self._squads = self._idle_map(game)
+                if not self._squads and mission not in specials:
+                    continue
                 point = self._show(game, pins[mission])
                 done.append(pins[mission])
                 if point is None:
@@ -376,6 +381,7 @@ class MapMissions(Task):
                 done.append(at)
                 if not self._idle_map(game, banner=False):
                     return
+                self._squads = self._idle_map(game)
                 preview = self._open(game, point)
                 taken = self._take_free(game, preview)
                 if taken is not None:

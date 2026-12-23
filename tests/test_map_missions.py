@@ -256,3 +256,19 @@ def test_without_a_special_mission_busy_squads_mean_no_look(monkeypatch, tmp_pat
     patch_vision(monkeypatch, game, candidates=[(638, 365)])
     t._start_idle(game, framed=True)
     assert game.clicks == []
+
+
+def test_squads_running_out_mid_run_leave_only_the_special_to_open(monkeypatch, tmp_path):
+    # Seen 2026-12-23: with a special waiting, the last squad went out and the bot then opened every other
+    # known pin ("You do not have enough squads"), 13 previews for nothing.
+    t = make_task(monkeypatch, tmp_path)
+    mm.save_pins({5: (400, 300), 7: (600, 500), 9: (800, 200)})
+    game = FakeGame({(400, 300): (5, 30), (600, 500): (7, 20), (800, 200): (9, 10)},
+                    idle={5: 1800, 7: 1200, 9: 600, 69: 285}, squads=1)
+    game.socket.map.special = {69: 0.0}
+    game.reports = []
+    patch_vision(monkeypatch, game, candidates=[])
+    t._start_idle(game, framed=True)
+    assert game.started == [5]
+    assert game.clicks == [(400, 300), (727, 600)]      # nothing opened once the squad was out
+    assert not any("not a mission with a free Start" in r for r in game.reports)
