@@ -5,6 +5,7 @@ __pycache__/
 *.pyc
 logs/
 data/
+!firebot_web/data/
 .profile/
 .idea/
 *.yaml.tmp

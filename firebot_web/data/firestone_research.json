@@ -1,0 +1,5647 @@
+{
+ "source": "https://firestone-idle-rpg.fandom.com/wiki/Library#Firestone_Research",
+ "license": "Text from the Firestone Idle RPG wiki (Fandom), CC BY-SA.",
+ "built": "2026-12-23",
+ "unlock_rule": "A column opens once the column before it has the levels in `needs` (wiki: 'Column N requires X levels in the previous research(es)'). One number for a column whose previous column has several researches is not explained there (each one, or any one); a list such as [6, 4, 4] gives one number per previous research, top to bottom.",
+ "game_ids": "game_id is the research kind StartFirestoneResearch sends; null = not seen yet.",
+ "trees": [
+  {
+   "tree": "1",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_1",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 50,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 0,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      1
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 50,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 1,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 50,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 2,
+       "game_id": 2
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      4
+     ],
+     "research": [
+      {
+       "name": "Fist Fight",
+       "description": "Increases all attributes of melee heroes",
+       "max_level": 30,
+       "effect_at_max": "25%",
+       "additive": false,
+       "icon": "MeleeHeroes.png",
+       "slot": 3,
+       "game_id": null
+      },
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 30,
+       "effect_at_max": "25%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 4,
+       "game_id": 4
+      },
+      {
+       "name": "Projectiles",
+       "description": "Increases all attributes of ranged and spellcaster heroes",
+       "max_level": 30,
+       "effect_at_max": "25%",
+       "additive": false,
+       "icon": "Projectiles.png",
+       "slot": 5,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      4
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases gold earnings",
+       "max_level": 25,
+       "effect_at_max": "20%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 6,
+       "game_id": 6
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Critical Loot Bonus",
+       "description": "Increases the gold earnings on critical loot",
+       "max_level": 30,
+       "effect_at_max": "10%",
+       "additive": true,
+       "icon": "CriticalLootBonus.png",
+       "slot": 7,
+       "game_id": null
+      },
+      {
+       "name": "Critical Loot Chance",
+       "description": "Increases the chance for critical loot",
+       "max_level": 20,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "CriticalLootChance.png",
+       "slot": 8,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      4
+     ],
+     "research": [
+      {
+       "name": "Weaklings",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 15,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 9,
+       "game_id": 9
+      },
+      {
+       "name": "Expose Weakness",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 15,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 10,
+       "game_id": 10
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      5
+     ],
+     "research": [
+      {
+       "name": "Medal of Honor",
+       "description": "Increases the honor effect",
+       "max_level": 12,
+       "effect_at_max": "0.25%",
+       "additive": true,
+       "icon": "MedalofHonor.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Firestone Finder",
+       "description": "Increases the firestones you find",
+       "max_level": 20,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "FirestoneFinder.png",
+       "slot": 12,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Trainer Skills",
+       "description": "Reduces the training cooldown of all guardians",
+       "max_level": 25,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "TrainerSkills.png",
+       "slot": 13,
+       "game_id": null
+      },
+      {
+       "name": "Skip Wave",
+       "description": "Increases the chance to skip a wave",
+       "max_level": 25,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "SkipWave.png",
+       "slot": 14,
+       "game_id": null
+      },
+      {
+       "name": "Expeditioner",
+       "description": "Reduces duration of all world map missions",
+       "max_level": 20,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "Expeditioner.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "15 minutes",
+    "over_levels": 30,
+    "max": "3 hours"
+   },
+   "total_two_slots": "16 days 11 hours 50 minutes",
+   "game_index": 0
+  },
+  {
+   "tree": "2",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_2",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Skip Stage",
+       "description": "Increases the chance to skip a stage",
+       "max_level": 20,
+       "effect_at_max": "0.3%",
+       "additive": true,
+       "icon": "SkipStage.png",
+       "slot": 0,
+       "game_id": null
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 50,
+       "effect_at_max": "25%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 1,
+       "game_id": null
+      },
+      {
+       "name": "Firestone Finder",
+       "description": "Increases the firestones you find",
+       "max_level": 40,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "FirestoneFinder.png",
+       "slot": 2,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      6,
+      4,
+      4
+     ],
+     "research": [
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces the damage of non-boss enemies",
+       "max_level": 15,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 3,
+       "game_id": null
+      },
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces the damage of boss enemies",
+       "max_level": 15,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 4,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      5
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 30,
+       "effect_at_max": "20%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 5,
+       "game_id": 6
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Meteorite Hunter",
+       "description": "Increases the chance to get 100% more meteorites from the miner",
+       "max_level": 30,
+       "effect_at_max": "0.5%",
+       "additive": true,
+       "icon": "MeteoriteHunter.png",
+       "slot": 6,
+       "game_id": 23
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      4
+     ],
+     "research": [
+      {
+       "name": "Attribute Damage",
+       "description": "Increases the damage of all heroes and guardians",
+       "max_level": 50,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 7,
+       "game_id": 0
+      },
+      {
+       "name": "Weaklings",
+       "description": "Reduces the health of all non-boss enemies",
+       "max_level": 15,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 8,
+       "game_id": 9
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      5
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 50,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 9,
+       "game_id": 4
+      },
+      {
+       "name": "Expose Weakness",
+       "description": "Reduces the health of all boss enemies",
+       "max_level": 15,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 10,
+       "game_id": 10
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      6,
+      5
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases the health of all heroes",
+       "max_level": 50,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 11,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 50,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 12,
+       "game_id": 2
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 30,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 13,
+       "game_id": 16
+      },
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 30,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 14,
+       "game_id": 17
+      },
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 30,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 15,
+       "game_id": 18
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "2 hours",
+    "over_levels": 10,
+    "max": "5 hours"
+   },
+   "total_two_slots": "49 days 4 hours",
+   "game_index": 1
+  },
+  {
+   "tree": "3",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_3",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 0,
+       "game_id": 4
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 25,
+       "effect_at_max": "2%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 1,
+       "game_id": 24
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 35,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 2,
+       "game_id": 16
+      },
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 35,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 3,
+       "game_id": 17
+      },
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 35,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 4,
+       "game_id": 18
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Fist Fight",
+       "description": "Increases all attributes of melee heroes",
+       "max_level": 40,
+       "effect_at_max": "25%",
+       "additive": false,
+       "icon": "MeleeHeroes.png",
+       "slot": 5,
+       "game_id": null
+      },
+      {
+       "name": "Precision",
+       "description": "Increases all attributes of ranged heroes",
+       "max_level": 40,
+       "effect_at_max": "25%",
+       "additive": false,
+       "icon": "RangedHeroes.png",
+       "slot": 6,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Magic Spells",
+       "description": "Increases all attributes of spellcaster heroes",
+       "max_level": 40,
+       "effect_at_max": "25%",
+       "additive": false,
+       "icon": "SpellcasterHeroes.png",
+       "slot": 7,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 40,
+       "effect_at_max": "30%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 8,
+       "game_id": null
+      },
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 40,
+       "effect_at_max": "30%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 9,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 40,
+       "effect_at_max": "30%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 11,
+       "game_id": 0
+      },
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 12,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 13,
+       "game_id": 2
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases gold earnings",
+       "max_level": 50,
+       "effect_at_max": "25%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 14,
+       "game_id": 6
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 50,
+       "effect_at_max": "25%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "4 hours",
+    "over_levels": 10,
+    "max": "7 hours"
+   },
+   "total_two_slots": "98 days 13 hours",
+   "game_index": 2
+  },
+  {
+   "tree": "4",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_4",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 0,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 20,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 1,
+       "game_id": null
+      },
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 20,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 2,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      5
+     ],
+     "research": [
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 3,
+       "game_id": null
+      },
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 4,
+       "game_id": null
+      },
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 5,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      4
+     ],
+     "research": [
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 40,
+       "effect_at_max": "30%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 6,
+       "game_id": 24
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 20,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 7,
+       "game_id": 9
+      },
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 20,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 8,
+       "game_id": 10
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      5
+     ],
+     "research": [
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 60,
+       "effect_at_max": "30%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 9,
+       "game_id": null
+      },
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 60,
+       "effect_at_max": "30%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 11,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 12,
+       "game_id": 2
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 60,
+       "effect_at_max": "72%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 13,
+       "game_id": 4
+      },
+      {
+       "name": "Raining Gold",
+       "description": "Increases gold earnings",
+       "max_level": 50,
+       "effect_at_max": "30%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 14,
+       "game_id": 6
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "33%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 15,
+       "game_id": 0
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "4 hours 40 minutes",
+    "over_levels": 10,
+    "max": "10 hours"
+   },
+   "total_two_slots": "144 days 12 hours",
+   "game_index": 3
+  },
+  {
+   "tree": "5",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_5",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "42%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 0,
+       "game_id": 2
+      },
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "42%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 1,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "42%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 2,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Precision",
+       "description": "Increases all attributes of ranged heroes",
+       "max_level": 55,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "RangedHeroes.png",
+       "slot": 3,
+       "game_id": null
+      },
+      {
+       "name": "Magic Spells",
+       "description": "Increases all attributes of spellcaster heroes",
+       "max_level": 55,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "SpellcasterHeroes.png",
+       "slot": 4,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Fist Fight",
+       "description": "Increases all attributes of melee heroes",
+       "max_level": 55,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "MeleeHeroes.png",
+       "slot": 5,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 55,
+       "effect_at_max": "42%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 6,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      5
+     ],
+     "research": [
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 55,
+       "effect_at_max": "42%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 7,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 55,
+       "effect_at_max": "42%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 8,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 60,
+       "effect_at_max": "155.6%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 9,
+       "game_id": 4
+      },
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 55,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 10,
+       "game_id": 16
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      10,
+      8
+     ],
+     "research": [
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 55,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 11,
+       "game_id": 17
+      },
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 55,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 12,
+       "game_id": 18
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 50,
+       "effect_at_max": "32%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 13,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 25,
+       "effect_at_max": "35%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "35%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "5 hours",
+    "over_levels": 10,
+    "max": "11 hours"
+   },
+   "total_two_slots": "187 days 11 hours",
+   "game_index": 4
+  },
+  {
+   "tree": "6",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_6",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 55,
+       "effect_at_max": "42%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 0,
+       "game_id": null
+      },
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 55,
+       "effect_at_max": "42%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 1,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "44%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 2,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "44%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 3,
+       "game_id": 0
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "44%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 4,
+       "game_id": 2
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 5,
+       "game_id": 10
+      },
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 6,
+       "game_id": 9
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 60,
+       "effect_at_max": "94%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 7,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 8,
+       "game_id": null
+      },
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 9,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 25,
+       "effect_at_max": "50%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 10,
+       "game_id": 24
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 55,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 11,
+       "game_id": 16
+      },
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 55,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 12,
+       "game_id": 18
+      },
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 55,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 13,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 60,
+       "effect_at_max": "35%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 14,
+       "game_id": 6
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "37%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "5 hours 20 minutes",
+    "over_levels": 10,
+    "max": "12 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 5
+  },
+  {
+   "tree": "7",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_7",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 0,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 1,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 2,
+       "game_id": 2
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "42%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 3,
+       "game_id": null
+      },
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "42%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 4,
+       "game_id": null
+      },
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "42%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 5,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "195%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 6,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Fist Fight",
+       "description": "Increases all attributes of melee heroes",
+       "max_level": 55,
+       "effect_at_max": "43%",
+       "additive": false,
+       "icon": "MeleeHeroes.png",
+       "slot": 7,
+       "game_id": null
+      },
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 60,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 8,
+       "game_id": 16
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Precision",
+       "description": "Increases all attributes of ranged heroes",
+       "max_level": 55,
+       "effect_at_max": "43%",
+       "additive": false,
+       "icon": "RangedHeroes.png",
+       "slot": 9,
+       "game_id": null
+      },
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 60,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 10,
+       "game_id": 18
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Magic Spells",
+       "description": "Increases all attributes of spellcaster heroes",
+       "max_level": 55,
+       "effect_at_max": "43%",
+       "additive": false,
+       "icon": "SpellcasterHeroes.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 60,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 12,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "40%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 13,
+       "game_id": null
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 25,
+       "effect_at_max": "60%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "37%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 15,
+       "game_id": 6
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "5 hours 40 minutes",
+    "over_levels": 10,
+    "max": "13 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 6
+  },
+  {
+   "tree": "8",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_8",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "46%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 0,
+       "game_id": 2
+      },
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "46%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 1,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "46%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 2,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "44%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 3,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "44%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 4,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "44%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 5,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "104%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 6,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      5
+     ],
+     "research": [
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 7,
+       "game_id": 10
+      },
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 8,
+       "game_id": 9
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 60,
+       "effect_at_max": "44%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 9,
+       "game_id": null
+      },
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 60,
+       "effect_at_max": "44%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 12,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "39%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 13,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 30,
+       "effect_at_max": "65%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "42%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "6 hours",
+    "over_levels": 10,
+    "max": "14 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 7
+  },
+  {
+   "tree": "9",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_9",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "41%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 0,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 30,
+       "effect_at_max": "70%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 1,
+       "game_id": 24
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "50%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 2,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "50%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 3,
+       "game_id": 0
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "50%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 4,
+       "game_id": 2
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Fist Fight",
+       "description": "Increases all attributes of melee heroes",
+       "max_level": 55,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "MeleeHeroes.png",
+       "slot": 5,
+       "game_id": null
+      },
+      {
+       "name": "Precision",
+       "description": "Increases all attributes of ranged heroes",
+       "max_level": 55,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "RangedHeroes.png",
+       "slot": 6,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Magic Spells",
+       "description": "Increases all attributes of spellcaster heroes",
+       "max_level": 55,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "SpellcasterHeroes.png",
+       "slot": 7,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 60,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 8,
+       "game_id": 16
+      },
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 60,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 9,
+       "game_id": 18
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 60,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 10,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "43%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "43%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 12,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "43%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 13,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 14,
+       "game_id": null
+      },
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "205%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 15,
+       "game_id": 4
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "6 hours 20 minutes",
+    "over_levels": 10,
+    "max": "15 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 8
+  },
+  {
+   "tree": "10",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_10",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 60,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 0,
+       "game_id": 16
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 60,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 1,
+       "game_id": 18
+      },
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 60,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 2,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "52%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 3,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "52%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 4,
+       "game_id": 2
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "52%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 5,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 60,
+       "effect_at_max": "101%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 6,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 7,
+       "game_id": 10
+      },
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 8,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 9,
+       "game_id": 9
+      },
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 55,
+       "effect_at_max": "44%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 55,
+       "effect_at_max": "44%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 12,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "44%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 13,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 55,
+       "effect_at_max": "90%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "6 hours 40 minutes",
+    "over_levels": 10,
+    "max": "16 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 9
+  },
+  {
+   "tree": "11",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_11",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "54%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 0,
+       "game_id": 2
+      },
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "54%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 1,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "54%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 2,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 3,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 4,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 5,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "131%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 6,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      5
+     ],
+     "research": [
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 7,
+       "game_id": 10
+      },
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 8,
+       "game_id": 9
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 60,
+       "effect_at_max": "46%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 9,
+       "game_id": null
+      },
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 60,
+       "effect_at_max": "46%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 12,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "45%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 13,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 30,
+       "effect_at_max": "95%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "48%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "7 hours 40 minutes",
+    "over_levels": 10,
+    "max": "17 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 10
+  },
+  {
+   "tree": "12",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_12",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "46%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 0,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 30,
+       "effect_at_max": "96%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 1,
+       "game_id": 24
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "55%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 2,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "55%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 3,
+       "game_id": 0
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "55%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 4,
+       "game_id": 2
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Fist Fight",
+       "description": "Increases all attributes of melee heroes",
+       "max_level": 55,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "MeleeHeroes.png",
+       "slot": 5,
+       "game_id": null
+      },
+      {
+       "name": "Precision",
+       "description": "Increases all attributes of ranged heroes",
+       "max_level": 55,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "RangedHeroes.png",
+       "slot": 6,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Magic Spells",
+       "description": "Increases all attributes of spellcaster heroes",
+       "max_level": 55,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "SpellcasterHeroes.png",
+       "slot": 7,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 60,
+       "effect_at_max": "48%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 8,
+       "game_id": 16
+      },
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 60,
+       "effect_at_max": "48%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 9,
+       "game_id": 18
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 60,
+       "effect_at_max": "48%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 10,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "46%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "46%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 12,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "46%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 13,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "49%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 14,
+       "game_id": null
+      },
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "216%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 15,
+       "game_id": 4
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "8 hours 40 minutes",
+    "over_levels": 10,
+    "max": "18 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 11
+  },
+  {
+   "tree": "13",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_13",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 60,
+       "effect_at_max": "49%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 0,
+       "game_id": 16
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 60,
+       "effect_at_max": "49%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 1,
+       "game_id": 18
+      },
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 60,
+       "effect_at_max": "49%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 2,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 3,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 4,
+       "game_id": 2
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 5,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 60,
+       "effect_at_max": "212%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 6,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 7,
+       "game_id": 10
+      },
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 8,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 9,
+       "game_id": 9
+      },
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 55,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 55,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 12,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "55%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 13,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 55,
+       "effect_at_max": "98%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "50%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "9 hours 40 minutes",
+    "over_levels": 10,
+    "max": "19 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 12
+  },
+  {
+   "tree": "14",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_14",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "58%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 0,
+       "game_id": 2
+      },
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "58%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 1,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "58%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 2,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 3,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 4,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "47%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 5,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "118%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 6,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      5
+     ],
+     "research": [
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 7,
+       "game_id": 10
+      },
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 8,
+       "game_id": 9
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 60,
+       "effect_at_max": "48%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 9,
+       "game_id": null
+      },
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 60,
+       "effect_at_max": "48%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 12,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "50%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 13,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 30,
+       "effect_at_max": "100%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "52%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "10 hours 40 minutes",
+    "over_levels": 10,
+    "max": "20 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 13
+  },
+  {
+   "tree": "15",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_15",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "41%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 0,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 30,
+       "effect_at_max": "70%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 1,
+       "game_id": 24
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "60%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 2,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "60%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 3,
+       "game_id": 0
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "60%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 4,
+       "game_id": 2
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Fist Fight",
+       "description": "Increases all attributes of melee heroes",
+       "max_level": 55,
+       "effect_at_max": "49%",
+       "additive": false,
+       "icon": "MeleeHeroes.png",
+       "slot": 5,
+       "game_id": null
+      },
+      {
+       "name": "Precision",
+       "description": "Increases all attributes of ranged heroes",
+       "max_level": 55,
+       "effect_at_max": "49%",
+       "additive": false,
+       "icon": "RangedHeroes.png",
+       "slot": 6,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Magic Spells",
+       "description": "Increases all attributes of spellcaster heroes",
+       "max_level": 55,
+       "effect_at_max": "49%",
+       "additive": false,
+       "icon": "SpellcasterHeroes.png",
+       "slot": 7,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 60,
+       "effect_at_max": "50%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 8,
+       "game_id": 16
+      },
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 60,
+       "effect_at_max": "50%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 9,
+       "game_id": 18
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 60,
+       "effect_at_max": "50%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 10,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "48%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "48%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 12,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "48%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 13,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "54%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 14,
+       "game_id": null
+      },
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "232%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 15,
+       "game_id": 4
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "11 hours 40 minutes",
+    "over_levels": 10,
+    "max": "22 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 14
+  },
+  {
+   "tree": "16",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_16",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 60,
+       "effect_at_max": "51%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 0,
+       "game_id": 16
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 60,
+       "effect_at_max": "51%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 1,
+       "game_id": 18
+      },
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 60,
+       "effect_at_max": "51%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 2,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "61%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 3,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "61%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 4,
+       "game_id": 2
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "61%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 5,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 60,
+       "effect_at_max": "136%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 6,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 7,
+       "game_id": 10
+      },
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 8,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 9,
+       "game_id": 9
+      },
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 55,
+       "effect_at_max": "50%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 55,
+       "effect_at_max": "50%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 12,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "51%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 13,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 55,
+       "effect_at_max": "103%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "55%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "12 hours 40 minutes",
+    "over_levels": 10,
+    "max": "22 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 15
+  },
+  {
+   "tree": "17",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_17",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "63%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 0,
+       "game_id": 2
+      },
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "63%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 1,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "63%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 2,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 3,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 4,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 5,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "132%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 6,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      5
+     ],
+     "research": [
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 7,
+       "game_id": 10
+      },
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 8,
+       "game_id": 9
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 60,
+       "effect_at_max": "52%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 9,
+       "game_id": null
+      },
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 60,
+       "effect_at_max": "52%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 12,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "52%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 13,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 30,
+       "effect_at_max": "105%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "13 hours 40 minutes",
+    "over_levels": 10,
+    "max": "23 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 16
+  },
+  {
+   "tree": "18",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_18",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 0,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 30,
+       "effect_at_max": "106%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 1,
+       "game_id": 24
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "64%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 2,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "64%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 3,
+       "game_id": 0
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "64%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 4,
+       "game_id": 2
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Fist Fight",
+       "description": "Increases all attributes of melee heroes",
+       "max_level": 55,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "MeleeHeroes.png",
+       "slot": 5,
+       "game_id": null
+      },
+      {
+       "name": "Precision",
+       "description": "Increases all attributes of ranged heroes",
+       "max_level": 55,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "RangedHeroes.png",
+       "slot": 6,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Magic Spells",
+       "description": "Increases all attributes of spellcaster heroes",
+       "max_level": 55,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "SpellcasterHeroes.png",
+       "slot": 7,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 60,
+       "effect_at_max": "54%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 8,
+       "game_id": 16
+      },
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 60,
+       "effect_at_max": "54%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 9,
+       "game_id": 18
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 60,
+       "effect_at_max": "54%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 10,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "55%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "55%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 12,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "55%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 13,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "58%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 14,
+       "game_id": null
+      },
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "272%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 15,
+       "game_id": 4
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "14 hours 40 minutes",
+    "over_levels": 10,
+    "max": "24 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 17
+  },
+  {
+   "tree": "19",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_19",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 60,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 0,
+       "game_id": 16
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 60,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 1,
+       "game_id": 18
+      },
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 60,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 2,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "66%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 3,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "66%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 4,
+       "game_id": 2
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "66%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 5,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 60,
+       "effect_at_max": "144%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 6,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 7,
+       "game_id": 10
+      },
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 8,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 9,
+       "game_id": 9
+      },
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 55,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 55,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 12,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "55%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 13,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 55,
+       "effect_at_max": "108%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "60%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "15 hours 40 minutes",
+    "over_levels": 10,
+    "max": "25 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 18
+  },
+  {
+   "tree": "20",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_20",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 0,
+       "game_id": 2
+      },
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 1,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 2,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "59%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 3,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "59%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 4,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "59%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 5,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "147%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 6,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      5
+     ],
+     "research": [
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 7,
+       "game_id": 10
+      },
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 8,
+       "game_id": 9
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 60,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 9,
+       "game_id": null
+      },
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 60,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 12,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "54%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 13,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 30,
+       "effect_at_max": "110%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "60%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "16 hours 40 minutes",
+    "over_levels": 10,
+    "max": "26 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 19
+  },
+  {
+   "tree": "21",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_21",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 0,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 30,
+       "effect_at_max": "110%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 1,
+       "game_id": 24
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 2,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 3,
+       "game_id": 0
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 4,
+       "game_id": 2
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Fist Fight",
+       "description": "Increases all attributes of melee heroes",
+       "max_level": 55,
+       "effect_at_max": "63%",
+       "additive": false,
+       "icon": "MeleeHeroes.png",
+       "slot": 5,
+       "game_id": null
+      },
+      {
+       "name": "Precision",
+       "description": "Increases all attributes of ranged heroes",
+       "max_level": 55,
+       "effect_at_max": "63%",
+       "additive": false,
+       "icon": "RangedHeroes.png",
+       "slot": 6,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Magic Spells",
+       "description": "Increases all attributes of spellcaster heroes",
+       "max_level": 55,
+       "effect_at_max": "63%",
+       "additive": false,
+       "icon": "SpellcasterHeroes.png",
+       "slot": 7,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 60,
+       "effect_at_max": "58%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 8,
+       "game_id": 16
+      },
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 60,
+       "effect_at_max": "58%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 9,
+       "game_id": 18
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 60,
+       "effect_at_max": "58%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 10,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "62%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "62%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 12,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "62%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 13,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "62%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 14,
+       "game_id": null
+      },
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "316%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 15,
+       "game_id": 4
+      }
+     ]
+    }
+   ],
+   "duration": {
+    "level_1": "17 hours 40 minutes",
+    "over_levels": 10,
+    "max": "27 hours"
+   },
+   "total_two_slots": null,
+   "game_index": 20
+  },
+  {
+   "tree": "A",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_A",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 60,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 0,
+       "game_id": 16
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 60,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 1,
+       "game_id": 18
+      },
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 60,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 2,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 3,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 4,
+       "game_id": 2
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 5,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 60,
+       "effect_at_max": "126%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 6,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 7,
+       "game_id": 10
+      },
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 8,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 9,
+       "game_id": 9
+      },
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 55,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 55,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 12,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 13,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 55,
+       "effect_at_max": "110%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "62%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": null,
+   "total_two_slots": null,
+   "game_index": null,
+   "repeats": "game index 21, 24, 27, ... (tree 22, 25, ...)",
+   "note": "Each repeat takes 1 hour longer per level than the one before (wiki)."
+  },
+  {
+   "tree": "B",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_B",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 0,
+       "game_id": 2
+      },
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 1,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 2,
+       "game_id": 0
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      6
+     ],
+     "research": [
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 3,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 4,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 5,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "138%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 6,
+       "game_id": 4
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      5
+     ],
+     "research": [
+      {
+       "name": "Weak Boss",
+       "description": "Reduces health of all boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "BossHealthDecrease.png",
+       "slot": 7,
+       "game_id": 10
+      },
+      {
+       "name": "Weak Enemy",
+       "description": "Reduces health of all non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "EnemyHealthDecrease.png",
+       "slot": 8,
+       "game_id": 9
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Team Bonus",
+       "description": "Increases all main attributes of the non-leader characters",
+       "max_level": 60,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "TeamBonus.png",
+       "slot": 9,
+       "game_id": null
+      },
+      {
+       "name": "Leadership",
+       "description": "Increases all main attributes of the leader",
+       "max_level": 60,
+       "effect_at_max": "53%",
+       "additive": false,
+       "icon": "Leadership.png",
+       "slot": 10,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Powerless Boss",
+       "description": "Reduces damage of boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessBoss.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Powerless Enemy",
+       "description": "Reduces damage of non-boss enemies",
+       "max_level": 30,
+       "effect_at_max": "1%",
+       "additive": true,
+       "icon": "PowerlessEnemy.png",
+       "slot": 12,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 13,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 30,
+       "effect_at_max": "110%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 14,
+       "game_id": 24
+      },
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "62%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 15,
+       "game_id": null
+      }
+     ]
+    }
+   ],
+   "duration": null,
+   "total_two_slots": null,
+   "game_index": null,
+   "repeats": "game index 22, 25, 28, ... (tree 23, 26, ...)",
+   "note": "Each repeat takes 1 hour longer per level than the one before (wiki)."
+  },
+  {
+   "tree": "C",
+   "page": "https://firestone-idle-rpg.fandom.com/wiki/Firestone_Research_Tree_C",
+   "columns": [
+    {
+     "column": 1,
+     "needs": null,
+     "research": [
+      {
+       "name": "Raining Gold",
+       "description": "Increases all gold earnings",
+       "max_level": 55,
+       "effect_at_max": "56%",
+       "additive": false,
+       "icon": "RainingGold.png",
+       "slot": 0,
+       "game_id": 6
+      },
+      {
+       "name": "Firestone Effect",
+       "description": "Increases the firestone effect",
+       "max_level": 30,
+       "effect_at_max": "110%",
+       "additive": true,
+       "icon": "FirestoneEffect.png",
+       "slot": 1,
+       "game_id": 24
+      }
+     ]
+    },
+    {
+     "column": 2,
+     "needs": [
+      7
+     ],
+     "research": [
+      {
+       "name": "Attribute Health",
+       "description": "Increases health of all heroes",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeHealth.png",
+       "slot": 2,
+       "game_id": 1
+      },
+      {
+       "name": "Attribute Damage",
+       "description": "Increases damage of all heroes and guardians",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeDamage.png",
+       "slot": 3,
+       "game_id": 0
+      },
+      {
+       "name": "Attribute Armor",
+       "description": "Increases armor of all heroes",
+       "max_level": 60,
+       "effect_at_max": "68%",
+       "additive": false,
+       "icon": "AttributeArmor.png",
+       "slot": 4,
+       "game_id": 2
+      }
+     ]
+    },
+    {
+     "column": 3,
+     "needs": [
+      8
+     ],
+     "research": [
+      {
+       "name": "Fist Fight",
+       "description": "Increases all attributes of melee heroes",
+       "max_level": 55,
+       "effect_at_max": "63%",
+       "additive": false,
+       "icon": "MeleeHeroes.png",
+       "slot": 5,
+       "game_id": null
+      },
+      {
+       "name": "Precision",
+       "description": "Increases all attributes of ranged heroes",
+       "max_level": 55,
+       "effect_at_max": "63%",
+       "additive": false,
+       "icon": "RangedHeroes.png",
+       "slot": 6,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 4,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Magic Spells",
+       "description": "Increases all attributes of spellcaster heroes",
+       "max_level": 55,
+       "effect_at_max": "63%",
+       "additive": false,
+       "icon": "SpellcasterHeroes.png",
+       "slot": 7,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 5,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Rage Heroes",
+       "description": "Increases all attributes of heroes using Rage",
+       "max_level": 60,
+       "effect_at_max": "58%",
+       "additive": false,
+       "icon": "RageHeroes.png",
+       "slot": 8,
+       "game_id": 16
+      },
+      {
+       "name": "Energy Heroes",
+       "description": "Increases all attributes of heroes using Energy",
+       "max_level": 60,
+       "effect_at_max": "58%",
+       "additive": false,
+       "icon": "EnergyHeroes.png",
+       "slot": 9,
+       "game_id": 18
+      }
+     ]
+    },
+    {
+     "column": 6,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "Mana Heroes",
+       "description": "Increases all attributes of heroes using Mana",
+       "max_level": 60,
+       "effect_at_max": "58%",
+       "additive": false,
+       "icon": "ManaHeroes.png",
+       "slot": 10,
+       "game_id": 17
+      }
+     ]
+    },
+    {
+     "column": 7,
+     "needs": [
+      9
+     ],
+     "research": [
+      {
+       "name": "Damage Specialization",
+       "description": "Increases all attributes of Damage heroes",
+       "max_level": 50,
+       "effect_at_max": "62%",
+       "additive": false,
+       "icon": "DamageSpec.png",
+       "slot": 11,
+       "game_id": null
+      },
+      {
+       "name": "Healer Specialization",
+       "description": "Increases all attributes of Healer heroes",
+       "max_level": 50,
+       "effect_at_max": "62%",
+       "additive": false,
+       "icon": "HealerSpec.png",
+       "slot": 12,
+       "game_id": null
+      },
+      {
+       "name": "Tank Specialization",
+       "description": "Increases all attributes of Tank heroes",
+       "max_level": 50,
+       "effect_at_max": "62%",
+       "additive": false,
+       "icon": "TankSpec.png",
+       "slot": 13,
+       "game_id": null
+      }
+     ]
+    },
+    {
+     "column": 8,
+     "needs": [
+      10
+     ],
+     "research": [
+      {
+       "name": "All Main Attributes",
+       "description": "Increases all attributes of all heroes and guardians",
+       "max_level": 55,
+       "effect_at_max": "62%",
+       "additive": false,
+       "icon": "AllAttributes.png",
+       "slot": 14,
+       "game_id": null
+      },
+      {
+       "name": "Guardian Power",
+       "description": "Increases the damage of all guardians",
+       "max_level": 55,
+       "effect_at_max": "316%",
+       "additive": false,
+       "icon": "GuardianPower.png",
+       "slot": 15,
+       "game_id": 4
+      }
+     ]
+    }
+   ],
+   "duration": null,
+   "total_two_slots": null,
+   "game_index": null,
+   "repeats": "game index 23, 26, 29, ... (tree 24, 27, ...)",
+   "note": "Each repeat takes 1 hour longer per level than the one before (wiki)."
+  }
+ ]
+}
