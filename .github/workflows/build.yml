@@ -7,8 +7,7 @@ on:
   push:
     tags: ["v*"]
   workflow_dispatch:
-  pull_request:
-    paths: [".github/workflows/**", "packaging/**", "requirements.txt"]
+  pull_request:          # every PR: its "windows" check is required on main (ruleset "Protect main")
 
 permissions:
   contents: write

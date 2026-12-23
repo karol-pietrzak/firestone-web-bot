@@ -9,7 +9,7 @@ your account should upgrade next.
   <img src="docs/screenshots/bot-light.png" alt="The Bot tab: what the bot does now and next, the queue and the activity" width="860">
 </p>
 
-**[Download for Mac or Windows](https://github.com/karol-pietrzak/firestone-web-bot/releases/latest)** ·
+**[Website](https://karol-pietrzak.github.io/firestone-web-bot/)** · **[Download for Mac or Windows](https://github.com/karol-pietrzak/firestone-web-bot/releases/latest)** ·
 [Quick start](#quick-start) · [What it does](#what-it-does) · [The app](#the-app) ·
 [Screenshots](#screenshots) · [Something wrong?](#reporting-a-problem) · [Privacy](#privacy) ·
 [Changelog](CHANGELOG.md)
