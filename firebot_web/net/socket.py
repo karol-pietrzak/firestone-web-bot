@@ -243,12 +243,16 @@ class TimerState:
     slot and both times in a start reply are the moment it started, checked 2026-12-11), so these say which
     slots run, not when they end. All None until the game sends its list (at login and whenever that screen
     loads). Times arrive in server time: `offset` (server minus local clock) comes from AskServerTimeReply.
+    `research_tree` / `research_levels`: the Firestone research tree the player is on (the game counts from
+    0) and its levels, in the wiki's order (see analytics/research.py), from the same list reply.
     """
 
     def __init__(self) -> None:
         self.guardians: set[int] | None = None
         self.research: dict[int, float] | None = None
         self.alchemy: dict[int, float] | None = None
+        self.research_tree: int | None = None
+        self.research_levels: list[int] | None = None
         self.offset = 0.0
 
     SLOTS = {   # list reply: (attribute, key of the slots list); start / complete replies per attribute
@@ -270,6 +274,8 @@ class TimerState:
                 self.guardians = {int(g["code"]) for g in data[0].get("list", [])
                                   if isinstance(g, dict) and g.get("unlocked", True)}
             elif msg.name in self.SLOTS:
+                if msg.name == "LoadFirestoneResearchReply":
+                    self._research_levels(data)
                 attr, key = self.SLOTS[msg.name]
                 slots = next((d[key] for d in data if isinstance(d, dict) and key in d), None)
                 if slots is not None:
@@ -281,6 +287,17 @@ class TimerState:
                 getattr(self, self.ENDS[msg.name]).pop(int(data[0]), None)
         except (IndexError, KeyError, TypeError, ValueError):
             pass
+
+    def _research_levels(self, data: list) -> None:
+        """Data: ['{"firestoneResearches": [...]}', '{"firestoneResearchesSlots": ...}', tree, ...]; the
+        first two may come as JSON text or already parsed."""
+        parts = [json.loads(d) if isinstance(d, str) and d.startswith("{") else d for d in data]
+        levels = next((d["firestoneResearches"] for d in parts if isinstance(d, dict)
+                       and "firestoneResearches" in d), None)
+        tree = next((d for d in parts if isinstance(d, int) and not isinstance(d, bool)), None)
+        if isinstance(levels, list) and tree is not None:
+            self.research_levels = [int(x) for x in levels]
+            self.research_tree = tree
 
 
 _POG = re.compile(r'loclaPogChallenges\\*"\s*:\s*(\[[^\]]*\])')

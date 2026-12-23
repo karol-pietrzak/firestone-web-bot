@@ -244,14 +244,21 @@ turns itself off.
 ### Firestone research (library)
 The library has several trees (Tree I, II, III … switched by the arrows at the top); each is wider than
 the screen and scrolls sideways. A talent is locked (grey) until the one before it in the tree reaches a
-level; maxed talents are light blue, running ones gold, researchable ones deep blue with a level bar.
+level (see the wiki's unlock needs); maxed talents are light blue, running ones gold, researchable ones deep blue with a level bar.
 1. Claim finished research in every slot; use the free speedup on any slot that offers it.
 2. While a research slot is empty (both slots are kept busy):
-   1. Scroll the tree shown to its left end, then step right to its end; take the first researchable
-      talent (left to right, top to bottom) whose preview offers the free green Research.
-   2. If the tree has none, go back to Tree I and try each tree in turn. A tree not unlocked yet answers
+   1. With priorities set (`priority`: research kinds, most wanted first, one list for every tree), rank
+      the tree's researches from the game's own list (`LoadFirestoneResearchReply`: the tree, numbered
+      from 0, and its levels in the wiki's order, firebot_web/data/firestone_research.json). Each
+      priority in turn: the research itself when its column is open, else the researches holding back
+      the first locked column on the way (every research of the column before must have the level the
+      wiki names). Read each researchable card's name off the screen and take the best-ranked one.
+   2. Otherwise, or when no ranked card is researchable: scroll the tree shown to its left end, then step
+      right to its end; take the first researchable talent (left to right, top to bottom) whose preview
+      offers the free green Research.
+   3. If the tree has none, go back to Tree I and try each tree in turn. A tree not unlocked yet answers
       "You need to complete tree … first": close it and stop.
-   3. If nothing could be started (everything locked, maxed or running), stop.
+   4. If nothing could be started (everything locked, maxed or running), stop.
 3. `next_run` = the earliest slot end time minus the free window.
 
 ### Guardian: Ankaa early in a run (magic quarters)

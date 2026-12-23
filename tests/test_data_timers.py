@@ -28,6 +28,7 @@ def test_timer_state_from_server_messages():
                   '"{\\"firestoneResearches\\":[20,50]}","{\\"firestoneResearchesSlots\\":[{\\"c\\":23,\\"t\\":1796998010},'
                   '{\\"c\\":-1,\\"t\\":0}]}",1,69,2,false]}')
     assert st.research == {0: 1796998000.0}       # the slot's START, server time minus the 10 s offset
+    assert (st.research_tree, st.research_levels) == (1, [20, 50])
     feed(st, now, '{"Function":"LibraryReplies","SubFunction":"StartFirestoneResearchReply","Data":[1,6,1796999010,1796999010]}')
     assert st.research == {0: 1796998000.0, 1: 1796999000.0}
     feed(st, now, '{"Function":"LibraryReplies","SubFunction":"CompleteFirestoneResearchReply","Data":[0,1,false]}')

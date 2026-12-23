@@ -857,5 +857,13 @@
  "taken by you": "SoH tlhap",
  "took special mission {0} with the free speed-up": "Qu' le' {0} tlhap, Do' chel 'ach Huch Hutlh",
  "appeared": "narghta'",
- "missed": "chIlta'"
+ "missed": "chIlta'",
+ "Add": "chel",
+ "Add another…": "latlh chel…",
+ "Add one…": "wa' chel…",
+ "Move up": "Dung yIvIH",
+ "Move down": "bIng yIvIH",
+ "Remove": "teq",
+ "Research first": "wa'DIch yIQul",
+ "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "potlh law' wa'DIch, Hoch Sor wa' tetlh. ngaQ wa' vaj ngaQHa'moHwI' wa'DIch Qul bot. tetlhDaq ghobe' Qul tlha', poS vo' nIH."
 }

@@ -857,5 +857,13 @@
  "taken by you": "взято тобою",
  "took special mission {0} with the free speed-up": "взяв спеціальну місію {0} безкоштовним прискоренням",
  "appeared": "з'явилося",
- "missed": "втрачено"
+ "missed": "втрачено",
+ "Add": "Додати",
+ "Add another…": "Додати ще…",
+ "Add one…": "Додати…",
+ "Move up": "Вище",
+ "Move down": "Нижче",
+ "Remove": "Прибрати",
+ "Research first": "Спершу досліджувати",
+ "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "Найважливіші вгорі, один список для всіх дерев. Якщо якесь ще заблоковане, бот спершу досліджує те, що його відкриває. Дослідження поза списком ідуть потім, зліва направо."
 }

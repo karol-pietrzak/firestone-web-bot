@@ -1,5 +1,7 @@
 """FirestoneResearch tree switching with a fake library: which trees are searched, and in what order."""
 
+from types import SimpleNamespace
+
 import numpy as np
 
 from firebot_web.tasks import more
@@ -60,3 +62,36 @@ def test_other_trees_from_tree_one_until_a_locked_one(monkeypatch):
 def test_next_tree_once_unlocked(monkeypatch):
     ok, lib = run(monkeypatch, trees=[0, 0, 2], current=1, unlocked=3)
     assert ok and lib.searched == [1, 0, 1, 2]
+
+
+CARDS = {(150, 200): "Guardianpower", (150, 400): "Firestoneeffect", (450, 150): "Rageheroes",
+         (450, 300): "Manaherges", (450, 450): "Energyheroes"}
+
+
+def pick(monkeypatch, priority, levels, tree=2):
+    """Which card the task researches in a one-screen Tree 3 showing CARDS, all available."""
+    monkeypatch.setattr(more, "available_talents", lambda img, area: sorted(CARDS, key=lambda p: (p[0] // 150, p[1])))
+    monkeypatch.setattr(more, "card_name", lambda img, node, white=True: CARDS[node] if white else "")
+    monkeypatch.setattr(more, "same_view", lambda a, b, rect: True)
+    timers = SimpleNamespace(research_tree=tree, research_levels=levels)
+    game = SimpleNamespace(socket=SimpleNamespace(timers=timers), shot=lambda: np.zeros((720, 1280, 3), np.uint8),
+                           drag=lambda *a, **k: None)
+    task = FirestoneResearch({"priority": priority})
+    clicked = []
+    task._research = lambda g, node: clicked.append(CARDS[node]) or True
+    assert task._start_in_tree(game)
+    return clicked
+
+
+def test_priority_card_is_taken_when_its_column_is_open(monkeypatch):
+    assert pick(monkeypatch, ["ManaHeroes", "FirestoneEffect"], [7, 7] + [0] * 14) == ["Manaherges"]
+
+
+def test_a_locked_priority_takes_what_unlocks_it(monkeypatch):
+    # Mana Heroes needs 7 in both researches of column 1: Firestone Effect (3) is the one short of it.
+    assert pick(monkeypatch, ["ManaHeroes"], [7, 3] + [0] * 14) == ["Firestoneeffect"]
+
+
+def test_without_priorities_the_first_card_as_before(monkeypatch):
+    assert pick(monkeypatch, [], [7, 7] + [0] * 14) == ["Guardianpower"]
+    assert pick(monkeypatch, ["ManaHeroes"], None, tree=None) == ["Guardianpower"]

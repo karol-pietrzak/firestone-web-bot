@@ -857,5 +857,13 @@
  "taken by you": "wziętych przez Ciebie",
  "took special mission {0} with the free speed-up": "wziął misję specjalną {0} darmowym przyspieszeniem",
  "appeared": "pojawiło się",
- "missed": "przepadło"
+ "missed": "przepadło",
+ "Add": "Dodaj",
+ "Add another…": "Dodaj kolejne…",
+ "Add one…": "Dodaj…",
+ "Move up": "Wyżej",
+ "Move down": "Niżej",
+ "Remove": "Usuń",
+ "Research first": "Najpierw badaj",
+ "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "Najważniejsze na górze, jedna lista dla wszystkich drzew. Gdy któreś jest jeszcze zablokowane, bot najpierw bada to, co je odblokowuje. Badania spoza listy idą potem, od lewej do prawej."
 }

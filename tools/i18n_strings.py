@@ -93,7 +93,8 @@ def settings_texts() -> list[str]:
     for s in SECTIONS:
         out += [s.title, s.help]
         for f in s.fields:
-            out += [f.label, f.help] + [label for _, label in f.options]
+            # An "order" field's options are game names (Firestone researches): they stay as the game writes them.
+            out += [f.label, f.help] + ([] if f.kind == "order" else [label for _, label in f.options])
     return out
 
 

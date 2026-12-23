@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.53.0 — 2026-12-23
+
+### New
+- Firestone research priorities: Settings → Firestone research → Research first. Pick the researches you want most and put them in order. The list is the same for every tree. The bot takes the highest one it can. When that one is still locked, it first researches what unlocks it, so every research in the column before it reaches the level it needs. Researches not on the list follow, left to right, as before.
+- The bot knows every Firestone research tree: Trees 1 to 21 and the repeating A, B and C, with each research's max level and what each column needs to open. It comes from the community wiki.
+
 ## 0.52.1 — 2026-12-23
 
 ### Fixed

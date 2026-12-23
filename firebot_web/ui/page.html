@@ -135,6 +135,13 @@
   .multi { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
   .multi label { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 13px; cursor: pointer; }
   .multi input { display: none; }
+  .order { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 260px; }
+  .order ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
+  .order .onum { min-width: 22px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .order li { display: flex; align-items: center; gap: 4px; font-size: 13px; }
+  .order .oname { flex: 1; }
+  .order button.mini { min-width: 28px; min-height: 28px; padding: 0 6px; }
+  .order button.mini[disabled] { opacity: .35; cursor: default; }
   .multi label.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
   .switch { position: relative; width: 40px; height: 22px; }
   .switch input { opacity: 0; width: 0; height: 0; }
@@ -816,8 +823,9 @@ function markDirty() { dirty = true; setMsg('Saving…'); clearTimeout(saveTimer
 function labelled(node, label) {
   // A field's visible label sits beside it, not in a <label>: name it for screen readers too.
   const target = ['INPUT', 'SELECT'].includes(node.tagName) ? node : node.querySelector?.('input');
-  if (target && !node.classList.contains('multi')) target.setAttribute('aria-label', label);
-  if (node.classList?.contains('multi')) node.setAttribute('aria-label', label);
+  const group = node.classList?.contains('multi') || node.classList?.contains('order');
+  if (target && !group) target.setAttribute('aria-label', label);
+  if (group) node.setAttribute('aria-label', label);
   return node;
 }
 
@@ -854,7 +862,33 @@ function input(section, f) {
     }
     return wrap;
   }
+  if (f.kind === 'order') return orderInput(name, f, value || []);
   return el('input', {type: 'text', name, value: value ?? '', onchange: markDirty});
+}
+
+// A pick list kept in order: the picked ones numbered, each movable up and down or removable; the rest in a menu.
+function orderInput(name, f, value) {
+  const wrap = el('div', {class: 'order', 'data-name': name});
+  const labels = new Map(f.options.map(([v, label]) => [JSON.stringify(v), label]));
+  const draw = picked => {
+    const list = el('ol');
+    picked.forEach((key, i) => {
+      const move = (to, text, aria) => el('button', {type: 'button', class: 'mini', 'aria-label': aria,
+        disabled: to < 0 || to >= picked.length ? '' : null,
+        onclick: () => { const p = [...picked]; [p[i], p[to]] = [p[to], p[i]]; draw(p); markDirty(); }}, text);
+      list.append(el('li', {'data-value': key}, el('span', {class: 'onum'}, `${i + 1}.`),
+        el('span', {class: 'oname'}, labels.get(key) ?? key),
+        move(i - 1, '↑', 'Move up'), move(i + 1, '↓', 'Move down'),
+        el('button', {type: 'button', class: 'mini', 'aria-label': 'Remove',
+                      onclick: () => { draw(picked.filter((_, j) => j !== i)); markDirty(); }}, '×')));
+    });
+    const add = el('select', {'aria-label': 'Add', onchange: () => { if (add.value) { draw([...picked, add.value]); markDirty(); } }},
+      el('option', {value: ''}, picked.length ? 'Add another…' : 'Add one…'));
+    for (const [key, label] of labels) if (!picked.includes(key)) add.append(el('option', {value: key}, label));
+    wrap.replaceChildren(...(picked.length ? [list] : []), add);
+  };
+  draw(value.map(v => JSON.stringify(v)).filter(k => labels.has(k)));
+  return wrap;
 }
 
 function renderSettings() {
@@ -903,7 +937,9 @@ function collect() {
     const values = {};
     for (const f of section.fields) {
       const name = `${section.key}::${f.key}`;
-      if (f.kind === 'multi') {
+      if (f.kind === 'order') {
+        values[f.key] = [...document.querySelectorAll(`[data-name="${name}"] li`)].map(li => JSON.parse(li.dataset.value));
+      } else if (f.kind === 'multi') {
         values[f.key] = [...document.querySelectorAll(`[data-name="${name}"] input:checked`)].map(i => JSON.parse(i.value));
       } else {
         const e = document.querySelector(`[name="${name}"]`);
