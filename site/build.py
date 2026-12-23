@@ -23,12 +23,12 @@ _IMG = re.compile(r'<img src="([^"]+)" width="\d+" height="\d+"')
 
 
 def texts(lang: str) -> dict[str, str]:
-    return json.loads((SITE / "src" / "i18n" / f"{lang}.json").read_text())
+    return json.loads((SITE / "src" / "i18n" / f"{lang}.json").read_text(encoding="utf-8"))
 
 
 def render(lang: str, out: Path) -> str:
     t = texts(lang)
-    page = (SITE / "src" / "page.html").read_text()
+    page = (SITE / "src" / "page.html").read_text(encoding="utf-8")
     missing = sorted({k for k in _KEY.findall(page) if k not in t})
     if missing:
         raise SystemExit(f"{lang}: no text for {', '.join(missing)}")
@@ -51,7 +51,7 @@ def build(out: Path) -> None:
     for lang, folder in LANGS.items():
         target = out / folder / "index.html"
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_text(render(lang, out))
+        target.write_text(render(lang, out), encoding="utf-8")
     (out / ".nojekyll").write_text("")
     print(f"built {out}")
 
