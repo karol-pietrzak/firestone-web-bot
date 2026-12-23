@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.52.1 — 2026-12-23
+
+### Fixed
+- The app now remembers what you pick on its page after a restart: the rows shown in Day by day, its layout (days as rows or columns), folded cards and the upgrade focus. Until now they went back to the defaults every time the app started. They are kept with the bot's data, like its settings (data/ui_prefs.json), so the app's window and a browser show the same choices.
+
 ## 0.52.0 — 2026-12-23
 
 ### New

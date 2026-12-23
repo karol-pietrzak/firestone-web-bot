@@ -1506,7 +1506,7 @@ function showUpgrades(r) {
   const jewels = upgradeKind === 'jewels';
   if (!UPGRADE_FOCUS.some(([f]) => f === upgradeFocus)) upgradeFocus = 'both';
   $('#up-focus').replaceChildren(...UPGRADE_FOCUS.map(([f, label]) => el('button',
-    {class: f === upgradeFocus ? 'on' : '', onclick: () => { upgradeFocus = f; localStorage.setItem('upgradeFocus', f); showUpgrades(r); }}, label)));
+    {class: f === upgradeFocus ? 'on' : '', onclick: () => { upgradeFocus = f; savePref('upgradeFocus', f); showUpgrades(r); }}, label)));
   const key = (upgradeKind === 'gear' ? 'upgrade_plan' : upgradeKind + '_plan') + (upgradeFocus === 'both' ? '' : '_' + upgradeFocus);
   const plan = r[key] || [];
   const have = upgradeKind === 'gear' ? r.void_crystals : r[upgradeKind + '_currency'];
@@ -1769,12 +1769,12 @@ function dailyPicker() {
     onchange: e => { e.target.checked ? dailyHidden.delete(l) : dailyHidden.add(l); saveDaily(); }}), l)));
   $('#daily-all').addEventListener('click', () => { dailyHidden.clear(); saveDaily(); });
   $('#daily-flip').addEventListener('click', () => {   // one row per day and one column per thing, or the other way round
-    localStorage.setItem('dailyFlip', localStorage.getItem('dailyFlip') === '1' ? '0' : '1');
+    savePref('dailyFlip', localStorage.getItem('dailyFlip') === '1' ? '0' : '1');
     showDaily();
   });
 }
 function saveDaily() {
-  localStorage.setItem('dailyHidden', JSON.stringify([...dailyHidden]));
+  savePref('dailyHidden', JSON.stringify([...dailyHidden]));
   showDaily();
 }
 function showDaily() {
@@ -2057,7 +2057,30 @@ async function loadMessages() {
   }));
 }
 
+// What the reader picks on the page is kept by the bot, with its settings (data/ui_prefs.json): the app's window
+// loses its own storage at every start. The page's storage is only a copy, filled from the bot's when the page opens.
+const PREF_KEYS = ['dailyHidden', 'dailyFlip', 'folded', 'upgradeFocus'];
+function savePref(key, value) {
+  localStorage.setItem(key, value);
+  fetch('/api/prefs', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({[key]: value})})
+    .catch(() => {});
+}
+async function loadPrefs() {
+  let kept = {};
+  try { kept = await (await fetch('/api/prefs')).json(); } catch (e) { return; }
+  const mine = {};
+  for (const k of PREF_KEYS) {
+    if (typeof kept[k] === 'string') localStorage.setItem(k, kept[k]);
+    else if (localStorage.getItem(k) != null) mine[k] = localStorage.getItem(k);   // picked before the bot kept them
+  }
+  if (Object.keys(mine).length) fetch('/api/prefs', {method: 'POST', headers: {'Content-Type': 'application/json'},
+                                                     body: JSON.stringify(mine)}).catch(() => {});
+  upgradeFocus = localStorage.getItem('upgradeFocus') || 'both';
+  dailyHidden = new Set(JSON.parse(localStorage.getItem('dailyHidden') || '[]'));
+}
+
 async function init() {
+  await loadPrefs();
   $('#tab-bot').addEventListener('click', () => showTab('bot'));
   $('#tab-an').addEventListener('click', () => showTab('an'));
   $('#tab-wm').addEventListener('click', () => showTab('wm'));
@@ -2151,7 +2174,7 @@ function initFold() {
         section.classList.toggle('folded', on);
         btn.setAttribute('aria-expanded', String(!on));
         on ? folded.add(key) : folded.delete(key);
-        localStorage.setItem('folded', JSON.stringify([...folded]));
+        savePref('folded', JSON.stringify([...folded]));
       };
       btn.addEventListener('click', () => set(!section.classList.contains('folded')));
       h2.style.cursor = 'pointer';
