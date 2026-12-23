@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="{{lang}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<meta name="color-scheme" content="dark light">
+<meta name="theme-color" content="#17130f" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f4efe6" media="(prefers-color-scheme: light)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="https://karol-pietrzak.github.io/firestone-web-bot/assets/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="alternate" hreflang="en" href="https://karol-pietrzak.github.io/firestone-web-bot/">
+<link rel="alternate" hreflang="pl" href="https://karol-pietrzak.github.io/firestone-web-bot/pl/">
+<link rel="icon" href="{{root}}assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="{{root}}assets/style.css">
+<script src="{{root}}assets/site.js" defer></script>
+</head>
+<body>
+<a class="skip" href="#main">{{skip}}</a>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs><linearGradient id="flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" style="stop-color:var(--accent)"/><stop offset="1" style="stop-color:var(--gold)"/></linearGradient></defs>
+  <symbol id="logo" viewBox="0 0 32 32"><path d="M16 2.5c1.2 4.6 6.9 7.6 6.9 14.1A6.9 6.9 0 0 1 16 23.5a6.9 6.9 0 0 1-6.9-6.9c0-3 1.6-5 3.1-6.6.2 2 1.1 3.4 2.6 4.1-.6-4.4.6-8.3 1.2-11.6Z" fill="url(#flame)"/><path d="M6 26.5h20l-2.2 3H8.2Z" style="fill:var(--gold)" opacity=".85"/></symbol>
+  <symbol id="i-apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.4 2-3.6 2.1-3.7-1.2-1.7-3-1.9-3.6-2-1.5-.2-3 .9-3.8.9s-2-.9-3.3-.9c-1.7 0-3.3 1-4.2 2.5-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8s2 .8 3.3.8c1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.8-1.1-2.8-4.2ZM14 5.3c.7-.9 1.2-2 1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.2.1 2.3-.6 3.1-1.5Z"/></symbol>
+  <symbol id="i-windows" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5 10.4 4.5v7H3v-6Zm0 13 7.4 1v-7H3v6Zm8.3 1.1L21 21v-8.5h-9.7v7.1Zm0-15.2v7.1H21V3l-9.7 1.4Z"/></symbol>
+  <symbol id="i-github" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.4-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.6 2.4 1.1 3 .9.1-.7.4-1.1.6-1.4-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.8 1a9.6 9.6 0 0 1 5 0c1.9-1.3 2.8-1 2.8-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.3 4.7-4.6 5 .4.3.7.9.7 1.9v2.8c0 .3.2.6.7.5A10 10 0 0 0 12 2Z"/></symbol>
+  <symbol id="i-gem" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h12l4 6-10 12L2 9z"/><path d="M2 9h20M12 21 8 9l4-6 4 6-4 12"/><path d="m4 20 16-16"/></g></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 9v6M14 9v6"/></g></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></g></symbol>
+  <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m3 6 6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15M15 6v15"/></g></symbol>
+  <symbol id="i-gift" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="5" rx="1"/><path d="M5 13v8h14v-8M12 8v13"/><path d="M12 8C10 4 6.5 4 6.5 6.5S12 8 12 8s5.5-.5 5.5-1.5S14 4 12 8"/></g></symbol>
+  <symbol id="i-flask" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></g></symbol>
+  <symbol id="i-flag" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></g></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></g></symbol>
+  <symbol id="i-flame" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3.5 5 5.5 5 10a5 5 0 0 1-10 0c0-2.2 1.2-3.7 2.3-4.9.2 1.5.8 2.5 1.9 3-.4-3.2.4-5.7.8-8.1Z"/></g></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></g></symbol>
+  <symbol id="i-arrow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></g></symbol>
+  <symbol id="i-zoom" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></g></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></g></symbol>
+</svg>
+
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="./"><svg width="26" height="26" aria-hidden="true"><use href="#logo"/></svg><span>Firestone Bot</span></a>
+    <button class="menu-btn" type="button" aria-expanded="false" aria-controls="nav"><svg width="22" height="22" aria-hidden="true"><use href="#i-menu"/></svg><span class="sr">{{menu}}</span></button>
+    <nav id="nav" aria-label="Main">
+      <a href="#features">{{nav_features}}</a>
+      <a href="#insights">{{nav_insights}}</a>
+      <a href="#how">{{nav_how}}</a>
+      <a href="#roadmap">{{nav_roadmap}}</a>
+      <a href="#faq">{{nav_faq}}</a>
+      <a class="lang" href="{{other_lang_href}}" hreflang="{{other_lang}}" lang="{{other_lang}}">{{other_lang_name}}</a>
+      <a class="icon-link" href="https://github.com/karol-pietrzak/firestone-web-bot" aria-label="GitHub"><svg width="20" height="20" aria-hidden="true"><use href="#i-github"/></svg></a>
+      <a class="btn btn-sm" href="#download">{{nav_download}}</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="download">
+    <div class="wrap hero-grid">
+      <div class="hero-copy">
+        <p class="eyebrow">{{hero_eyebrow}}</p>
+        <h1>{{hero_title}}</h1>
+        <p class="lead">{{hero_lead}}</p>
+        <div class="cta-row">
+          <a class="btn btn-lg dl" data-os="mac" href="https://github.com/karol-pietrzak/firestone-web-bot/releases/latest/download/FirestoneBot-mac.dmg"><svg width="20" height="20" aria-hidden="true"><use href="#i-apple"/></svg>{{dl_mac}}</a>
+          <a class="btn btn-lg btn-ghost dl" data-os="win" href="https://github.com/karol-pietrzak/firestone-web-bot/releases/latest/download/FirestoneBot-windows.zip"><svg width="20" height="20" aria-hidden="true"><use href="#i-windows"/></svg>{{dl_win}}</a>
+        </div>
+        <p class="meta"><span>{{hero_version}}: <a class="version" href="https://github.com/karol-pietrzak/firestone-web-bot/releases/latest">GitHub</a></span><span aria-hidden="true">·</span><span>{{hero_license}}</span><span aria-hidden="true">·</span><a href="https://github.com/karol-pietrzak/firestone-web-bot"><svg width="15" height="15" aria-hidden="true"><use href="#i-github"/></svg>{{on_github}}</a></p>
+      </div>
+      <figure class="hero-shot window">
+        <div class="window-bar" aria-hidden="true"><i></i><i></i><i></i></div>
+        <picture>
+          <source srcset="{{root}}assets/img/{{lang}}/bot-light.webp" media="(prefers-color-scheme: light)">
+          <img src="{{root}}assets/img/{{lang}}/bot.webp" width="1240" height="860" alt="{{hero_shot_alt}}" fetchpriority="high">
+        </picture>
+      </figure>
+    </div>
+  </section>
+
+  <section class="trust" aria-label="{{features_kicker}}">
+    <div class="wrap trust-grid">
+      <div class="trust-item"><svg aria-hidden="true"><use href="#i-gem"/></svg><div><h3>{{trust_gems_t}}</h3><p>{{trust_gems}}</p></div></div>
+      <div class="trust-item"><svg aria-hidden="true"><use href="#i-pause"/></svg><div><h3>{{trust_play_t}}</h3><p>{{trust_play}}</p></div></div>
+      <div class="trust-item"><svg aria-hidden="true"><use href="#i-layers"/></svg><div><h3>{{trust_bg_t}}</h3><p>{{trust_bg}}</p></div></div>
+      <div class="trust-item"><svg aria-hidden="true"><use href="#i-lock"/></svg><div><h3>{{trust_priv_t}}</h3><p>{{trust_priv}}</p></div></div>
+    </div>
+  </section>
+
+  <section class="section" id="features">
+    <div class="wrap">
+      <header class="sec-head"><p class="eyebrow">{{features_kicker}}</p><h2>{{features_title}}</h2><p class="lead">{{features_lead}}</p></header>
+      <div class="feature-grid">
+        <article class="feature"><span class="ficon"><svg aria-hidden="true"><use href="#i-map"/></svg></span><h3>{{f_map_t}}</h3><p>{{f_map}}</p></article>
+        <article class="feature"><span class="ficon"><svg aria-hidden="true"><use href="#i-gift"/></svg></span><h3>{{f_daily_t}}</h3><p>{{f_daily}}</p></article>
+        <article class="feature"><span class="ficon"><svg aria-hidden="true"><use href="#i-flask"/></svg></span><h3>{{f_town_t}}</h3><p>{{f_town}}</p></article>
+        <article class="feature"><span class="ficon"><svg aria-hidden="true"><use href="#i-flag"/></svg></span><h3>{{f_guild_t}}</h3><p>{{f_guild}}</p></article>
+        <article class="feature"><span class="ficon"><svg aria-hidden="true"><use href="#i-cog"/></svg></span><h3>{{f_wm_t}}</h3><p>{{f_wm}}</p></article>
+        <article class="feature"><span class="ficon"><svg aria-hidden="true"><use href="#i-flame"/></svg></span><h3>{{f_run_t}}</h3><p>{{f_run}}</p></article>
+      </div>
+      <p class="note">{{f_off}}</p>
+    </div>
+  </section>
+
+  <section class="section alt" id="insights">
+    <div class="wrap">
+      <header class="sec-head"><p class="eyebrow">{{insights_kicker}}</p><h2>{{insights_title}}</h2><p class="lead">{{insights_lead}}</p></header>
+      <div class="showcase">
+        <div class="show-row">
+          <div class="show-copy"><h3>{{i_runs_t}}</h3><p>{{i_runs}}</p></div>
+          <button class="shot" type="button" aria-label="{{zoom}}: {{i_runs_t}}"><img src="{{root}}assets/img/{{lang}}/runs.webp" width="1192" height="766" alt="{{i_runs_alt}}" loading="lazy"><span class="zoom-hint"><svg aria-hidden="true"><use href="#i-zoom"/></svg></span></button>
+        </div>
+        <div class="show-row flip">
+          <div class="show-copy"><h3>{{i_up_t}}</h3><p>{{i_up}}</p></div>
+          <button class="shot" type="button" aria-label="{{zoom}}: {{i_up_t}}"><img src="{{root}}assets/img/{{lang}}/next-upgrades.webp" width="1192" height="735" alt="{{i_up_alt}}" loading="lazy"><span class="zoom-hint"><svg aria-hidden="true"><use href="#i-zoom"/></svg></span></button>
+        </div>
+        <div class="show-row">
+          <div class="show-copy"><h3>{{i_rank_t}}</h3><p>{{i_rank}}</p></div>
+          <button class="shot" type="button" aria-label="{{zoom}}: {{i_rank_t}}"><img src="{{root}}assets/img/{{lang}}/goal-rank.webp" width="1192" height="722" alt="{{i_rank_alt}}" loading="lazy"><span class="zoom-hint"><svg aria-hidden="true"><use href="#i-zoom"/></svg></span></button>
+        </div>
+      </div>
+      <div class="tiles">
+        <figure class="tile">
+          <button class="shot" type="button" aria-label="{{zoom}}: {{i_daily_t}}"><img src="{{root}}assets/img/{{lang}}/daily.webp" width="1192" height="1190" alt="{{i_daily_alt}}" loading="lazy"><span class="zoom-hint"><svg aria-hidden="true"><use href="#i-zoom"/></svg></span></button>
+          <figcaption><h3>{{i_daily_t}}</h3><p>{{i_daily}}</p></figcaption>
+        </figure>
+        <figure class="tile">
+          <button class="shot" type="button" aria-label="{{zoom}}: {{i_crews_t}}"><img src="{{root}}assets/img/{{lang}}/crews.webp" width="1192" height="325" alt="{{i_crews_alt}}" loading="lazy"><span class="zoom-hint"><svg aria-hidden="true"><use href="#i-zoom"/></svg></span></button>
+          <figcaption><h3>{{i_crews_t}}</h3><p>{{i_crews}}</p></figcaption>
+          <button class="shot" type="button" aria-label="{{zoom}}: {{i_special_t}}"><img src="{{root}}assets/img/{{lang}}/specials.webp" width="700" height="167" alt="{{i_special_alt}}" loading="lazy"><span class="zoom-hint"><svg aria-hidden="true"><use href="#i-zoom"/></svg></span></button>
+          <figcaption><h3>{{i_special_t}}</h3><p>{{i_special}}</p></figcaption>
+        </figure>
+      </div>
+      <div class="team-head"><h3>{{i_team_t}}</h3><p>{{i_team}}</p></div>
+      <button class="shot wide" type="button" aria-label="{{zoom}}: {{i_team_alt}}"><img src="{{root}}assets/img/{{lang}}/team.webp" width="1148" height="626" alt="{{i_team_alt}}" loading="lazy"><span class="zoom-hint"><svg aria-hidden="true"><use href="#i-zoom"/></svg></span></button>
+    </div>
+  </section>
+
+  <section class="section" id="how">
+    <div class="wrap">
+      <header class="sec-head"><p class="eyebrow">{{how_kicker}}</p><h2>{{how_title}}</h2></header>
+      <ol class="steps">
+        <li><span class="num" aria-hidden="true">1</span><h3>{{s1_t}}</h3><p>{{s1}}</p></li>
+        <li><span class="num" aria-hidden="true">2</span><h3>{{s2_t}}</h3><p>{{s2}}</p></li>
+        <li><span class="num" aria-hidden="true">3</span><h3>{{s3_t}}</h3><p>{{s3}}</p></li>
+      </ol>
+      <div class="under"><h3>{{under_t}}</h3><p>{{under}}</p></div>
+    </div>
+  </section>
+
+  <section class="section alt" id="safety">
+    <div class="wrap">
+      <header class="sec-head"><p class="eyebrow">{{safe_kicker}}</p><h2>{{safe_title}}</h2></header>
+      <div class="safe-grid">
+        <article class="safe warn"><h3>{{safe_risk_t}}</h3><p>{{safe_risk}}</p></article>
+        <article class="safe"><h3>{{safe_money_t}}</h3><p>{{safe_money}}</p></article>
+        <article class="safe"><h3>{{safe_priv_t}}</h3><p>{{safe_priv}}</p></article>
+        <article class="safe"><h3>{{safe_report_t}}</h3><p>{{safe_report}}</p></article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="roadmap">
+    <div class="wrap">
+      <header class="sec-head"><p class="eyebrow">{{road_kicker}}</p><h2>{{road_title}}</h2><p class="lead">{{road_lead}}</p></header>
+      <div class="road">
+        <div class="road-col done">
+          <h3><span class="dot" aria-hidden="true"></span>{{road_done}}</h3>
+          <ul class="ticks">
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg>{{r_done_1}}</li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg>{{r_done_2}}</li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg>{{r_done_3}}</li>
+            <li><svg aria-hidden="true"><use href="#i-check"/></svg>{{r_done_4}}</li>
+          </ul>
+        </div>
+        <div class="road-col next">
+          <h3><span class="dot" aria-hidden="true"></span>{{road_next}}</h3>
+          <div class="road-card"><h4>{{r_next_t}}</h4><p>{{r_next}}</p></div>
+        </div>
+        <div class="road-col later">
+          <h3><span class="dot" aria-hidden="true"></span>{{road_later}}</h3>
+          <ul class="plain">
+            <li>{{r_later_1}}</li>
+            <li>{{r_later_2}}</li>
+            <li>{{r_later_3}}</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section alt" id="faq">
+    <div class="wrap narrow">
+      <header class="sec-head"><p class="eyebrow">{{faq_kicker}}</p><h2>{{faq_title}}</h2></header>
+      <div class="faq">
+        <details><summary>{{q1}}</summary><p>{{a1}}</p></details>
+        <details><summary>{{q2}}</summary><p>{{a2}}</p></details>
+        <details><summary>{{q3}}</summary><p>{{a3}}</p></details>
+        <details><summary>{{q4}}</summary><p>{{a4}}</p></details>
+        <details><summary>{{q5}}</summary><p>{{a5}}</p></details>
+        <details><summary>{{q6}}</summary><p>{{a6}} <a href="https://github.com/karol-pietrzak/firestone-web-bot/issues">GitHub Issues</a></p></details>
+      </div>
+    </div>
+  </section>
+
+  <section class="final">
+    <div class="wrap final-box">
+      <svg class="final-logo" width="48" height="48" aria-hidden="true"><use href="#logo"/></svg>
+      <h2>{{cta_title}}</h2>
+      <p class="lead">{{cta_lead}}</p>
+      <div class="cta-row center">
+        <a class="btn btn-lg dl" data-os="mac" href="https://github.com/karol-pietrzak/firestone-web-bot/releases/latest/download/FirestoneBot-mac.dmg"><svg width="20" height="20" aria-hidden="true"><use href="#i-apple"/></svg>{{dl_mac}}</a>
+        <a class="btn btn-lg btn-ghost dl" data-os="win" href="https://github.com/karol-pietrzak/firestone-web-bot/releases/latest/download/FirestoneBot-windows.zip"><svg width="20" height="20" aria-hidden="true"><use href="#i-windows"/></svg>{{dl_win}}</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-grid">
+    <div class="foot-brand"><a class="brand" href="./"><svg width="22" height="22" aria-hidden="true"><use href="#logo"/></svg><span>Firestone Bot</span></a><p>{{foot_disclaimer}}</p><p class="small">{{foot_credits}}</p></div>
+    <ul class="foot-links">
+      <li><a href="https://github.com/karol-pietrzak/firestone-web-bot">{{foot_source}}</a></li>
+      <li><a href="https://github.com/karol-pietrzak/firestone-web-bot/blob/main/CHANGELOG.md">{{foot_changelog}}</a></li>
+      <li><a href="https://github.com/karol-pietrzak/firestone-web-bot/issues">{{foot_issues}}</a></li>
+      <li><a href="https://github.com/karol-pietrzak/firestone-web-bot/blob/main/LICENSE">{{foot_license}}</a></li>
+    </ul>
+  </div>
+</footer>
+
+<dialog class="viewer" aria-label="{{zoom}}">
+  <form method="dialog"><button class="close" type="submit">{{close}}</button></form>
+  <img alt="">
+</dialog>
+</body>
+</html>

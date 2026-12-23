@@ -16,3 +16,4 @@ dist/
 dist-next/
 firebot_web/_version.py
 reports/
+_site/
