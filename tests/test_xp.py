@@ -57,3 +57,11 @@ def test_partial_runs_marked_and_attached(tmp_path):
     a, b = xp.with_xp(runs, path)
     assert a["xp"]["gained"] == 300 and not a["xp"]["whole"]    # first reading an hour in
     assert "xp" not in b                                         # one reading only: unknown
+
+
+def test_a_misread_level_size_gives_way_to_the_one_read_most(tmp_path):
+    f = tmp_path / "xp.jsonl"
+    for r in [at(0, 362, 5000, 12555), at(30, 362, 6000, 12555), at(60, 362, 7000, 12555), at(90, 362, 8000, 32555)]:
+        xp.record(r, f)
+    assert {r["need"] for r in xp.load(f)} == {12555}
+    assert xp.sizes(xp.load(f)) == {362: 12555}

@@ -2,6 +2,15 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.51.0 — 2026-12-23
+
+### New
+- Runs chart: a forecast. The trend of your last 10 runs carries on as a dashed line for 5 more runs, with how many stages a day it means. Hover a forecast point for its date and stage.
+
+### Fixed
+- Runs chart: hovering a run no longer hides the runs next to it. The details now open under or over the point, not beside it, so the newest runs can be checked too.
+- Experience gained: a misread size of the current level (12,555 read as 32,555) no longer counts. A level's size is the one read most often on it.
+
 ## 0.50.1 — 2026-12-22
 
 ### Fixed

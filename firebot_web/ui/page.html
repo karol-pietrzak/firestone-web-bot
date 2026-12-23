@@ -1294,13 +1294,39 @@ function splitTable(head, rows, nums = []) {
     }))));
 }
 
-// Best stage per run, oldest to newest: one line with a dot per run, the newest one labelled; hover a run for its numbers.
+// The trend of the last runs, carried forward: a straight line fitted (least squares) to the best stage of up to
+// TREND_RUNS runs over time, drawn for FORECAST_RUNS more runs at the usual gap between runs. None under 3 runs.
+const TREND_RUNS = 10, FORECAST_RUNS = 5;
+function stageForecast(runs) {
+  const last = runs.slice(-TREND_RUNS);
+  if (last.length < 3) return null;
+  const ts = last.map(r => +new Date(r.end)), vs = last.map(r => r.best_stage);
+  const mt = ts.reduce((a, b) => a + b) / ts.length, mv = vs.reduce((a, b) => a + b) / vs.length;
+  let num = 0, den = 0;
+  ts.forEach((t, i) => { num += (t - mt) * (vs[i] - mv); den += (t - mt) ** 2; });
+  if (!den) return null;
+  const slope = num / den, gaps = ts.slice(1).map((t, i) => t - ts[i]).sort((a, b) => a - b);
+  const gap = gaps[Math.floor(gaps.length / 2)], tEnd = ts[ts.length - 1];
+  // Forward from the newest run's own stage, at the trend's pace, so the dashed line starts where the line ends.
+  const from = vs[vs.length - 1];
+  return {runs: last.length, perDay: slope * 864e5,
+          points: Array.from({length: FORECAST_RUNS}, (_, k) => {
+            const t = tEnd + gap * (k + 1);
+            return {t, v: Math.round(from + slope * (t - tEnd))};
+          })};
+}
+
+// Best stage per run, oldest to newest: one line with a dot per run, the newest one labelled, and the trend carried
+// forward as a dashed line; hover a run (or a forecast point) for its numbers.
 function runsChart(box, list) {
   const runs = list.filter(r => r.best_stage != null && r.end).slice().reverse();
   box.replaceChildren();
   if (runs.length < 2) { box.append(el('p', {class: 'help'}, 'The chart appears after two runs.')); return; }
+  const fc = stageForecast(runs);
   const W = Math.max(320, box.clientWidth || 800), H = 170, L = 48, R = 56, T = 12, B = 24;
-  const vals = runs.map(r => r.best_stage), ts = runs.map(r => +new Date(r.end));
+  const fts = fc ? fc.points.map(p => p.t) : [], fvals = fc ? fc.points.map(p => p.v) : [];
+  const vals = runs.map(r => r.best_stage).concat(fvals), ts = runs.map(r => +new Date(r.end)).concat(fts);
+  const real = runs.length;
   // Round gridlines: the smallest step of 10, 20, 25, 50, 100… that fits the range in three or four steps.
   const step = [10, 20, 25, 50, 100, 200, 250, 500, 1000, 2000, 2500, 5000].find(s => (Math.max(...vals) - Math.min(...vals)) / s <= 3.5) || 10000;
   let lo = Math.floor(Math.min(...vals) / step) * step, hi = Math.ceil(Math.max(...vals) / step) * step;
@@ -1328,14 +1354,29 @@ function runsChart(box, list) {
     lastX = xx;
     add('text', {x: xx, y: H - 6, 'text-anchor': 'start', 'font-size': 11, fill: muted}).textContent = day(Math.max(+m, t0));
   }
-  add('path', {d: runs.map((r, i) => `${i ? 'L' : 'M'}${x(ts[i]).toFixed(1)},${y(vals[i]).toFixed(1)}`).join(''),
+  const n = real - 1, pts = i => `${x(ts[i]).toFixed(1)},${y(vals[i]).toFixed(1)}`;
+  if (fc) {                                                        // the forecast: dashed, hollow dots, behind the runs
+    add('path', {d: 'M' + [n, ...fts.map((_, k) => real + k)].map(pts).join('L'), fill: 'none', stroke: fire,
+                 'stroke-width': 2, 'stroke-dasharray': '5 5', 'stroke-opacity': .7, 'stroke-linecap': 'round'});
+    fts.forEach((t, k) => add('circle', {cx: x(t), cy: y(fvals[k]), r: 4, fill: panel, stroke: fire, 'stroke-width': 2}));
+    const e = ts.length - 1;                                       // the forecast's end, named in the muted ink
+    add('text', {x: x(ts[e]) + 8, y: y(vals[e]) + 4, 'font-size': 12, fill: muted}).textContent = fmt(vals[e]);
+  }
+  add('path', {d: 'M' + runs.map((_, i) => pts(i)).join('L'),
                fill: 'none', stroke: fire, 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round'});
   runs.forEach((r, i) => add('circle', {cx: x(ts[i]), cy: y(vals[i]), r: 4, fill: fire, stroke: panel, 'stroke-width': 2}));
-  const n = runs.length - 1;                                       // the newest run, named at its end
-  add('text', {x: x(ts[n]) + 8, y: y(vals[n]) + 4, 'font-size': 12, 'font-weight': 600, fill: text}).textContent = fmt(vals[n]);
+  // The newest run named at its end; with a forecast after it, above the dot so the dashed line stays clear.
+  add('text', fc ? {x: x(ts[n]), y: y(vals[n]) - 10, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 600, fill: text}
+                 : {x: x(ts[n]) + 8, y: y(vals[n]) + 4, 'font-size': 12, 'font-weight': 600, fill: text}).textContent = fmt(vals[n]);
   const ring = add('circle', {r: 6, fill: 'none', stroke: fire, 'stroke-width': 2, visibility: 'hidden'});
-  const hit = add('rect', {x: L - 10, y: 0, width: W - L - R + 20, height: H, fill: 'transparent'});
+  const hit = add('rect', {x: L - 10, y: 0, width: W - L + 10, height: H, fill: 'transparent'});
   const tip = el('div', {class: 'tip'});
+  if (fc) {
+    const solid = 'background: ' + fire, dashed = 'background: none; height: 0; border-top: 2px dashed ' + fire;
+    const key = (dash, label) => el('span', {}, el('i', {style: dash ? dashed : solid}), label);
+    box.append(el('div', {class: 'legend'}, key(false, 'Best stage'), key(true, 'Forecast'),
+      el('span', {class: 'mini'}, `Trend of the last ${fc.runs} runs: about ${fmt(Math.round(fc.perDay))} stages a day`)));
+  }
   box.append(svg, tip);
   const when = t => new Date(t).toLocaleString(loc(), {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
   hit.addEventListener('mouseleave', () => { ring.setAttribute('visibility', 'hidden'); tip.style.display = 'none'; });
@@ -1343,13 +1384,21 @@ function runsChart(box, list) {
     const rect = svg.getBoundingClientRect(), mx = (ev.clientX - rect.left) * W / rect.width;
     let i = 0; ts.forEach((t, j) => { if (Math.abs(x(t) - mx) < Math.abs(x(ts[i]) - mx)) i = j; });
     ring.setAttribute('cx', x(ts[i])); ring.setAttribute('cy', y(vals[i])); ring.setAttribute('visibility', 'visible');
-    const r = runs[i];
-    tip.replaceChildren(el('div', {class: 'mini'}, when(r.end)), el('div', {}, 'Best stage', ' ', el('b', {}, fmt(r.best_stage))),
-      el('div', {class: 'mini'}, r.duration || ''));
+    if (i < real) {
+      const r = runs[i];
+      tip.replaceChildren(el('div', {class: 'mini'}, when(r.end)), el('div', {}, 'Best stage', ' ', el('b', {}, fmt(r.best_stage))),
+        el('div', {class: 'mini'}, r.duration || ''));
+    } else {
+      tip.replaceChildren(el('div', {class: 'mini'}, when(ts[i])), el('div', {}, 'Forecast', ' ', el('b', {}, fmt(vals[i]))),
+        el('div', {class: 'mini'}, `Trend of the last ${fc.runs} runs`));
+    }
     tip.style.display = 'block';
-    const px = x(ts[i]) * rect.width / W;
-    tip.style.left = (px + 14 + tip.offsetWidth > rect.width ? px - tip.offsetWidth - 14 : px + 14) + 'px';
-    tip.style.top = Math.max(0, y(vals[i]) * rect.height / H - 20) + 'px';
+    // Under the dot when it sits in the upper half, above it otherwise, centred on it: never over the line's
+    // neighbouring dots (beside the dot it hid the newest runs).
+    const px = x(ts[i]) * rect.width / W, py = y(vals[i]) * rect.height / H,
+          top = rect.top - box.getBoundingClientRect().top;          // below the legend, when there is one
+    tip.style.left = Math.min(Math.max(0, px - tip.offsetWidth / 2), rect.width - tip.offsetWidth) + 'px';
+    tip.style.top = top + (py < rect.height / 2 ? py + 14 : py - tip.offsetHeight - 14) + 'px';
   });
 }
 

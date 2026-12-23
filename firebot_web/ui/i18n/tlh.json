@@ -843,5 +843,8 @@
  "Experience measured": "Qeq juvlu'pu'",
  "Level experience: measure it per run": "patlh Qeq: Hoch run juv",
  "reading the level's experience failed: {0}": "patlh Qeq laDlu'be': {0}",
- "the experience on the profile couldn't be read": "Dalegh Qeq laDlu'laHbe'"
+ "the experience on the profile couldn't be read": "Dalegh Qeq laDlu'laHbe'",
+ "Forecast": "pIq ghot",
+ "Trend of the last {0} runs: about {1} stages a day": "Qeb {0} Qav ghot: {1} patlh jaj Hoch",
+ "Trend of the last {0} runs": "Qeb {0} Qav ghot"
 }

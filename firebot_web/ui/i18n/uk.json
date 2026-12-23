@@ -843,5 +843,8 @@
  "Experience measured": "Досвід виміряно",
  "Level experience: measure it per run": "Досвід рівня: вимірювати за забіг",
  "reading the level's experience failed: {0}": "не вдалося зчитати досвід рівня: {0}",
- "the experience on the profile couldn't be read": "не вдалося прочитати досвід у профілі"
+ "the experience on the profile couldn't be read": "не вдалося прочитати досвід у профілі",
+ "Forecast": "Прогноз",
+ "Trend of the last {0} runs: about {1} stages a day": "Тренд останніх {0} забігів: близько {1} етапів на день",
+ "Trend of the last {0} runs": "Тренд останніх {0} забігів"
 }

@@ -65,7 +65,16 @@ def read(game, path: Path | None = None) -> dict | None:
     if xp is None or level is None:
         game.save_shot("profile-xp-unread", img)
         return None
-    reading = {"t": round(time.time(), 1), "level": level, "have": xp[0], "need": xp[1]}
+    have, need = xp
+    # A level's size never changes: once known, it wins over a fresh reading of it (seen 2026-12-23: "12,555"
+    # read as 32555 on the same level). A reading that then doesn't fit under it is dropped.
+    known = sizes(load(path)).get(level)
+    if known is not None and known != need:
+        need = known
+        if have > need:
+            game.save_shot("profile-xp-unread", img)
+            return None
+    reading = {"t": round(time.time(), 1), "level": level, "have": have, "need": need}
     record(reading, path)
     return reading
 
@@ -92,7 +101,18 @@ def load(path: Path | None = None) -> list[dict]:
                         "need": float(r["need"])})
         except (ValueError, KeyError, TypeError):
             continue
-    return sorted(out, key=lambda r: r["t"])
+    out.sort(key=lambda r: r["t"])
+    size = sizes(out)                    # one size per level, the one read most often
+    return [{**r, "need": size[r["level"]]} if r["have"] <= size[r["level"]] else r for r in out]
+
+
+def sizes(readings: list[dict]) -> dict[int, float]:
+    """Each level's size, the one read most often on it (the earliest one on a tie)."""
+    seen: dict[int, dict[float, int]] = {}
+    for r in readings:
+        counts = seen.setdefault(r["level"], {})
+        counts[r["need"]] = counts.get(r["need"], 0) + 1
+    return {level: max(counts, key=counts.get) for level, counts in seen.items()}
 
 
 def between(a: dict, b: dict, readings: list[dict]) -> float | None:
@@ -102,12 +122,12 @@ def between(a: dict, b: dict, readings: list[dict]) -> float | None:
         return None
     if b["level"] == a["level"]:
         return b["have"] - a["have"] if b["have"] >= a["have"] else None
-    sizes = {r["level"]: r["need"] for r in readings}
+    size = sizes(readings)
     total = a["need"] - a["have"] + b["have"]
     for level in range(a["level"] + 1, b["level"]):
-        if level not in sizes:
+        if level not in size:
             return None
-        total += sizes[level]
+        total += size[level]
     return total
 
 
