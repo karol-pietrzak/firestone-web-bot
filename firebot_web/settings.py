@@ -15,6 +15,7 @@ from typing import Any
 
 import yaml
 
+from firebot_web.analytics import research
 from firebot_web.config import CONFIG_PATH
 
 
@@ -22,10 +23,10 @@ from firebot_web.config import CONFIG_PATH
 class Field:
     key: str
     label: str
-    kind: str                 # bool | int | float | text | choice | multi
+    kind: str                 # bool | int | float | text | choice | multi | order (multi, in the order picked)
     default: Any
     help: str = ""
-    options: list[tuple[Any, str]] = field(default_factory=list)   # for choice / multi
+    options: list[tuple[Any, str]] = field(default_factory=list)   # for choice / multi / order
     min: float | None = None
     max: float | None = None
 
@@ -149,7 +150,12 @@ SECTIONS: list[Section] = [
     ], help="Needs level 50."),
     Section("tasks.arcane_crystal", "Arcane crystal", [_enabled(True)],
             help="Needs level 50. Every hour: hits the guild's arcane crystal with all your pickaxes (20 per hit)."),
-    Section("tasks.firestone_research", "Firestone research", [_enabled(True)],
+    Section("tasks.firestone_research", "Firestone research", [
+        _enabled(True),
+        Field("priority", "Research first", "order", [], options=research.kinds(),
+              help="Most wanted first, the same for every tree. When one is still locked, the bot researches what "
+                   "unlocks it first. Researches not listed follow, left to right."),
+    ],
             help="Claims finished research and keeps both slots busy: scrolls each tree and tries the other "
                  "trees when the current one has nothing to research."),
     Section("tasks.alchemist", "Alchemist", [
@@ -225,7 +231,7 @@ def coerce(f: Field, value: Any) -> Any:
             allowed = {str(k): k for k, _ in f.options}
             return allowed.get(str(value), f.default) if value is not None else (
                 None if None in allowed.values() else f.default)
-        if f.kind == "multi":
+        if f.kind in ("multi", "order"):
             allowed = {str(k): k for k, _ in f.options}
             items = value if isinstance(value, list) else str(value).split(",")
             out = []

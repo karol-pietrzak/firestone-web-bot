@@ -11,6 +11,7 @@ from __future__ import annotations
 import time
 from datetime import datetime, timedelta
 
+from firebot_web.analytics import research
 from firebot_web.game import Game
 from firebot_web.tasks.base import Task, now_plus, report
 from firebot_web.vision import vision as v
@@ -271,6 +272,11 @@ class FirestoneResearch(Task):
     from Tree I up; a tree not unlocked yet answers with a popup, which ends the search. The library may
     open on the Meteorite tab; `Game.go` switches it to Firestone. A talent starts only through the
     preview's green "Research" button, never the gem "Complete instantly" one.
+
+    With priorities set (research kinds, most wanted first), the tree is read first: each card's name
+    tells which research it is, and the best one by `research.rank` is taken: a priority whose column is
+    still locked gives way to the researches that unlock it (the levels come from the game's list). A
+    card whose name doesn't read, or a tree with nothing ranked, falls back to the first one, as before.
     """
 
     name = "firestone_research"
@@ -343,6 +349,32 @@ class FirestoneResearch(Task):
         return False
 
     def _start_in_tree(self, game: Game) -> bool:
+        tree, order = self._order(game)
+        if order:
+            started, seen = self._scan(game, tree, lambda slot: slot == order[0])
+            if started:
+                return True
+            wanted = [slot for slot in order if slot in seen]
+            if wanted and self._scan(game, tree, lambda slot: slot == wanted[0])[0]:
+                return True
+        return self._scan(game, None, lambda slot: True)[0]
+
+    def _order(self, game: Game) -> tuple[dict | None, list[int]]:
+        """The tree the game is on and its slots ranked by the priorities; ([]) without priorities or data."""
+        priority = [str(k) for k in self.settings.get("priority") or []]
+        timers = getattr(getattr(game, "socket", None), "timers", None)
+        tree_index = getattr(timers, "research_tree", None)
+        if not priority or tree_index is None:
+            return None, []
+        try:
+            tree = research.tree(tree_index)
+        except (OSError, StopIteration, ValueError):
+            return None, []
+        return tree, research.rank(tree, getattr(timers, "research_levels", None), priority)
+
+    def _scan(self, game: Game, tree: dict | None, pick) -> tuple[bool, set[int]]:
+        """Scroll the tree from its left end and research the first available card `pick` accepts (it gets
+        the card's slot read from its name, None when not read). Returns (started, slots seen)."""
         y = self.SCROLL_Y
         for _ in range(self.MAX_SCROLLS):                 # to the tree's left end
             before = game.shot()
@@ -350,19 +382,27 @@ class FirestoneResearch(Task):
             if same_view(before, game.shot(), self.TREE_AREA):
                 break
         tried: set[tuple[int, int]] = set()
+        seen: set[int] = set()
         for _ in range(self.MAX_SCROLLS + 1):
             img = game.shot()
             for node in available_talents(img, self.TREE_AREA):
                 if node in tried:
                     continue
                 tried.add(node)
-                if self._research(game, node):
-                    return True
+                slot = None
+                if tree is not None:
+                    found = research.match(tree, card_name(img, node)) or \
+                        research.match(tree, card_name(img, node, white=False))
+                    slot = found["slot"] if found else None
+                    if slot is not None:
+                        seen.add(slot)
+                if pick(slot) and self._research(game, node):
+                    return True, seen
             game.drag((300 + self.SCROLL_STEP, y), (300, y), wait=1.0)
             if same_view(img, game.shot(), self.TREE_AREA):
-                return False                              # right end reached
+                return False, seen                        # right end reached
             tried.clear()
-        return False
+        return False, seen
 
     def _research(self, game: Game, node: tuple[int, int]) -> bool:
         game.click(node, wait=1.5)
@@ -396,6 +436,21 @@ def same_view(a, b, rect: v.Rect) -> bool:
     x1, y1, x2, y2 = rect
     diff = np.abs(a[y1:y2, x1:x2].astype(np.int16) - b[y1:y2, x1:x2].astype(np.int16)).max(axis=2)
     return float((diff > 40).mean()) < 0.01
+
+
+CARD_NAME = (-72, -31, 128, -4)   # a card's name, from its centre (white text above the bar, right of the icon)
+NAME_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz "
+
+
+def card_name(img, centre: tuple[int, int], white: bool = True) -> str:
+    """A talent card's name as read (spaces are often lost: "Guardianpower"): its white text only, or (white
+    False) the whole strip by contrast, which reads some cards the first way misses."""
+    h, w = img.shape[:2]
+    dx1, dy1, dx2, dy2 = CARD_NAME
+    rect = (max(0, centre[0] + dx1), max(0, centre[1] + dy1), min(w, centre[0] + dx2), min(h, centre[1] + dy2))
+    if rect[2] - rect[0] < 20 or rect[3] - rect[1] < 10:
+        return ""
+    return (v.read_white_text if white else v.read_text)(img, rect, NAME_CHARS)
 
 
 def available_talents(img, area: v.Rect) -> list[tuple[int, int]]:

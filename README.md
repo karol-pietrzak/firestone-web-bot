@@ -63,7 +63,7 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 
 | Task | What happens |
 |---|---|
-| Firestone research | Claims finished research and keeps both slots busy: scrolls each tree, moves on to the next tree when one has nothing left |
+| Firestone research | Claims finished research and keeps both slots busy: your priorities first (unlocking a locked one on the way), then left to right; moves on to the next tree when one has nothing left |
 | Alchemist | Starts experiments with the resources you choose, only when you can afford them; uses the free speed-up in an experiment's last minutes (off by default) |
 | Oracle rituals | Claims and starts rituals |
 | Guardian training | Trains the chosen guardian with the free Train button |
@@ -101,7 +101,7 @@ It moves around the game with the game's keyboard shortcuts (T town, M map, L li
 can, and clicks otherwise. If the run's stage hasn't moved for 30 minutes it says so, and reloads the game once
 when that isn't just a boss that is too strong; if the run is still on that stage afterwards, that is where the
 run stops, and it isn't reloaded again. The full behaviour is specified in [RULES.md](RULES.md). Not
-automated yet: choosing research talents by priority, and the start screen after the game reloads.
+automated yet: the start screen after the game reloads.
 
 ## The app
 

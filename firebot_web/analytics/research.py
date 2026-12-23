@@ -3,12 +3,19 @@
 `tree(game_index)` gives the wiki tree the game is on: the game counts trees from 0 (Data[2] of
 LoadFirestoneResearchReply); trees 1-21 are fixed, then A, B, C repeat. `researches(...)` lists that
 tree's researches in the game's `firestoneResearches` order. `column_open(...)` tells whether a
-column can be researched given those levels: True, False, or None when the wiki's rule leaves it open
-(one number for several previous researches, met by some of them only).
+column can be researched given those levels: every research of the column before must have the level
+the wiki names (one number for several researches applies to each of them, as the game shows).
+
+`rank(...)` orders a tree's researches by the player's priorities: a priority whose column is still
+locked gives way to the researches that unlock it. `match(...)` finds the research a card's name
+(read off the screen, spaces often lost) stands for.
 """
 from __future__ import annotations
 
 import json
+import re
+from collections import Counter
+from difflib import SequenceMatcher
 from functools import lru_cache
 from pathlib import Path
 
@@ -46,7 +53,76 @@ def column_open(t: dict, column: int, levels: list[int]) -> bool | None:
     needs = t["columns"][column - 1]["needs"]
     if not needs:
         return None
-    if len(needs) == len(have):
-        return all(h >= n for h, n in zip(have, needs))
-    met = [h >= needs[0] for h in have]
-    return True if all(met) else False if not any(met) else None
+    if len(needs) != len(have):
+        needs = [needs[0]] * len(have)
+    return all(h >= n for h, n in zip(have, needs))
+
+
+def kind(research: dict) -> str:
+    """A research's kind, the same in every tree (its icon's name: "FirestoneEffect")."""
+    return (research.get("icon") or research["name"]).rsplit(".", 1)[0]
+
+
+def kinds(data: dict | None = None) -> list[tuple[str, str]]:
+    """Every kind with a label: its most common name, then any other name it goes by."""
+    names: dict[str, Counter] = {}
+    for t in (data or load())["trees"]:
+        for r in researches(t):
+            names.setdefault(kind(r), Counter())[r["name"]] += 1
+    out = []
+    for k, c in names.items():
+        ordered = [n for n, _ in c.most_common()]
+        out.append((k, " / ".join(ordered)))
+    return sorted(out, key=lambda kv: kv[1].lower())
+
+
+def _blockers(t: dict, column: int, levels: list[int]) -> list[dict]:
+    """The researches to raise before `column` opens: those under the level they need in the first locked
+    column's previous column. Empty when the column is open."""
+    for c in range(2, column + 1):
+        if column_open(t, c, levels) is False:
+            prev = t["columns"][c - 2]["research"]
+            needs = t["columns"][c - 1]["needs"] or [0]
+            if len(needs) != len(prev):
+                needs = [needs[0]] * len(prev)
+            return [r for r, n in zip(prev, needs) if _level(levels, r) < n]
+    return []
+
+
+def _level(levels: list[int], r: dict) -> int:
+    return levels[r["slot"]] if r["slot"] < len(levels) else 0
+
+
+def rank(t: dict, levels: list[int] | None, priority: list[str]) -> list[int]:
+    """Slots to research, best first. Each priority kind in turn: its research when its column is open, else
+    what unlocks it. Without levels (not sent yet) only the priorities' order is known."""
+    rows = researches(t)
+    if levels is None:
+        return [r["slot"] for k in priority for r in rows if kind(r) == k]
+    out: list[int] = []
+    for k in priority:
+        for r in rows:
+            if kind(r) != k or _level(levels, r) >= r["max_level"]:
+                continue
+            block = _blockers(t, r["column"], levels)
+            for x in block or [r]:
+                if x["slot"] not in out and _level(levels, x) < x["max_level"]:
+                    out.append(x["slot"])
+    return out
+
+
+def _plain(text: str) -> str:
+    return re.sub(r"[^a-z]", "", text.lower())
+
+
+def match(t: dict, text: str, cutoff: float = 0.75) -> dict | None:
+    """The tree's research a card's name stands for, or None when nothing is close enough."""
+    got = _plain(text)
+    if len(got) < 4:
+        return None
+    best, score = None, cutoff
+    for r in researches(t):
+        s = SequenceMatcher(None, got, _plain(r["name"])).ratio()
+        if s > score:
+            best, score = r, s
+    return best
