@@ -49,7 +49,7 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 
 | Task | What happens |
 |---|---|
-| Map missions | Collects finished missions; starts new ones longest-first (or shortest-first) while squads are idle, remembering where each mission's pin is and looking under the bars too. Comes back when the first mission ends (by the server's own end times) and as soon as the game brings a fresh set of missions (every 6 hours) |
+| Map missions | Collects finished missions; starts new ones longest-first (or shortest-first) while squads are idle, remembering where each mission's pin is and looking under the bars too. Comes back when the first mission ends (by the server's own end times) and as soon as the game brings a fresh set of missions (every 6 hours). During events that bring special missions (World Domination) it looks at the map every 5 minutes and takes them, even with every squad out; the Bot tab counts how many appeared, were taken by the bot or by you, and were missed |
 | Daily rewards | Free mystery box, daily check-in and the Oracle's gift |
 | Quests | Claims finished daily and weekly quests; once the game lists none left to claim, it stops looking until the next daily reset |
 | Battle pass | Claims every reached battle pass reward, golden and free |

@@ -139,9 +139,14 @@ class MapState:
 
     PATH = ROOT / "data" / "map_speed.json"
 
-    def __init__(self, path: Path | None = None):
+    def __init__(self, path: Path | None = None, specials=None):
         self.path = path or self.PATH
         self.idle: dict[int, int] | None = None
+        # Special missions (an event's, "M": 1) waiting now: {mission id: when first listed}. `specials` (a
+        # SpecialLog) keeps when each appears, is taken or is missed; `bot_acting` says who took it.
+        self.special: dict[int, float] = {}
+        self.specials = specials
+        self.bot_acting = False
         self.running: dict[int, tuple[float, float]] | None = None   # {mission id: (start, server duration)}
         # A list brought missions that weren't waiting before: the game fetches a new list by itself every
         # 6 hours (seen 2026-12-20 at 22:10), and the bot should start them then, not at its next planned visit.
@@ -150,6 +155,16 @@ class MapState:
             self.speed = float(json.loads(self.path.read_text())["speed"])
         except (OSError, ValueError, KeyError, TypeError):
             self.speed = 1.0
+
+    def _list_specials(self, listed: set[int], t: float) -> None:
+        for mission in listed - set(self.special):
+            self.special[mission] = t
+            if self.specials is not None:
+                self.specials.add("seen", mission, t=t)
+        for mission in set(self.special) - listed:
+            del self.special[mission]
+            if self.specials is not None:
+                self.specials.add("missed", mission, t=t)
 
     @property
     def ends(self) -> dict[int, float] | None:
@@ -174,12 +189,21 @@ class MapState:
     def on_message(self, msg: Message) -> None:
         if not msg.incoming:
             return
-        if msg.name in ("LoadMapMissionsReply", "DoMapMissionsRefreshReply") and msg.data \
-                and isinstance(msg.data[0], dict):
+        if msg.name == "GetMiniEventReply" and self.specials is not None:
+            from firebot_web.analytics.specials import event_window
+            window = event_window(msg.data or [])
+            if window:
+                self.specials.keep_event(*window)
+            return
+        # The server also pushes a list by itself (ReloadMapMissionsReply): seen 2026-12-23 at 10:00, bringing
+        # an event's special mission the bot then never knew about.
+        if msg.name in ("LoadMapMissionsReply", "DoMapMissionsRefreshReply", "ReloadMapMissionsReply") \
+                and msg.data and isinstance(msg.data[0], dict):
             data = msg.data[0]
             before = self.idle
-            self.idle = {int(m["T"]): int(m.get("D", 0)) for m in data.get("currentMissions", [])
-                         if isinstance(m, dict) and "T" in m}
+            listed = [m for m in data.get("currentMissions", []) if isinstance(m, dict) and "T" in m]
+            self.idle = {int(m["T"]): int(m.get("D", 0)) for m in listed}
+            self._list_specials({int(m["T"]) for m in listed if m.get("M")}, msg.t)
             # Before any list (the app restarted while the game kept running, seen 2026-12-21 at 04:10) every
             # waiting mission counts as new: one visit too many at worst, never a refresh slept through.
             if set(self.idle) - set(before or ()):
@@ -191,6 +215,14 @@ class MapState:
         mission = _first_int(msg.data)
         if mission is None:
             return
+        if msg.name in ("StartMapMissionReply", "DoMapMissionSpeedUpReply") and mission in self.special:
+            # A special mission is taken with Start, or at once with its free Speed up (the player's way,
+            # 2026-12-23: no Start was sent).
+            del self.special[mission]
+            if self.specials is not None:
+                self.specials.add("taken", mission, "bot" if self.bot_acting else "you", msg.t)
+            if msg.name == "DoMapMissionSpeedUpReply" and self.idle is not None:
+                self.idle.pop(mission, None)
         if msg.name == "StartMapMissionReply":
             duration = self.idle.pop(mission, None) if self.idle is not None else None
             if self.running is not None:
@@ -655,7 +687,8 @@ class GameSocket:
         self.last_frame = time.time()             # when the last message to or from the game was seen
         self.last_empowerment: float | None = None   # start of the current run, see last_empowerment
         self.guardian: int | None = None          # the active guardian, see run_guardian (live data only)
-        self.map = MapState()
+        from firebot_web.analytics.specials import SpecialLog
+        self.map = MapState(specials=SpecialLog())
         self.mail = MailState()
         self.warfront = WarfrontState()
         self.daily = DailyClaims()
@@ -715,6 +748,7 @@ class GameSocket:
             self.last_player_action = now
             self.player_commands.append(msg.name)
         self.recent.append(msg)
+        self.map.bot_acting = self.bot_busy
         self.map.on_message(msg)
         self.warfront.on_message(msg)
         self.daily.on_message(msg)

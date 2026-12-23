@@ -846,5 +846,16 @@
  "the experience on the profile couldn't be read": "Dalegh Qeq laDlu'laHbe'",
  "Forecast": "pIq ghot",
  "Trend of the last {0} runs: about {1} stages a day": "Qeb {0} Qav ghot: {1} patlh jaj Hoch",
- "Trend of the last {0} runs": "Qeb {0} Qav ghot"
+ "Trend of the last {0} runs": "Qeb {0} Qav ghot",
+ "During some events (World Domination) a short special mission with a gift pin appears on the map at random moments. While the event runs the bot looks at the map every 5 minutes and takes them.": "World Domination lopDaq, Qu' le' ngaj tu'lu' pu'jInDaq. lop taHvIS, 5 tup Hoch pu'jIn legh bot 'ej Qu' tlhap.",
+ "Last one appeared {0}.": "Qav Qu' {0} narghta'.",
+ "Special map missions": "pu'jIn Qu' le'",
+ "The event ended {0}.": "{0} rInta' lop.",
+ "The event runs until {0}.": "{0} rIn lop.",
+ "on the map now": "DaH pu'jInDaq",
+ "taken by the bot": "bot tlhap",
+ "taken by you": "SoH tlhap",
+ "took special mission {0} with the free speed-up": "Qu' le' {0} tlhap, Do' chel 'ach Huch Hutlh",
+ "appeared": "narghta'",
+ "missed": "chIlta'"
 }
