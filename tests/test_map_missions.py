@@ -267,8 +267,24 @@ def test_squads_running_out_mid_run_leave_only_the_special_to_open(monkeypatch, 
                     idle={5: 1800, 7: 1200, 9: 600, 69: 285}, squads=1)
     game.socket.map.special = {69: 0.0}
     game.reports = []
-    patch_vision(monkeypatch, game, candidates=[])
+    patch_vision(monkeypatch, game, candidates=[(400, 300), (600, 500), (800, 200)])
     t._start_idle(game, framed=True)
     assert game.started == [5]
-    assert game.clicks == [(400, 300), (727, 600)]      # nothing opened once the squad was out
+    assert game.clicks == [(400, 300), (727, 600)]      # nothing opened once the squad was out, nor when looking
     assert not any("not a mission with a free Start" in r for r in game.reports)
+
+
+def test_a_preview_found_while_a_special_waits_and_squads_are_out_is_kept_for_a_look(monkeypatch, tmp_path):
+    # The special's preview hasn't been seen yet (2026-12-23): a mission found by looking that the bot can't take
+    # is saved, a few per run, so its buttons can be learnt.
+    t = make_task(monkeypatch, tmp_path)
+    game = FakeGame({(638, 365): (69, 6), (700, 545): (7, 20)}, idle={69: 342}, squads=0)
+    game.socket.map.special = {69: 0.0}
+    game.reports = []
+    patch_vision(monkeypatch, game, candidates=[(638, 365), (700, 545)])
+    t._start_idle(game, framed=True)
+    shots = [r for r in game.reports if "map-special-candidate" in r]
+    assert len(shots) == 2 and "69" in shots[0]
+    game.reports.clear()
+    t._start_idle(game, framed=True)                    # 5 minutes later, same special: no more shots
+    assert not any("map-special-candidate" in r for r in game.reports)
