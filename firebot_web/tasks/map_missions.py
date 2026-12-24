@@ -37,7 +37,6 @@ LABEL_MIN_SCORE = 0.8
 LABEL_MIN_SCORE_HOME = 0.65   # at its home spot a long running list can cover part of the label
 PINS_FILE = ROOT / "data" / "map_pins.json"   # mission id -> where its pin is on the framed map
 PIN_NEAR = 20
-SPECIAL_EVERY = timedelta(minutes=5)   # how often the map is looked at while an event brings special missions
 # Fully zoomed out the world still doesn't fit between the screen's bars: the bottom coast hides under the
 # banners and the northern islands under the currencies. Pins are looked for in three views: framed, the
 # map raised by 200 px and lowered by 200 px. Drags move the map exactly; each view is checked against the
@@ -588,13 +587,9 @@ class MapMissions(Task):
         return after_timer(timedelta(seconds=max(30.0, min(ends.values()) - time.time())), self.settings)
 
     def _next_run(self, game: Game) -> datetime:
-        due = self._planned(game)
-        state = getattr(game.socket, "map", None)
-        log = getattr(state, "specials", None)
-        if log is not None and log.event_on() or getattr(state, "special", None):
-            # An event brings special missions at random for a short while: look every few minutes.
-            due = min(due, datetime.now() + SPECIAL_EVERY)
-        return due
+        # A special ("Mystery") mission comes with the 6-hourly set of missions, like the others (the player,
+        # 2026-12-24): no extra looks for it. It waits for a free squad, which the end times already bring.
+        return self._planned(game)
 
     def _planned(self, game: Game) -> datetime:
         state = getattr(game.socket, "map", None)
