@@ -162,6 +162,20 @@ def test_a_stale_end_time_is_forgotten(tmp_path):
     assert 1 not in state.running and abs((nxt - datetime.now()).total_seconds() - (1200 - 170)) < 5
 
 
+def test_a_waiting_special_mission_does_not_bring_the_task_back_sooner(tmp_path):
+    """A special (Mystery) mission comes with the 6-hourly set (2026-12-24): no 5-minute looks for it."""
+    import time
+    from datetime import datetime
+    from firebot_web.net.socket import MapState
+
+    state = MapState(path=tmp_path / "speed.json")
+    state.running = {1: (time.time() - 600, 3600)}                     # ends in 50 minutes
+    state.special = {69: time.time()}
+    game = SimpleNamespace(socket=SimpleNamespace(map=state))
+    nxt = MapMissions()._next_run(game)
+    assert (nxt - datetime.now()).total_seconds() > 2400
+
+
 def test_a_wrong_saved_pin_is_forgotten_and_the_mission_found_by_looking(monkeypatch, tmp_path):
     # 2026-12-11: mission 26 was saved at (333, 275) but its pin showed at (613, 411); the bot tried the old
     # place, found nothing, and stopped since every waiting mission was "known". It must look instead.

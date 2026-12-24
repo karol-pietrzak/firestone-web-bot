@@ -1,5 +1,5 @@
-"""Special map missions: the short ones an event puts on the map (World Domination, seen 2026-12-23). The
-server marks them with "M" in its mission list, the number of mystery boxes they give ({"T": 69, "Q": 0,
+"""Special map missions ("Mystery mission"): they come with the 6-hourly set of missions, not at random during
+an event (the player, 2026-12-24). The server marks them with "M" in its mission list, the number of mystery boxes they give ({"T": 69, "Q": 0,
 "D": 342, "M": 4}); the map shows them as an orange pin with a gift, the preview as a "Mystery mission". They
 are ordinary missions: one squad starts them, and they stay listed until taken. Each one is kept in data/special_missions.jsonl when it appears, when
 it is taken (by the bot or by the player) and when it leaves the list untaken, for the count on the Bot tab.

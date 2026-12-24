@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.53.4 — 2026-12-24
+
+### Changed
+- Map missions: the bot no longer looks at the map every 5 minutes for special (Mystery) missions. They come with the fresh set of missions every 6 hours, like the others, so the bot checks when that set arrives and when a squad comes back.
+
 ## 0.53.3 — 2026-12-23
 
 ### Fixed
