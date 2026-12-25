@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.54.4 — 2026-12-25
+
+### Fixed
+- War machine crews: a machine whose whole crew moves to other machines is left empty for a moment, and the game then shows a "Select crew" button instead of its pencil. The bot didn't know that button and stopped ("no crew button"). It now uses it.
+
 ## 0.54.3 — 2026-12-25
 
 ### Fixed
