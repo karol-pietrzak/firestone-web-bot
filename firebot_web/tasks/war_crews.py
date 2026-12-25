@@ -37,8 +37,27 @@ SQUAD_SAVE = (767, 56)
 SQUAD_CLOSE = (1226, 38)
 CREW_SAVE = (1114, 144)
 CREW_CLOSE = (1238, 30)
-# The pencil of the machine on each squad spot (spotIndex in the game's data).
+# The pencil of the machine on each squad spot (spotIndex in the game's data), with 4 seats. Each extra seat
+# (engineer level 30, 60) widens the crew row and moves the pencil right (by 26 px at 5 seats, seen 2026-12-25):
+# it is looked for along its row.
 PENCILS = {0: (836, 585), 1: (836, 390), 2: (425, 683), 3: (404, 293), 4: (383, 488)}
+PENCIL_REACH = 80
+
+
+def find_pencil(img: np.ndarray, spot: int) -> tuple[int, int] | None:
+    """The centre of the green pencil on a squad spot's crew row, from its 4-seat place to PENCIL_REACH right."""
+    x, y = PENCILS[spot]
+    x1, y1, x2, y2 = x - 30, y - 24, x + PENCIL_REACH + 30, y + 24
+    mask = v._green_mask(cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)).astype(np.uint8)
+    n, _, stats, centroids = cv2.connectedComponentsWithStats(mask)
+    # The pencil is the first pencil-sized green shape from the left: the grass right of the row is green too.
+    blobs = [centroids[i] for i in range(1, n)
+             if stats[i][4] >= 600 and 30 <= stats[i][2] <= 56 and 30 <= stats[i][3] <= 60
+             and stats[i][4] / (stats[i][2] * stats[i][3]) > 0.6]
+    if not blobs:
+        return None
+    cx, cy = min(blobs, key=lambda c: c[0])
+    return x1 + int(cx), y1 + int(cy)
 SELECTED = [(422 + 107 * i, 170) for i in range(6)]   # "Selected heroes" cards, left to right (up to 6 seats)
 SELECTED_AREA = (370, 118, 900, 222)
 LIST_AREA = (300, 330, 1250, 600)
@@ -173,10 +192,10 @@ class WarMachineCrews(Task):
             raise CrewError("the Squad screen did not open")
 
     def _open_crew(self, game: Game, spot: int) -> np.ndarray:
-        x, y = PENCILS[spot]
-        if not v.is_green(game.shot(), (x - 18, y - 18, x + 18, y + 18)):   # the pencils are too small to find
+        at = find_pencil(game.shot(), spot)
+        if at is None:
             raise CrewError(f"no crew button on squad spot {spot}")
-        game.click((x, y), wait=1.5)
+        game.click(at, wait=1.5)
         if not game.wait_for("wm_crew", timeout=4):
             raise CrewError("the crew window did not open")
         return game.shot()

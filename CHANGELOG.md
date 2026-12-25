@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.54.1 — 2026-12-25
+
+### Fixed
+- War machine crews with 5 seats: the crew rows on the Squad screen are wider, so the green pencil that opens a machine's crew sits further right, and the bot missed it ("the crew window did not open"). The bot now looks for the pencil along the row. Nothing was changed in the game when it failed.
+
 ## 0.54.0 — 2026-12-25
 
 ### Added
