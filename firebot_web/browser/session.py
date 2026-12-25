@@ -325,6 +325,11 @@ class GameSession:
         x, y = self.canvas.to_page(cx, cy)
         self.page.mouse.click(x, y)
 
+    def hover(self, cx: float, cy: float) -> None:
+        """Move the page's (synthetic) mouse to a canvas-relative point without clicking."""
+        x, y = self.canvas.to_page(cx, cy)
+        self.page.mouse.move(x, y)
+
     def hold(self, cx: float, cy: float, seconds: float) -> None:
         x, y = self.canvas.to_page(cx, cy)
         self.page.mouse.move(x, y)

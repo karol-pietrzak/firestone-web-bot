@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.54.3 — 2026-12-25
+
+### Fixed
+- War machine crews: after taking a hero off a machine, the next hero slid under the mouse, and the game drew that card highlighted, so the bot didn't recognise it ("hero not found"). The mouse now rests on an empty part of the window after each click.
+
 ## 0.54.2 — 2026-12-25
 
 ### Fixed

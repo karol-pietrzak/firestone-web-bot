@@ -103,6 +103,13 @@ class Game:
         self.session.click(point[0] * sx, point[1] * sy)
         self.sleep(self.delay if wait is None else wait)
 
+    def hover(self, point: tuple[int, int], wait: float = 0.3) -> None:
+        """Move the mouse there without clicking: the game highlights the card under it, which can spoil a match."""
+        self._check()
+        sx, sy = self._scale()
+        self.session.hover(point[0] * sx, point[1] * sy)
+        self.sleep(wait)
+
     def drag(self, start: tuple[int, int], end: tuple[int, int], wait: float = 0.8) -> None:
         self._check()
         sx, sy = self._scale()
