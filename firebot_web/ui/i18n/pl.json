@@ -866,5 +866,6 @@
  "Remove": "Usuń",
  "Research first": "Najpierw badaj",
  "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "Najważniejsze na górze, jedna lista dla wszystkich drzew. Gdy któreś jest jeszcze zablokowane, bot najpierw bada to, co je odblokowuje. Badania spoza listy idą potem, od lewej do prawej.",
- "special mission: {0}": "misja specjalna: {0}"
+ "special mission: {0}": "misja specjalna: {0}",
+ "Engineer level {0}: up to {1} heroes on each machine.": "Poziom inżyniera {0}: do {1} bohaterów na każdej maszynie."
 }

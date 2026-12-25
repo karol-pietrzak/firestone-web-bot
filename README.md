@@ -185,7 +185,8 @@ button shows it.
 
 ![War machine crews: the crew now and the best crew for your jewels](docs/screenshots/crews.png)
 **War machines → War machine crews**: the crew each machine has and the one your jewels and priority make best; **Apply
-best crews now** puts them on.
+best crews now** puts them on. A machine takes 4 heroes, 5 from engineer level 30 and 6 from level 60 (worked out
+from the machines' experience); a new seat is filled on every machine that has a crew.
 
 ![Goal: Titan map missions: gear power now, the enchants and seals that reach 5 billion, with dates](docs/screenshots/goal-titan.png)
 **Analytics → Goal: Titan map missions**: the way to 5,000,000,000 gear power, where the game unlocks Titan map

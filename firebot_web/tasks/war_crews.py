@@ -39,7 +39,7 @@ CREW_SAVE = (1114, 144)
 CREW_CLOSE = (1238, 30)
 # The pencil of the machine on each squad spot (spotIndex in the game's data).
 PENCILS = {0: (836, 585), 1: (836, 390), 2: (425, 683), 3: (404, 293), 4: (383, 488)}
-SELECTED = [(422 + 107 * i, 170) for i in range(5)]   # "Selected heroes" cards, left to right
+SELECTED = [(422 + 107 * i, 170) for i in range(6)]   # "Selected heroes" cards, left to right (up to 6 seats)
 SELECTED_AREA = (370, 118, 900, 222)
 LIST_AREA = (300, 330, 1250, 600)
 FACE = (-38, -22, 18, 20)             # the face on a hero card, clear of its stars, tick and level

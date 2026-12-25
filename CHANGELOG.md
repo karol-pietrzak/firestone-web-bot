@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.54.0 — 2026-12-25
+
+### Added
+- War machine crews follow the engineer level: a machine takes 4 heroes, 5 from engineer level 30 and 6 from level 60. The bot works out the engineer level from the war machines' experience, including upgrades made since the game loaded, and fills the new seat on every machine that has a crew. The War machines tab shows the engineer level and the number of seats.
+
 ## 0.53.4 — 2026-12-24
 
 ### Changed

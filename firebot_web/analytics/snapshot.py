@@ -42,7 +42,7 @@ class SnapshotStore:
 
     def on_message(self, msg: Message) -> None:
         # Besides the snapshot itself, what the player changes before the next one (for the crew advice):
-        # the war machine crews they save, and jewels and soulstones they enchant (hero, slot).
+        # the war machine crews they save, jewels and soulstones they enchant (hero, slot) and machine upgrades.
         if msg.incoming and msg.name in KEEP:
             name, data = msg.name, msg.data
         elif not msg.incoming and msg.name == "ChangeWarMachinesFormation":
@@ -54,6 +54,14 @@ class SnapshotStore:
                 return
             name = "JewelEnchants" if msg.name == "EnchantJewelReply" else "SoulstoneEnchants"
             data = (self.get(name) or []) + [[hero, slot]]
+        elif msg.incoming and msg.name == "WarMachineComponentUpgradeReply":
+            # A war machine upgraded since the load: [machine id, upgrades], 100 xp each (for the engineer level).
+            try:
+                machine, count = str(int(msg.data[0])), int(msg.data[1])
+            except (TypeError, ValueError, IndexError):
+                return
+            name, data = "MachineUpgrades", dict(self.get("MachineUpgrades") or {})
+            data[machine] = data.get(machine, 0) + count
         else:
             return
         bases = self._measure(data) if name == "StartCampaignBattleReply" else None
@@ -66,6 +74,7 @@ class SnapshotStore:
                 self.messages.pop("SoulstoneEnchants", None)
             if name == "LoadWarfrontReply":
                 self.messages.pop("ChangeWarMachinesFormation", None)
+                self.messages.pop("MachineUpgrades", None)
             self.updated = time.time()
             self.path.parent.mkdir(exist_ok=True)
             tmp = self.path.with_suffix(".tmp")
