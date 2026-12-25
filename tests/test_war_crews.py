@@ -41,6 +41,17 @@ def test_every_squad_spot_has_its_crew_button():
     assert not any(v.is_green(crew, (x - 18, y - 18, x + 18, y + 18)) for x, y in PENCILS.values())
 
 
+def test_the_crew_buttons_are_found_along_their_rows_with_more_seats():
+    from firebot_web.tasks.war_crews import PENCILS, find_pencil
+    four, five, crew = load("wm_squad"), load("wm_squad_five_seats"), load("wm_crew")
+    for spot, (x, y) in PENCILS.items():
+        at = find_pencil(four, spot)
+        assert at and abs(at[0] - x) <= 8 and abs(at[1] - y) <= 8, (spot, at)
+        at = find_pencil(five, spot)                 # 5 seats (engineer level 30): 26 px further right
+        assert at and abs(at[0] - x - 26) <= 8 and abs(at[1] - y) <= 8, (spot, at)
+        assert find_pencil(crew, spot) is None
+
+
 def test_a_hero_on_no_machine_is_learnt_by_elimination(tmp_path):
     # Seen 2026-12-19: Kramatak (40) had never sat on a machine, so his portrait was never learnt and the
     # crews change failed every hour. Sentinel's crew: Asmondai, Yamanoth, Valerius; free: Kramatak, Belien.
