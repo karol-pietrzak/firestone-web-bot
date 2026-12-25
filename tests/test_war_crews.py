@@ -66,3 +66,24 @@ def test_a_hero_on_no_machine_is_learnt_by_elimination(tmp_path):
     assert portraits.learn_unknown(img, {12, 39, 8, 15, 40}) == 40
     assert find_face(img, portraits.get(40), LIST_AREA) == (471, 390)
     assert portraits.learn_unknown(img, {12, 39, 8, 15, 40}) is None        # nothing left to learn
+
+
+def test_five_seats_crew_window_and_several_unseen_heroes_going_onto_one_machine(tmp_path):
+    # Seen 2026-12-25, engineer level 30: the "Selected heroes" row has 5 seats and a padlock, starting further
+    # left; the healer (Sentinel: Asmondai, Yamanoth, Valerius, Boris) was to take three heroes never seen.
+    from firebot_web.tasks.war_crews import face, list_cards, selected_cards
+    img = load("wm_crew_five_seats")
+    assert selected_cards(4)[0] == (422, 170) and selected_cards(5)[0] == (368, 170) and len(selected_cards(6)) == 6
+    portraits = Portraits(tmp_path)
+    portraits.learn(img, [12, 39, 8, 0], seats=5)
+    assert find_face(img, portraits.get(12), SELECTED_AREA) == (368, 170)
+    cards = list_cards(img)
+    assert len(cards) == 11
+    crew = {find_face(img, portraits.get(h), LIST_AREA) for h in (12, 39, 8, 0)}
+    assert None not in crew and len(crew) == 4                          # the crew shows in the list too
+    others = [c for c in cards if all(abs(c[0] - x) > 30 or abs(c[1] - y) > 30 for x, y in crew)]
+    for code, card in zip((100, 101, 102, 103), others):                 # four free heroes seen before
+        cv2.imwrite(str(tmp_path / f"{code}.png"), face(img, card))
+    shown = {12, 39, 8, 0, 100, 101, 102, 103, 16, 17, 25}
+    assert portraits.unknown_cards(img, shown) == others[4:]             # the three cards left
+    assert portraits.unknown_cards(img, shown | {26}) is None            # the count disagrees: no guess

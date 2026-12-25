@@ -58,8 +58,15 @@ def find_pencil(img: np.ndarray, spot: int) -> tuple[int, int] | None:
         return None
     cx, cy = min(blobs, key=lambda c: c[0])
     return x1 + int(cx), y1 + int(cy)
-SELECTED = [(422 + 107 * i, 170) for i in range(6)]   # "Selected heroes" cards, left to right (up to 6 seats)
-SELECTED_AREA = (370, 118, 900, 222)
+# "Selected heroes": a card per seat and a padlock for the next one (none at 6 seats), 107 px apart and centred
+# on x 636 (seen 2026-12-25: at 4 seats the first card is at 422, at 5 at 369).
+SELECTED_AREA = (310, 118, 960, 222)
+
+
+def selected_cards(seats: int = 4) -> list[tuple[int, int]]:
+    """Centres of the "Selected heroes" cards, left to right, for a machine with this many seats."""
+    cards = min(seats + 1, 6)
+    return [(round(636 - 107 * (cards - 1) / 2 + 107 * i), 170) for i in range(seats)]
 LIST_AREA = (300, 330, 1250, 600)
 FACE = (-38, -22, 18, 20)             # the face on a hero card, clear of its stars, tick and level
 MATCH = 0.85
@@ -100,10 +107,10 @@ class Portraits:
         path = self.folder / f"{hero}.png"
         return cv2.imread(str(path)) if path.exists() else None
 
-    def learn(self, img: np.ndarray, heroes: list[int]) -> None:
+    def learn(self, img: np.ndarray, heroes: list[int], seats: int = 4) -> None:
         """Keep the portraits of a crew shown in the game's own order (just after a load)."""
         self.folder.mkdir(parents=True, exist_ok=True)
-        for hero, centre in zip(heroes, SELECTED):
+        for hero, centre in zip(heroes, selected_cards(seats)):
             if self.get(hero) is None:
                 cv2.imwrite(str(self.folder / f"{hero}.png"), face(img, centre))
 
@@ -126,6 +133,19 @@ class Portraits:
         cv2.imwrite(str(self.folder / f"{missing[0]}.png"), face(img, left[0]))
         return missing[0]
 
+    def unknown_cards(self, img: np.ndarray, shown: set[int]) -> list[tuple[int, int]] | None:
+        """The list's cards no known portrait of the heroes shown matches, or None when the count disagrees with
+        the heroes shown whose portrait isn't known."""
+        missing = [h for h in shown if self.get(h) is None]
+        cards = list_cards(img)
+        if len(cards) != len(shown):
+            return None
+        found = [find_face(img, self.get(h), LIST_AREA) for h in shown if h not in missing]
+        if None in found:
+            return None
+        left = [c for c in cards if all(abs(c[0] - x) > 30 or abs(c[1] - y) > 30 for x, y in found)]
+        return left if len(left) == len(missing) else None
+
     def forget(self) -> None:
         for f in self.folder.glob("*.png"):
             f.unlink()
@@ -145,6 +165,7 @@ class WarMachineCrews(Task):
         super().__init__(settings)
         self.portraits = portraits or Portraits()
         self.owned: set[int] = set()
+        self.seats = 4
 
     def run(self, game: Game) -> datetime:
         later = datetime.now() + self.EVERY
@@ -159,6 +180,7 @@ class WarMachineCrews(Task):
         got = advice.inputs(store)
         self.owned = {int(h["code"]) for h in got[0]} if got else set()
         target = {m["code"]: m["codes_best"] for m in plan["machines"]}
+        self.seats = plan.get("seats") or max((len(c) for c in crews.values()), default=4)
         moving_in = {h for code in target for h in set(target[code]) - set(crews.get(code, []))}
         seated = {h for crew in crews.values() for h in crew}
         unknown = [h for h in moving_in if self.portraits.get(h) is None and h in seated]   # the rest: by elimination
@@ -218,7 +240,7 @@ class WarMachineCrews(Task):
                 continue
             img = self._open_crew(game, spots[code])
             if fresh:
-                self.portraits.learn(img, crews[code])
+                self.portraits.learn(img, crews[code], self.seats)
             for hero in leaving:
                 portrait = self.portraits.get(hero)
                 at = find_face(game.shot(), portrait, SELECTED_AREA) if portrait is not None else None
@@ -232,16 +254,29 @@ class WarMachineCrews(Task):
             if not arriving:
                 continue
             img = self._open_crew(game, spots[code])
+            unseen: list[tuple[int, int]] = []
             if self.owned and any(self.portraits.get(h) is None for h in arriving):
                 free = self.owned - {h for crew in now.values() for h in crew}
-                learnt = self.portraits.learn_unknown(img, set(now.get(code, [])) | free)
+                shown = set(now.get(code, [])) | free
+                learnt = self.portraits.learn_unknown(img, shown)
                 if learnt is not None:
                     report(game, f"[crews] learnt {advice.hero_name(learnt)}'s portrait from the free heroes")
-            for hero in arriving:
-                portrait = self.portraits.get(hero)
-                at = find_face(game.shot(), portrait, LIST_AREA) if portrait is not None else None
+                missing = {h for h in shown if self.portraits.get(h) is None}
+                if missing and missing <= set(arriving):
+                    # Several heroes never seen, all going onto this machine (seen 2026-12-25 with a new seat on
+                    # each machine): who is who doesn't matter, the cards no known portrait matches are theirs.
+                    # What the game saves checks it; their portraits are learnt after the next load.
+                    unseen = self.portraits.unknown_cards(img, shown) or []
+            for hero in [h for h in arriving if self.portraits.get(h) is not None]:
+                at = find_face(game.shot(), self.portraits.get(hero), LIST_AREA)
                 if at is None:
                     raise CrewError(f"hero {hero} not found among the free heroes")
+                game.click(at, wait=1.0)
+                now.setdefault(code, []).append(hero)
+            rest = [h for h in arriving if self.portraits.get(h) is None]
+            if rest and len(unseen) != len(rest):
+                raise CrewError(f"hero {rest[0]} not found among the free heroes")
+            for hero, at in zip(rest, unseen):
                 game.click(at, wait=1.0)
                 now.setdefault(code, []).append(hero)
             self._save_crew(game)

@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.54.2 — 2026-12-25
+
+### Fixed
+- War machine crews with 5 seats: in a machine's crew window the "Selected heroes" row starts further left, so the bot didn't find the first hero there ("hero not found"). It now places the row by the number of seats.
+- War machine crews: several heroes the bot has never seen can now go onto the same machine together (it used to learn only one new hero at a time). They are the cards no known portrait matches; what the game saves is checked as always.
+
 ## 0.54.1 — 2026-12-25
 
 ### Fixed
