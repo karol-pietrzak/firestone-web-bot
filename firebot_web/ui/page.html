@@ -2054,7 +2054,8 @@ function showCrews(c) {
     measured: 'Strength is each machine\'s damage per crew point, measured in the campaign battles against the weakest enemies (100% = the strongest). The strongest damage heroes go on the strongest machines; the healer counts by its damage too, so you can move it up in Machine priority above.',
     order: 'Machines in your priority (above): each takes the best heroes left for its job, the first one first. Strength is the measured damage per crew point (? = not measured yet).',
     classic: 'Machine damage isn\'t measured yet (it is after the next campaign battle against weak enemies, like the daily missions\' first ones): until then Thunderclap gets the most damage and Goliath the most toughness.'};
-  $('#crew-note').textContent = how[c.ranked_by || 'classic'] + ' ' + (c.spare.length ? 'Not on a machine: ' + c.spare.join(', ') + '. ' : '') +
+  $('#crew-note').textContent = how[c.ranked_by || 'classic'] + ' ' +
+    (c.engineer ? `Engineer level ${c.engineer}: up to ${c.seats} heroes on each machine.` + ' ' : '') + (c.spare.length ? 'Not on a machine: ' + c.spare.join(', ') + '. ' : '') +
     'From the heroes\' jewels (each jewel point adds to the machine\'s stats, 40% more in the hero\'s own role); ' +
     'Goliath\'s toughness is health against the enemy attack minus its armour. ' + c.armour_note +
     ' Updated whenever you enchant a jewel or save crews; new jewels from chests show after Refresh data.';

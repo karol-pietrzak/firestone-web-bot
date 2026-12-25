@@ -866,5 +866,6 @@
  "Remove": "teq",
  "Research first": "wa'DIch yIQul",
  "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "potlh law' wa'DIch, Hoch Sor wa' tetlh. ngaQ wa' vaj ngaQHa'moHwI' wa'DIch Qul bot. tetlhDaq ghobe' Qul tlha', poS vo' nIH.",
- "special mission: {0}": "Qu' le': {0}"
+ "special mission: {0}": "Qu' le': {0}",
+ "Engineer level {0}: up to {1} heroes on each machine.": "jonwI' patlh {0}: Dujmey Hoch {1} SuvwI'pu' law' tu'lu'."
 }

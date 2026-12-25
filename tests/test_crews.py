@@ -191,3 +191,45 @@ def test_the_snapshot_measures_the_machines_after_a_battle(tmp_path):
     r = crews.from_store(store)
     assert r["ranked_by"] == "measured" and r["changes"]          # machine 4 is far stronger: it gets the best
     assert crews.from_store(store, "Thunderclap")["ranked_by"] == "order"
+
+
+# --- seats by engineer level (wiki "Engineer": 4, 5 from level 30, 6 from level 60; 2026-12-25) ---------------
+
+def test_engineer_level_and_seats():
+    assert crews.machine_level(0) == 1 and crews.machine_level(100) == 2 and crews.machine_level(17000) == 50
+    assert crews.engineer_level(37699) == 29 and crews.engineer_level(37700) == 30      # 600 + 50 per level
+    assert [crews.seats_for(n) for n in (1, 29, 30, 59, 60, 80)] == [4, 4, 5, 5, 6, 6]
+    assert crews.seats_for(None) is None
+
+
+def test_an_extra_seat_is_filled_on_every_crewed_machine():
+    formation = {2: [3, 2, 6, 1], 0: [21, 0, 4, 7], 4: [5, 8, 24, 10], 6: []}
+    assert not crews.recommend(HEROES, formation, seats=4)["changes"]
+    many = HEROES + [hero(c, damage=2) for c in (9, 11, 12)]
+    for kw in ({}, {"order": [2, 0, 4]}, {"bases": {0: 1.0, 2: 3.0, 4: 2.0}}):
+        r = crews.recommend(many, formation, seats=5, **kw)
+        best = {m["code"]: m for m in r["machines"]}
+        assert r["changes"], kw
+        assert [len(best[c]["codes_best"]) for c in (2, 0, 4, 6)] == [5, 5, 5, 0], kw   # the empty one stays empty
+
+
+def test_the_engineer_level_comes_from_the_machines_xp_and_later_upgrades(tmp_path):
+    store = SnapshotStore(tmp_path / "snap.json")
+    store.on_message(Message(1, True, "SetHeroesReply", "HeroesReplies", [{"list": HEROES}]))
+    # 8 machines: 3 at level 44 and 5 at level 50 give 37400 engineer xp (level 29), 300 short of level 30.
+    machines = [{"id": i, "code": i, "xp": 13600 if i < 3 else 17000} for i in range(8)]
+    front = {"warMachineList": machines,
+             "formationList": [{"code": 2, "warMachineHeroCodes": [3, 2, 6, 1]},
+                               {"code": 0, "warMachineHeroCodes": [21, 0, 4, 7]},
+                               {"code": 4, "warMachineHeroCodes": [5, 8, 24, 10]}]}
+    store.on_message(Message(2, True, "LoadWarfrontReply", "WarfrontReplies", [front]))
+    r = crews.from_store(store)
+    assert crews.engineer_of(store) == 29 and r["seats"] == 4 and not r["changes"]
+    for machine in (0, 1, 2):                       # three machines reach level 45 (700 xp each... in 7 upgrades)
+        for _ in range(7):
+            store.on_message(Message(3, True, "WarMachineComponentUpgradeReply", "WarfrontReplies", [str(machine), 1]))
+    assert store.get("MachineUpgrades") == {"0": 7, "1": 7, "2": 7}
+    r = crews.from_store(store)
+    assert crews.engineer_of(store) == 30 and r["seats"] == 5 and r["changes"]
+    store.on_message(Message(4, True, "LoadWarfrontReply", "WarfrontReplies", [front]))
+    assert store.get("MachineUpgrades") is None    # a fresh load already has them

@@ -198,6 +198,9 @@ Claim the loot. `next_run` = the loot timer.
 ### War machine crews (map -> campaign -> Battle formation)
 Off by default: then it runs only when asked (the Analytics tab's "Apply best crews now"). On: every hour.
 1. Nothing to do unless the crew advice (Analytics) has better crews.
+   Seats per machine: 4, 5 from engineer level 30, 6 from level 60. The engineer level comes from the machines'
+   xp (100 engineer xp per machine level; 600 xp for level 2, 50 more per level), upgrades since the load counted.
+   A machine with a crew and a free seat gets one more hero; an empty machine stays empty.
 2. Campaign: click the current mission (the map is centred on it), never its Fight button; "Battle formation"
    opens the Squad screen. Each machine has a fixed spot there and a green pencil opening "Select crew".
 3. In each machine that loses heroes: click them among its "Selected heroes" (takes them off), then the

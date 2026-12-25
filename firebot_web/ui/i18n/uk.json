@@ -866,5 +866,6 @@
  "Remove": "Прибрати",
  "Research first": "Спершу досліджувати",
  "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "Найважливіші вгорі, один список для всіх дерев. Якщо якесь ще заблоковане, бот спершу досліджує те, що його відкриває. Дослідження поза списком ідуть потім, зліва направо.",
- "special mission: {0}": "спеціальна місія: {0}"
+ "special mission: {0}": "спеціальна місія: {0}",
+ "Engineer level {0}: up to {1} heroes on each machine.": "Рівень інженера {0}: до {1} героїв на кожній машині."
 }
