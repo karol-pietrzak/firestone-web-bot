@@ -58,7 +58,10 @@ def find_pencil(img: np.ndarray, spot: int) -> tuple[int, int] | None:
              if stats[i][4] >= 600 and 30 <= stats[i][2] <= 56 and 30 <= stats[i][3] <= 60
              and stats[i][4] / (stats[i][2] * stats[i][3]) > 0.6]
     if not blobs:
-        return None
+        # A machine with nobody on it shows a wide green "Select crew" button in its row's place instead
+        # (seen 2026-12-25), centred under the machine.
+        buttons = v.find_green_buttons(img, (max(0, x - 420), y - 40, x + 60, min(img.shape[0], y + 40)))
+        return buttons[0] if buttons else None
     cx, cy = min(blobs, key=lambda c: c[0])
     return x1 + int(cx), y1 + int(cy)
 # "Selected heroes": a card per seat and a padlock for the next one (none at 6 seats), 107 px apart and centred

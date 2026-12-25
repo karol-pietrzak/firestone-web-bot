@@ -94,3 +94,11 @@ def test_the_mouse_rests_off_every_card():
     x, y = REST
     for cx, cy in selected_cards(6) + list_cards(load("wm_crew_five_seats")):
         assert abs(cx - x) > 60 or abs(cy - y) > 60
+
+
+def test_an_empty_machine_is_opened_by_its_select_crew_button():
+    from firebot_web.tasks.war_crews import find_pencil
+    img = load("wm_squad_empty_machine")
+    at = find_pencil(img, 2)                         # the healer, emptied: "Select crew" at (275, 686)
+    assert at and abs(at[0] - 275) <= 10 and abs(at[1] - 686) <= 10
+    assert all(find_pencil(img, s) for s in (0, 1, 3, 4))
