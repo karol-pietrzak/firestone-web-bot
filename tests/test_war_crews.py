@@ -87,3 +87,10 @@ def test_five_seats_crew_window_and_several_unseen_heroes_going_onto_one_machine
     shown = {12, 39, 8, 0, 100, 101, 102, 103, 16, 17, 25}
     assert portraits.unknown_cards(img, shown) == others[4:]             # the three cards left
     assert portraits.unknown_cards(img, shown | {26}) is None            # the count disagrees: no guess
+
+
+def test_the_mouse_rests_off_every_card():
+    from firebot_web.tasks.war_crews import REST, list_cards, selected_cards
+    x, y = REST
+    for cx, cy in selected_cards(6) + list_cards(load("wm_crew_five_seats")):
+        assert abs(cx - x) > 60 or abs(cy - y) > 60

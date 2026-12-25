@@ -37,6 +37,9 @@ SQUAD_SAVE = (767, 56)
 SQUAD_CLOSE = (1226, 38)
 CREW_SAVE = (1114, 144)
 CREW_CLOSE = (1238, 30)
+# Blank space of the crew window, between the two rows: the mouse rests there after a click, since the card under
+# it is drawn highlighted and the next hero sliding into that place didn't match its portrait (seen 2026-12-25).
+REST = (640, 280)
 # The pencil of the machine on each squad spot (spotIndex in the game's data), with 4 seats. Each extra seat
 # (engineer level 30, 60) widens the crew row and moves the pencil right (by 26 px at 5 seats, seen 2026-12-25):
 # it is looked for along its row.
@@ -247,6 +250,7 @@ class WarMachineCrews(Task):
                 if at is None:
                     raise CrewError(f"hero {hero} not found on {advice.MACHINE_NAMES.get(code, code)}")
                 game.click(at, wait=1.0)
+                game.hover(REST)
                 now[code].remove(hero)
             self._save_crew(game)
         for code, heroes in target.items():
@@ -272,12 +276,14 @@ class WarMachineCrews(Task):
                 if at is None:
                     raise CrewError(f"hero {hero} not found among the free heroes")
                 game.click(at, wait=1.0)
+                game.hover(REST)
                 now.setdefault(code, []).append(hero)
             rest = [h for h in arriving if self.portraits.get(h) is None]
             if rest and len(unseen) != len(rest):
                 raise CrewError(f"hero {rest[0]} not found among the free heroes")
             for hero, at in zip(rest, unseen):
                 game.click(at, wait=1.0)
+                game.hover(REST)
                 now.setdefault(code, []).append(hero)
             self._save_crew(game)
         sent = time.time()
