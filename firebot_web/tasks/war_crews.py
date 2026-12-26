@@ -25,6 +25,7 @@ import cv2
 import numpy as np
 
 from firebot_web.analytics import crews as advice
+from firebot_web.analytics import squad as machines
 from firebot_web.config import ROOT
 from firebot_web.game import Game
 from firebot_web.tasks.base import Task, report
@@ -45,6 +46,11 @@ REST = (640, 280)
 # it is looked for along its row.
 PENCILS = {0: (836, 585), 1: (836, 390), 2: (425, 683), 3: (404, 293), 4: (383, 488)}
 PENCIL_REACH = 80
+# "Choose your war machines" on the right of the Squad screen: a card per machine owned, by the game's code, two
+# in a row; a green tick on the cards in the squad (seen 2026-12-25 with 8 machines). More than 8 would scroll.
+MACHINE_CARD = (1000, 145)
+MACHINE_CARD_STEP = (110, 109)
+MACHINE_CARDS_SHOWN = 8
 
 
 def find_pencil(img: np.ndarray, spot: int) -> tuple[int, int] | None:
@@ -67,6 +73,20 @@ def find_pencil(img: np.ndarray, spot: int) -> tuple[int, int] | None:
 # "Selected heroes": a card per seat and a padlock for the next one (none at 6 seats), 107 px apart and centred
 # on x 636 (seen 2026-12-25: at 4 seats the first card is at 422, at 5 at 369).
 SELECTED_AREA = (310, 118, 960, 222)
+
+
+def machine_card(index: int) -> tuple[int, int]:
+    return (MACHINE_CARD[0] + MACHINE_CARD_STEP[0] * (index % 2), MACHINE_CARD[1] + MACHINE_CARD_STEP[1] * (index // 2))
+
+
+def machine_ticked(img: np.ndarray, index: int) -> bool:
+    """Whether the card carries the green tick of a machine in the squad (top right of the card; the stars and a
+    green card's own background are told apart by their size)."""
+    x, y = machine_card(index)
+    hsv = cv2.cvtColor(img[y - 50:y - 15, x + 14:x + 56], cv2.COLOR_BGR2HSV)
+    mask = cv2.inRange(hsv, (40, 120, 150), (85, 255, 255))
+    n, _, stats, _ = cv2.connectedComponentsWithStats(mask)
+    return any(18 <= w <= 32 and 12 <= h <= 24 and 120 <= a <= 300 for _, _, w, h, a in stats[1:n])
 
 
 def selected_cards(seats: int = 4) -> list[tuple[int, int]]:
@@ -172,12 +192,16 @@ class WarMachineCrews(Task):
         self.portraits = portraits or Portraits()
         self.owned: set[int] = set()
         self.seats = 4
+        self.machine_codes: list[int] = []
 
     def run(self, game: Game) -> datetime:
         later = datetime.now() + self.EVERY
         store = getattr(game, "snapshot", None)
-        plan = advice.from_store(store, self.settings.get("machine_order")) if store is not None else {"ready": False}
-        if not plan.get("ready") or not plan.get("changes"):
+        if store is None:
+            return later
+        swaps, extra = self._machine_swaps(store)
+        plan = advice.from_store(store, self.settings.get("machine_order"), swaps, extra)
+        if not plan.get("ready") or not (plan.get("changes") or swaps):
             return later
         formation = advice.formation_of(store)
         if formation is None:
@@ -200,13 +224,26 @@ class WarMachineCrews(Task):
                 return later
             crews, spots, fresh = formation
         try:
-            self._apply(game, crews, spots, fresh, target)
+            self._apply(game, crews, spots, fresh, target, swaps)
         except CrewError as e:
             report(game, f"[crews] could not change the crews: {e} ({game.save_shot('crews')})")
             self._leave(game)
             return later
         self._leave(game)
         return later
+
+    def _machine_swaps(self, store) -> tuple[list[tuple[int, int]], dict[int, float]]:
+        """The machines to swap ("Choose the machines too"), and the estimated strength of the incoming ones."""
+        if not self.settings.get("choose_machines"):
+            return [], {}
+        advice_now = machines.from_store(store)
+        if not advice_now.get("ready"):
+            return [], {}
+        owned = machines.owned(store)
+        self.machine_codes = [m["code"] for m in owned]
+        measured = {int(c): b for c, b in ((store.get("MachineBases") or {}).get("bases") or {}).items()}
+        power = machines.strengths(owned, measured)
+        return advice_now["swaps"], {new: power[new][0] for _, new in advice_now["swaps"] if new in power}
 
     # --- the screens ----------------------------------------------------------------------------------------
 
@@ -236,8 +273,28 @@ class WarMachineCrews(Task):
         if not game.wait_for("wm_squad", timeout=4):
             raise CrewError("the crew window did not close")
 
-    def _apply(self, game: Game, crews: dict, spots: dict, fresh: bool, target: dict) -> None:
+    def _swap_machines(self, game: Game, swaps: list[tuple[int, int]]) -> None:
+        """Untick each outgoing machine's card, then tick the incoming one's: it takes the free squad spot."""
+        codes = self.machine_codes
+        if len(codes) > MACHINE_CARDS_SHOWN:
+            raise CrewError(f"{len(codes)} machines: the machine list scrolls, which the bot doesn't know yet")
+        for gone, new in swaps:
+            for code, ticked in ((gone, False), (new, True)):
+                if code not in codes:
+                    raise CrewError(f"{advice.MACHINE_NAMES.get(code, code)} isn't among the machines")
+                game.click(machine_card(codes.index(code)), wait=1.5)
+                if machine_ticked(game.shot(), codes.index(code)) != ticked:
+                    raise CrewError(f"could not {'put' if ticked else 'take'} "
+                                    f"{advice.MACHINE_NAMES.get(code, code)} {'into' if ticked else 'out of'} the squad")
+
+    def _apply(self, game: Game, crews: dict, spots: dict, fresh: bool, target: dict, swaps=()) -> None:
         self._open_squad(game)
+        if swaps:
+            self._swap_machines(game, swaps)
+            spots = dict(spots)
+            for gone, new in swaps:
+                spots[new] = spots.pop(gone)          # the incoming machine takes the outgoing one's spot
+            crews = advice.swapped(crews, swaps)     # the heroes of the outgoing machine are free now
         now = {code: list(heroes) for code, heroes in crews.items()}   # the crews as changed so far
         # First take every leaving hero off (they become free), then put the arriving ones on.
         for code, heroes in target.items():
@@ -300,6 +357,8 @@ class WarMachineCrews(Task):
                      for f in json.loads(msg.args[0])["list"]}
         except (ValueError, KeyError, TypeError, IndexError):
             raise CrewError("could not read the crews the game saved")
+        if set(saved) != set(target):
+            raise CrewError("the saved squad has other machines than planned")
         wrong = [advice.MACHINE_NAMES.get(c, c) for c, h in target.items() if saved.get(c) != sorted(h)]
         if wrong:
             self.portraits.forget()      # a portrait was wrong: learn them again after the next load
@@ -307,6 +366,9 @@ class WarMachineCrews(Task):
         names = "; ".join(f"{', '.join(advice.hero_name(h) for h in heroes if h not in crews.get(code, []))} onto "
                           f"{advice.MACHINE_NAMES.get(code, code)}"
                           for code, heroes in target.items() if set(heroes) - set(crews.get(code, [])))
+        for gone, new in swaps:
+            report(game, f"[crews] {advice.MACHINE_NAMES.get(new, new)} took {advice.MACHINE_NAMES.get(gone, gone)}'s "
+                         "place in the squad")
         report(game, f"[crews] crews changed: {names}")
 
     @staticmethod

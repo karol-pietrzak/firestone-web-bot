@@ -87,6 +87,10 @@ SECTIONS: list[Section] = [
               help="Set on the War machines tab. Empty: the bot ranks the machines by the damage it measures in "
                    "the campaign battles. Otherwise machines most important first, each with its job, e.g. "
                    "\"4:damage, 0:sustain, 2:damage\" (numbers or names from the War machines tab)."),
+        Field("choose_machines", "Choose the machines too", "bool", False,
+              help="Also swaps a machine in the squad for a stronger one of the same kind (damage, healer, tank) "
+                   "that you own, as shown under Machines on the War machines tab, then crews it. A machine that "
+                   "hasn't fought yet must be estimated 25% stronger first. Off: only the crews change."),
     ],
             help="Needs level 50. When better war machine crews exist (see Analytics), the bot moves the heroes on "
                  "the Squad screen by itself (checked every hour). Off: only the 'Apply best crews' button on the "

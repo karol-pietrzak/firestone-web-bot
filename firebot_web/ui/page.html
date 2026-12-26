@@ -578,6 +578,10 @@
     <p class="help" id="prio-help" style="margin-top:10px"></p>
     <div class="prio" id="prio-list"></div>
     <p class="help" id="prio-msg"></p></section>
+  <section class="card"><h2 style="margin:0">Machines</h2>
+    <p class="help" id="mach-verdict" style="margin-top:10px"></p>
+    <div class="scroll"><table class="t" id="mach-table"></table></div>
+    <p class="help explain" id="mach-note"></p></section>
   <section class="card"><div class="connrow"><h2 style="flex:1;margin:0">War machine crews</h2>
       <button id="crew-apply" hidden>Apply best crews now</button></div>
     <p class="help" id="crew-verdict" style="margin-top:10px"></p>
@@ -1949,6 +1953,7 @@ async function loadAnalytics() {
   showChanges(r.changes || []);
   $('#an-notes').replaceChildren(...r.notes.map(n => el('li', {}, n)));
   showCrews(r.crews || {ready: false, reason: ''});
+  showMachines(r.machines || {ready: false, reason: ''});
   showPriority(r.crews || {});
   showCollection(r.collection || {items: [], heroes: [], known_heroes: 0});
 }
@@ -2118,6 +2123,30 @@ async function savePriority(text) {
   prioDirty = false;
   $('#prio-msg').textContent = 'Saved. The crew advice below follows it; the bot moves the heroes on its next crew check (or press Apply best crews now).';
   loadAnalytics();
+}
+
+// Which machines belong in the squad: measured strength, or estimated from level, damage blueprints and rarity.
+function showMachines(m) {
+  if (!m.ready) { $('#mach-verdict').textContent = m.reason; $('#mach-table').replaceChildren(); $('#mach-note').textContent = ''; return; }
+  const on = (config.tasks || {}).war_machine_crews || {};
+  if (m.swaps.length && on.choose_machines) $('#crew-apply').hidden = false;   // the crew task swaps them too
+  $('#mach-verdict').textContent = m.swaps.length
+    ? 'Stronger machines are on the bench: ' + m.swap_names.map(([a, b]) => `${b} instead of ${a}`).join('; ') + '. ' +
+      (on.choose_machines ? 'The bot swaps them on its next crew check (or press Apply best crews now).'
+                          : 'Swap them on the Squad screen, or switch on Settings → War machines → Choose the machines too.')
+    : 'Your squad already has your strongest machines of each kind.';
+  const kinds = {damage: 'damage', healer: 'healer', tank: 'tank'};
+  const strength = r => r.strength_pct === null ? '?' : r.source === 'measured' ? r.strength_pct + '%'
+    : r.source === 'estimated' ? `≈${r.strength_pct}%` : `≤${r.strength_pct}%`;
+  const place = r => r.in_squad && r.best ? 'in the squad' : r.in_squad ? 'swap out' : r.best ? 'swap in' : 'bench';
+  $('#mach-table').replaceChildren(row(['Machine', 'Kind', 'Level', 'Damage blueprints', 'Strength', 'Place'], true),
+    ...m.machines.map(r => row([r.best !== r.in_squad ? el('b', {}, r.name) : r.name, r.kind ? kinds[r.kind] : '?',
+                               String(r.level), String(r.blueprints[0]), strength(r), place(r)])));
+  $('#mach-note').textContent = 'Strength: damage per crew point, 100% = the strongest measured machine. ' +
+    'Measured in the campaign battles; ≈ estimated for a machine that hasn\'t fought, from its level, damage blueprints and rarity (5% each, wiki "War Machines"); ' +
+    '≤ the most it could be when the bot doesn\'t know which machine it is (as if it had the strongest base). ' +
+    'A machine is only swapped for one of the same kind, and an estimated one must be 25% stronger.' +
+    (m.unknown.length ? ' Not known yet: ' + m.unknown.join(', ') + '.' : '');
 }
 
 function showCrews(c) {

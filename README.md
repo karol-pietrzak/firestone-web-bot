@@ -84,7 +84,7 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 |---|---|
 | Daily missions | After the daily reset plays the campaign's daily liberation missions and the dungeon (once it is unlocked at 70 stars) and takes their rewards; skipped when the server lists them all done; a lost one is tried again 3 hours later |
 | Warfront loot | Claims the campaign loot when ready |
-| Adjust crews | Puts the heroes on the war machines the crew advice recommends, following your machine priority, checked by what the game saves (off by default: **Apply best crews now** on the War machines tab does it on request) |
+| Adjust crews | Puts the heroes on the war machines the crew advice recommends, following your machine priority, checked by what the game saves (off by default: **Apply best crews now** on the War machines tab does it on request). With *Choose the machines too* on, it first swaps a squad machine for a clearly stronger one of the same kind that you own |
 | Enchant jewels | Spends jewel dust on the planned jewel enchants, best for the dust first; when the next one costs more than you have, it saves up rather than spending on a lesser one. Every enchant is checked against the price on screen and confirmed by the game (off by default: **Enchant now** does it on request) |
 
 **Runs and heroes**
@@ -189,6 +189,13 @@ button shows it.
 **War machines → War machine crews**: the crew each machine has and the one your jewels and priority make best; **Apply
 best crews now** puts them on. A machine takes 4 heroes, 5 from engineer level 30 and 6 from level 60 (worked out
 from the machines' experience); a new seat is filled on every machine that has a crew.
+
+**War machines → Machines**: every machine you own, its kind (damage, healer, tank), level, damage blueprints and
+strength, and whether it belongs in the squad. Strength is measured in the campaign battles; a machine that
+hasn't fought is estimated from its level, damage blueprints and rarity (the wiki's 5% each and base damage), and
+one the bot can't name shows the most it could be. A machine is only swapped for one of the same kind; an
+estimated one must be 25% stronger. Settings → War machines → *Choose the machines too* lets the bot swap them
+(off by default).
 
 ![Goal: Titan map missions: gear power now, the enchants and seals that reach 5 billion, with dates](docs/screenshots/goal-titan.png)
 **Analytics → Goal: Titan map missions**: the way to 5,000,000,000 gear power, where the game unlocks Titan map

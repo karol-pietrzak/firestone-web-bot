@@ -201,16 +201,24 @@ Off by default: then it runs only when asked (the Analytics tab's "Apply best cr
    Seats per machine: 4, 5 from engineer level 30, 6 from level 60. The engineer level comes from the machines'
    xp (100 engineer xp per machine level; 600 xp for level 2, 50 more per level), upgrades since the load counted.
    A machine with a crew and a free seat gets one more hero; an empty machine stays empty.
+   With "Choose the machines too" (off by default): a squad machine is first swapped for a stronger owned one
+   of the same kind (damage, healer, tank). Strength: measured damage per crew point, or for a machine that
+   hasn't fought, its wiki base damage x 1.05 per level, damage blueprint level and rarity level, scaled by the
+   measured machines (median). An estimate must be 25% stronger, a measured one 2%. A machine the bot can't
+   name is never swapped. The incoming machine is crewed like the others.
 2. Campaign: click the current mission (the map is centred on it), never its Fight button; "Battle formation"
    opens the Squad screen. Each machine has a fixed spot there and a green pencil opening "Select crew".
+   Machine swaps first, in "Choose your war machines" on the right: one card per owned machine, by the game's
+   code, two per row, a green tick on those in the squad. Untick the outgoing card, then tick the incoming one;
+   each click is checked by the tick. It takes the free spot. More than 8 machines: stop (the list scrolls).
 3. In each machine that loses heroes: click them among its "Selected heroes" (takes them off), then the
    window's Save changes. Then in each machine that gains heroes: click them among the heroes below, then
    Save changes. Last, the Squad screen's Save changes.
 4. Heroes are found by their portraits, learnt from a machine's "Selected heroes" only while the crews are
    as the game loaded them (then they show in the data's order). A needed hero never seen makes the bot
    reload the game once first.
-5. Success only if the crews the game sends to the server (ChangeWarMachinesFormation) are the planned
-   ones; otherwise the learnt portraits are dropped and the problem is reported with a screenshot. On any
+5. Success only if the machines and crews the game sends to the server (ChangeWarMachinesFormation) are the
+   planned ones; otherwise the learnt portraits are dropped and the problem is reported with a screenshot. On any
    problem, close the windows without saving.
 
 ### War machines: enchant jewels (town -> Hall of heroes -> Enchanting -> Jewels)

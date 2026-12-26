@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.56.0 — 2026-12-26
+
+### Added
+- War machines tab → Machines: every war machine you own with its kind, level, damage blueprints and strength, and whether it belongs in the squad. A machine that hasn't fought is estimated from its level, damage blueprints and rarity; one the bot can't name yet shows the most it could be.
+- Settings → War machines → "Choose the machines too" (off by default): before changing the crews, the bot swaps a machine in the squad for a clearly stronger one of the same kind that you own, then crews it. What the game saves is checked as always; on any problem nothing is saved.
+
 ## 0.55.0 — 2026-12-26
 
 ### Changed
