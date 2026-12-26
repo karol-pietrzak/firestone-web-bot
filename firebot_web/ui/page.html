@@ -277,6 +277,15 @@
   .nopic { background: rgba(127,127,127,.2); display: inline-block; }
   .chip.bonus { display: inline-flex; align-items: center; gap: 5px; }
   .chip.bonus img { width: 20px; height: 20px; border-radius: 4px; }
+  .sblock + .sblock { margin-top: 10px; }
+  .sblock .shd, .stat-name { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+  .sblock .shd img, .stat-name img { width: 20px; height: 20px; border-radius: 4px; flex: none; }
+  .srcs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+  .src { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 2px 8px 2px 2px;
+    border: 1px solid var(--line); border-radius: 13px; white-space: nowrap; }
+  .src img, .src .nopic { width: 22px; height: 22px; border-radius: 50%; object-fit: cover; object-position: top; flex: none; }
+  .src .nopic { background: var(--line); }
+  .src b { font-variant-numeric: tabular-nums; font-weight: 600; }
   .chip { font-size: 12.5px; padding: 2px 8px; border-radius: 10px; border: 1px solid rgba(127,127,127,.35); }
   .savebar { display: flex; gap: 10px; align-items: center; justify-content: flex-end; margin-top: 12px; }
   .savebar .msg { color: var(--muted); font-size: 13px; flex: 1; }
@@ -2082,19 +2091,24 @@ function showCollection(c) {
     : 'Heroes boosted by the most of your beast and artifact bonuses first: developing them gets the most from what ' +
       'you already own. Party heroes are marked. ' + (c.error ? 'Problem: ' + c.error : '');
   const pic = (src, cls) => src ? el('img', {src, class: cls, alt: ''}) : el('span', {class: cls + ' nopic'});
+  // A beast or artifact behind a stat: its picture, name and value ("Winter's thorn 92,489%").
+  const srcChip = x => el('span', {class: 'src', title: `${cap(x.kind)}: ${x.item}`}, pic(x.picture, 'face-s'), cap(x.item), ' ', el('b', {}, x.value || '?'));
   $('#col-heroes').replaceChildren(row(['Hero', 'Class · style · role · resource', 'Boosts', 'Total per stat'], true),
     ...heroes.map(h => row([el('span', {class: 'who'}, pic(h.picture, 'face'),
         h.in_party ? el('b', {}, h.hero + ' ★') : h.hero),
       [h.class, h.attack_style, h.specialization, h.resource].map(cap).join(' · '),
       String(h.boosts.length),
-      (h.totals || []).length ? el('div', {class: 'chips'}, ...h.totals.map(t => el('span',
-        {class: 'chip', title: t.items.map(x => `${x.item}: ${x.value || '?'}`).join('\n')},
-        t.title, ' ', el('b', {}, statTotal(t)), el('span', {class: 'help'}, ` · ${t.items.length}`)))) : '–'])));
-  const stats = c.stats || [];
+      (h.totals || []).length ? el('div', {}, ...h.totals.map(t => el('div', {class: 'sblock'},
+        el('div', {class: 'shd'}, t.icon ? el('img', {src: t.icon, alt: ''}) : '', t.title, ' ', el('b', {}, statTotal(t))),
+        el('div', {class: 'srcs'}, ...t.items.map(srcChip))))) : '–'])));
+  const stats = c.stats || [], faces = Object.fromEntries(heroes.map(h => [h.hero, h.picture]));
   $('#col-stats').replaceChildren(...(stats.length ? [row(['Stat', 'Total', 'For', 'From'], true),
-    ...stats.map(t => row([el('b', {}, t.title), el('span', {class: 'num'}, statTotal(t)),
-      t.heroes.length ? el('span', {class: 'help', title: t.heroes.join(', ')}, `${t.heroes.length} heroes`) : el('span', {class: 'help'}, 'every hero or the account'),
-      el('span', {class: 'help'}, t.items.map(x => `${x.item} ${x.value || '?'}`).join(' · '))]))]
+    ...stats.map(t => row([el('b', {class: 'stat-name'}, t.icon ? el('img', {src: t.icon, alt: ''}) : '', t.title),
+      el('span', {class: 'num'}, statTotal(t)),
+      t.heroes.length ? el('div', {}, el('div', {class: 'help'}, `${t.heroes.length} heroes`),
+        el('div', {class: 'srcs'}, ...t.heroes.map(n => el('span', {class: 'src'}, pic(faces[n], 'face-s'), n))))
+        : el('span', {class: 'help'}, 'every hero or the account'),
+      el('div', {class: 'srcs'}, ...t.items.map(srcChip))]))]
     : [row(['No beasts or artifacts read yet.'])]));
   $('#col-items').replaceChildren(...(items.length ? items.map(it => {
     const n = RARITY_BY_NAME[(it.rarity || '').toLowerCase()] || 0;

@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.57.1 — 2026-12-26
+
+### Changed
+- Heroes to develop now lists, under each stat, every beast and artifact that adds to it, with its picture and value, instead of hiding them in a tooltip.
+- Bonuses by stat shows which heroes each stat helps, with their faces, and each beast and artifact with its picture. Every stat has its icon.
+
 ## 0.57.0 — 2026-12-26
 
 ### Added
