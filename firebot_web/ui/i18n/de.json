@@ -894,5 +894,7 @@
  "swap in": "rein",
  "swap out": "raus",
  "{0} instead of {1}": "{0} statt {1}",
- "{0} took {1}'s place in the squad": "{0} hat den Platz von {1} im Trupp übernommen"
+ "{0} took {1}'s place in the squad": "{0} hat den Platz von {1} im Trupp übernommen",
+ "Archive": "Archiv",
+ "Events that have ended. Their cards move back up when they run again.": "Beendete Events. Ihre Karten wandern wieder nach oben, wenn das Event erneut läuft."
 }

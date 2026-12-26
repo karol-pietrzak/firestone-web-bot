@@ -894,5 +894,7 @@
  "swap in": "'el",
  "swap out": "mej",
  "{0} instead of {1}": "{1} tam {0}",
- "{0} took {1}'s place in the squad": "ghomDaq {1} Daq tlhap {0}"
+ "{0} took {1}'s place in the squad": "ghomDaq {1} Daq tlhap {0}",
+ "Archive": "ta' pol",
+ "Events that have ended. Their cards move back up when they run again.": "wanI'mey Qapta'bogh. wanI' taHqa'DI' Dung chegh chaj cha'DIchmey."
 }
