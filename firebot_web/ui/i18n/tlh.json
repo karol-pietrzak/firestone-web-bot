@@ -867,5 +867,14 @@
  "Research first": "wa'DIch yIQul",
  "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "potlh law' wa'DIch, Hoch Sor wa' tetlh. ngaQ wa' vaj ngaQHa'moHwI' wa'DIch Qul bot. tetlhDaq ghobe' Qul tlha', poS vo' nIH.",
  "special mission: {0}": "Qu' le': {0}",
- "Engineer level {0}: up to {1} heroes on each machine.": "jonwI' patlh {0}: Dujmey Hoch {1} SuvwI'pu' law' tu'lu'."
+ "Engineer level {0}: up to {1} heroes on each machine.": "jonwI' patlh {0}: Dujmey Hoch {1} SuvwI'pu' law' tu'lu'.",
+ "All of them are in the order.": "Hoch tlheghDaq tu'lu'.",
+ "Click to add it last, or drag it into the order": "Dorghach chel. pagh tlheghDaq tuch.",
+ "Drag one here from the right, or click one there.": "nIHDaq wa' naDev tuch, pagh pa' wa' yI'uy.",
+ "Filter": "nej",
+ "Filter…": "nej…",
+ "Not in the order": "tlheghDaq Dachbe'",
+ "Nothing matches.": "pagh rap.",
+ "Settings groups": "SeHlaw ghommey",
+ "Switch tasks on or off and tune them. Pick a group above its tasks.": "Qu'mey yIchu' pagh yIchu'Ha' 'ej yIlIS. Qu'mey Dung ghom yIwIv."
 }
