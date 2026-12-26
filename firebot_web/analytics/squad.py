@@ -31,10 +31,10 @@ STATS = {
     "Earthshatterer": (510, 10500, 270, "tank"), "Fortress": (460, 11000, 300, "tank"),
     "Goliath": (430, 12000, 280, "tank"),
 }
-# The game's code for each machine, as far as it is known (seen in the game's data).
-NAMES = {0: "Goliath", 2: "Thunderclap", 11: "Cloudfist"}
-# Machines whose name isn't known yet but whose kind is seen in the battles: 4 hits enemies, 7 heals the squad.
-KINDS = {4: "damage", 7: "healer"}
+# The game's code for each machine, as far as it is known (crews.MACHINE_NAMES).
+NAMES = crew_model.MACHINE_NAMES
+# Machines whose name isn't known but whose kind is seen in the battles (none at the moment).
+KINDS: dict[int, str] = {}
 SQUAD_SIZE = 5
 ESTIMATE_MARGIN = 0.25   # an unmeasured machine takes a place only when estimated 25% stronger
 MEASURED_MARGIN = 0.02   # a measured one when 2% stronger, so equal machines don't swap back and forth

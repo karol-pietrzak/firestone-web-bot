@@ -22,7 +22,7 @@ machines' health and damage exactly as predicted):
   battle (2026-12-16: 263 battles in the logs, every hit of a machine alike). Against the weakest enemies (the
   daily missions' first battles, ~1,560 health) the armour is next to nothing, so a hit there is the machine's
   whole damage: today Thunderclap 232M, Golden horned 98M, Cloudfist 57M, Goliath 50M, the healer 13M. Divided by
-  the crew's damage sum (above) that gives the machine's base: Golden horned 718k is as strong as Thunderclap 725k,
+  the crew's damage sum (above) that gives the machine's base: Golden horned (Aegis) 718k is as strong as Thunderclap 725k,
   only its crew is weaker.
 """
 
@@ -35,7 +35,12 @@ import math
 from firebot_web.analytics.model import hero_info, hero_name as _hero_name
 
 GOLIATH, THUNDERCLAP = 0, 2
-MACHINE_NAMES = {0: "Goliath", 2: "Thunderclap", 4: "Golden horned", 7: "Healer (green crystal)", 11: "Cloudfist"}
+# The game's code for each machine (the same on every account), matched on 2026-12-26 by the cards of the Squad
+# screen's machine list (in code order) against the pictures of the wiki's "War Machines" list. Codes 1, 5, 8, 10
+# and 12 are Earthshatterer, Fortress, Harvester, Hunter and Judgement in some order: not owned yet, not seen.
+MACHINE_NAMES = {0: "Goliath", 2: "Thunderclap", 3: "FireCracker", 4: "Aegis", 6: "Curator", 7: "Sentinel",
+                 9: "Talos", 11: "Cloudfist"}
+OLD_NAMES = {"golden horned": 4, "healer": 7}   # the names the bot used before
 DAMAGE, HEALTH, ARMOUR = 0, 1, 2
 STAT_SLOTS = {DAMAGE: (0, 3, 4), HEALTH: (1, 3, 5), ARMOUR: (2, 4, 5)}
 ROLE_STAT = {"Damage": DAMAGE, "Healer": HEALTH, "Tank": ARMOUR}
@@ -189,8 +194,8 @@ def default_job(code: int) -> str:
 
 def parse_order(text) -> list[tuple[int, str]]:
     """(machine code, job) from the "Machine priority" setting, most important first: names (as on the War machines
-    tab) or codes, each with an optional ":damage" or ":sustain", e.g. "Golden horned:damage, 0:sustain"."""
-    by_name = {n.lower(): c for c, n in MACHINE_NAMES.items()}
+    tab) or codes, each with an optional ":damage" or ":sustain", e.g. "Aegis:damage, 0:sustain"."""
+    by_name = OLD_NAMES | {n.lower(): c for c, n in MACHINE_NAMES.items()}
     out: list[tuple[int, str]] = []
     for part in str(text or "").replace(";", ",").split(","):
         name, _, job = part.partition(":")
