@@ -657,6 +657,10 @@
   <section class="card"><h2>Heroes to develop</h2>
     <p class="help explain" id="col-note"></p>
     <div class="scroll"><table class="t" id="col-heroes"></table></div></section>
+  <section class="card"><h2>Bonuses by stat</h2>
+    <p class="help explain">Every bonus of your beasts and artifacts added up by stat, and the ones it comes from (biggest first).
+      A stat named after a hero group helps only those heroes; the others help every hero or the whole account.</p>
+    <div class="scroll"><table class="t" id="col-stats"></table></div></section>
   <section class="card"><h2>Your beasts and artifacts</h2>
     <p class="help explain">Each one's bonuses as the game shows them. A bonus in bold boosts only some heroes (named after it);
       the others help every hero or the whole account. Hover a bonus for the game's own description.</p>
@@ -2066,6 +2070,8 @@ function showChanges(list) {
     : [el('p', {class: 'help'}, 'No gear changes since the game last loaded.')]));
 }
 
+// A stat's added-up bonus as the game writes numbers: "+114,820%"; "*" when a value didn't read and isn't in it.
+const statTotal = t => '+' + Number(t.total).toLocaleString(loc(), {maximumFractionDigits: 2}) + t.unit + (t.unread ? ' *' : '');
 const RARITY_BY_NAME = {common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythic: 6, titan: 7};
 const cap = t => t ? t[0].toUpperCase() + t.slice(1) : '';
 function showCollection(c) {
@@ -2076,12 +2082,20 @@ function showCollection(c) {
     : 'Heroes boosted by the most of your beast and artifact bonuses first: developing them gets the most from what ' +
       'you already own. Party heroes are marked. ' + (c.error ? 'Problem: ' + c.error : '');
   const pic = (src, cls) => src ? el('img', {src, class: cls, alt: ''}) : el('span', {class: cls + ' nopic'});
-  $('#col-heroes').replaceChildren(row(['Hero', 'Class · style · role · resource', 'Boosts', 'From'], true),
+  $('#col-heroes').replaceChildren(row(['Hero', 'Class · style · role · resource', 'Boosts', 'Total per stat'], true),
     ...heroes.map(h => row([el('span', {class: 'who'}, pic(h.picture, 'face'),
         h.in_party ? el('b', {}, h.hero + ' ★') : h.hero),
       [h.class, h.attack_style, h.specialization, h.resource].map(cap).join(' · '),
       String(h.boosts.length),
-      el('span', {class: 'help'}, h.boosts.map(b => `${b.item}: ${b.title} ${b.value || ''}`).join('; ') || '–')])));
+      (h.totals || []).length ? el('div', {class: 'chips'}, ...h.totals.map(t => el('span',
+        {class: 'chip', title: t.items.map(x => `${x.item}: ${x.value || '?'}`).join('\n')},
+        t.title, ' ', el('b', {}, statTotal(t)), el('span', {class: 'help'}, ` · ${t.items.length}`)))) : '–'])));
+  const stats = c.stats || [];
+  $('#col-stats').replaceChildren(...(stats.length ? [row(['Stat', 'Total', 'For', 'From'], true),
+    ...stats.map(t => row([el('b', {}, t.title), el('span', {class: 'num'}, statTotal(t)),
+      t.heroes.length ? el('span', {class: 'help', title: t.heroes.join(', ')}, `${t.heroes.length} heroes`) : el('span', {class: 'help'}, 'every hero or the account'),
+      el('span', {class: 'help'}, t.items.map(x => `${x.item} ${x.value || '?'}`).join(' · '))]))]
+    : [row(['No beasts or artifacts read yet.'])]));
   $('#col-items').replaceChildren(...(items.length ? items.map(it => {
     const n = RARITY_BY_NAME[(it.rarity || '').toLowerCase()] || 0;
     return el('div', {class: 'item'},

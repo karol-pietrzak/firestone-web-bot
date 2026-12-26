@@ -228,3 +228,20 @@ def test_hero_known_by_picture_when_the_name_is_unreadable(tmp_path):
     assert cat.hero_by_picture(c.art(img("hero_detail"), c.HERO_ART)) is None   # Talia: not known here
     assert c.read_hero(shot, name="Ina") == {"name": "Ina", "class": "rogue", "attack_style": "ranged",
                                              "specialization": "damage", "resource": "energy"}
+
+
+def test_rage_bonus_skips_ranged_heroes_and_totals_add_up():
+    # "rage" is 0.8 like "ranged": Rage heroes bonuses went to every ranged hero until 2026-12-26.
+    rage = {"title": "Rage heroes", "text": "Increases all the main attributes of heroes with rage resource"}
+    heroes = [{"class": "rogue", "attack_style": "ranged", "specialization": "damage", "resource": "energy"},
+              {"class": "warrior", "attack_style": "melee", "specialization": "tank", "resource": "rage"}]
+    known = c.hero_words(heroes)
+    assert [c.helps(rage, h, known) for h in heroes] == [False, True]
+    assert c.helps({"title": "Ragee heroes", "text": ""}, heroes[1], known)        # an OCR slip still counts
+    rows = c.totals([{"item": "Criffin", "title": "Rage heroes", "value": "500%"},
+                     {"item": "Emerald python", "title": "Rage heroes", "value": "2,730%"},
+                     {"item": "Ice golem heart", "title": "Rage heroes", "value": "?"},
+                     {"item": "Golden monkey", "title": "Spirit", "value": "3,000"}])
+    assert [(r["title"], r["total"], r["unit"], r["unread"]) for r in rows] == [
+        ("Rage heroes", 3230.0, "%", 1), ("Spirit", 3000.0, "", 0)]
+    assert [x["item"] for x in rows[0]["items"]] == ["Emerald python", "Criffin", "Ice golem heart"]

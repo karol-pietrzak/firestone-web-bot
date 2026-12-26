@@ -2,6 +2,15 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.57.0 — 2026-12-26
+
+### Added
+- Heroes to develop shows each boosted stat's total for every hero, such as "Mana heroes +114,820%". Hover a total to see the beasts and artifacts behind it.
+- New Bonuses by stat section on the Analytics tab. It adds up every bonus of your beasts and artifacts by stat, says who the stat helps, and lists which beasts and artifacts it comes from.
+
+### Fixed
+- Rage heroes bonuses no longer count for ranged heroes. The bot mixed up "rage" and "ranged", so energy heroes with a ranged attack were listed as boosted by them.
+
 ## 0.56.2 — 2026-12-26
 
 ### Changed
