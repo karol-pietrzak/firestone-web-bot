@@ -446,17 +446,45 @@ def group_of(icon: dict) -> str | None:
     return m.group(1) if m else None
 
 
-def helps(icon: dict, hero: dict) -> bool:
+def helps(icon: dict, hero: dict, known: frozenset[str] = frozenset()) -> bool:
     """Whether a bonus is for this hero's group: its class, attack style, specialization or resource (words read
-    from the hero's own window, so groups the game adds later work too). Close spellings count (OCR slips)."""
+    from the hero's own window, so groups the game adds later work too). Close spellings count (OCR slips), but
+    only for a group no hero has spelled exactly (`known`: every hero's words): "rage" is 0.8 like "ranged", and
+    counted Rage heroes bonuses for every ranged hero until 2026-12-26."""
     group = group_of(icon)
     if group is None:
         return False
+    if group in known:
+        return any(hero.get(k) == group for k in HERO_FIELDS)
     return any(hero.get(k) and difflib.SequenceMatcher(None, group, hero[k]).ratio() >= 0.8 for k in HERO_FIELDS)
 
 
+def hero_words(heroes: list[dict]) -> frozenset[str]:
+    return frozenset(h[k] for h in heroes for k in HERO_FIELDS if h.get(k))
+
+
 def hero_specific(icon: dict, heroes: list[dict]) -> bool:
-    return any(helps(icon, h) for h in heroes)
+    known = hero_words(heroes)
+    return any(helps(icon, h, known) for h in heroes)
+
+
+def totals(bonuses: list[dict]) -> list[dict]:
+    """Bonuses added up by stat (their title), biggest first: {title, total, unit ("%" or ""), items: [{item,
+    kind, value}]}. A value that doesn't read as a number is listed but not counted (`unread` says how many)."""
+    out: dict[str, dict] = {}
+    for b in bonuses:
+        row = out.setdefault(b["title"], {"title": b["title"], "total": 0.0, "unit": "", "items": [], "unread": 0})
+        row["items"].append({"item": b.get("item"), "kind": b.get("kind"), "value": b.get("value")})
+        n = value_number(b.get("value"))
+        if n is None:
+            row["unread"] += 1
+            continue
+        row["total"] = round(row["total"] + n, 2)
+        if str(b.get("value")).strip().endswith("%"):
+            row["unit"] = "%"
+    for row in out.values():
+        row["items"].sort(key=lambda x: -(value_number(x["value"]) or 0))
+    return sorted(out.values(), key=lambda r: (r["unit"] != "%", -r["total"], r["title"]))
 
 
 def report(catalog: Catalog, owned_beasts=None, owned_artifacts=None, party: set[str] | None = None) -> dict:
@@ -464,7 +492,8 @@ def report(catalog: Catalog, owned_beasts=None, owned_artifacts=None, party: set
     helps), and every hero known with the bonuses that help them, most first."""
     heroes = [dict(name=n, **h) for n, h in catalog.data["heroes"].items()]
     icons = catalog.data["icons"]
-    items, per_hero = [], {h["name"]: [] for h in heroes}
+    items, per_hero, every = [], {h["name"]: [] for h in heroes}, []
+    known = hero_words(heroes)
     for kind, owned in (("beasts", owned_beasts), ("artifacts", owned_artifacts)):
         for code, entry in sorted(catalog.data[kind].items(), key=lambda kv: int(kv[0])):
             if owned is not None and int(code) not in owned:
@@ -472,10 +501,12 @@ def report(catalog: Catalog, owned_beasts=None, owned_artifacts=None, party: set
             bonuses = []
             for b in entry.get("bonuses", []):
                 icon = icons.get(b.get("icon") or "", {})
-                who = [h["name"] for h in heroes if icon and helps(icon, h)]
+                who = [h["name"] for h in heroes if icon and helps(icon, h, known)]
                 bonuses.append({"title": icon.get("title") or "unknown bonus", "text": icon.get("text", ""),
                                 "value": b.get("value"), "heroes": who,
                                 "icon": f"/catalog/icons/{b['icon']}.png" if b.get("icon") else None})
+                every.append({"item": entry.get("name"), "kind": kind[:-1], "title": bonuses[-1]["title"],
+                              "value": b.get("value"), "heroes": who})
                 for name in who:
                     per_hero[name].append({"item": entry.get("name"), "kind": kind[:-1], "title": icon["title"],
                                            "value": b.get("value")})
@@ -485,8 +516,12 @@ def report(catalog: Catalog, owned_beasts=None, owned_artifacts=None, party: set
     ranking = sorted(({"hero": h["name"], "class": h.get("class"), "attack_style": h.get("attack_style"),
                        "specialization": h.get("specialization"), "resource": h.get("resource"),
                        "in_party": bool(party and h["name"] in party), "boosts": per_hero[h["name"]],
+                       "totals": totals(per_hero[h["name"]]),
                        "picture": catalog.picture_url(f"hero-{h['name']}-art")}
                       for h in heroes),
                      key=lambda r: (-len(r["boosts"]), -sum(value_number(b["value"]) or 0 for b in r["boosts"]),
                                     r["hero"]))
-    return {"items": items, "heroes": ranking, "known_heroes": len(heroes)}
+    stats = totals(every)
+    for row in stats:     # who a stat helps: the heroes of its group, or everyone ([]) when it names none
+        row["heroes"] = sorted({n for b in every if b["title"] == row["title"] for n in b["heroes"]})
+    return {"items": items, "heroes": ranking, "known_heroes": len(heroes), "stats": stats}

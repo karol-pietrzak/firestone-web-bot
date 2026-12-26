@@ -896,5 +896,13 @@
  "{0} instead of {1}": "{0} statt {1}",
  "{0} took {1}'s place in the squad": "{0} hat den Platz von {1} im Trupp übernommen",
  "Archive": "Archiv",
- "Events that have ended. Their cards move back up when they run again.": "Beendete Events. Ihre Karten wandern wieder nach oben, wenn das Event erneut läuft."
+ "Events that have ended. Their cards move back up when they run again.": "Beendete Events. Ihre Karten wandern wieder nach oben, wenn das Event erneut läuft.",
+ "Bonuses by stat": "Boni nach Wert",
+ "Every bonus of your beasts and artifacts added up by stat, and the ones it comes from (biggest first). A stat named after a hero group helps only those heroes; the others help every hero or the whole account.": "Alle Boni deiner Bestien und Artefakte nach Wert addiert, und woher sie kommen (größte zuerst). Ein Wert, der nach einer Heldengruppe benannt ist, hilft nur diesen Helden; die anderen helfen jedem Helden oder dem ganzen Konto.",
+ "For": "Für",
+ "No beasts or artifacts read yet.": "Noch keine Bestien oder Artefakte gelesen.",
+ "Stat": "Wert",
+ "Total per stat": "Summe pro Wert",
+ "{0} heroes": "{0} Helden",
+ "every hero or the account": "jeder Held oder das Konto"
 }

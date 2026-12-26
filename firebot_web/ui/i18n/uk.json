@@ -896,5 +896,13 @@
  "{0} instead of {1}": "{0} замість {1}",
  "{0} took {1}'s place in the squad": "{0} зайняла місце {1} в загоні",
  "Archive": "Архів",
- "Events that have ended. Their cards move back up when they run again.": "Події, що завершилися. Їхні картки повертаються нагору, коли подія знову триває."
+ "Events that have ended. Their cards move back up when they run again.": "Події, що завершилися. Їхні картки повертаються нагору, коли подія знову триває.",
+ "Bonuses by stat": "Бонуси за характеристикою",
+ "Every bonus of your beasts and artifacts added up by stat, and the ones it comes from (biggest first). A stat named after a hero group helps only those heroes; the others help every hero or the whole account.": "Усі бонуси твоїх звірів і артефактів, складені за характеристикою, і звідки вони (найбільші спершу). Характеристика з назвою групи героїв допомагає лише цим героям; інші допомагають кожному героєві або всьому акаунту.",
+ "For": "Для",
+ "No beasts or artifacts read yet.": "Звірів і артефактів ще не прочитано.",
+ "Stat": "Характеристика",
+ "Total per stat": "Сума за характеристикою",
+ "{0} heroes": "{0} героїв",
+ "every hero or the account": "кожен герой або акаунт"
 }

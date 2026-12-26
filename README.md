@@ -215,8 +215,11 @@ every machine with its rarity, experience, blueprint levels and crew.
 
 ![Heroes to develop: heroes ranked by the beast and artifact bonuses that boost them](docs/screenshots/heroes-to-develop.png)
 **Analytics → Heroes to develop**: your heroes ranked by how many of your beast and artifact bonuses boost them
-(by specialization, resource, class or attack style), with where each boost comes from. Party heroes are
-marked.
+(by specialization, resource, class or attack style), with each boosted stat's total (hover it for the
+beasts and artifacts behind it). Party heroes are marked.
+
+**Analytics → Bonuses by stat**: every bonus of your beasts and artifacts added up by stat, who it helps (a hero
+group, or every hero and the account), and which beasts and artifacts it comes from.
 
 ![Your beasts and artifacts with their bonuses](docs/screenshots/beasts-artifacts.png)
 **Analytics → Your beasts and artifacts**: each one's rarity, level and bonuses as the game shows them; bonuses
