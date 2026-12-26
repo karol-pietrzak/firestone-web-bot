@@ -370,7 +370,10 @@ class FirestoneResearch(Task):
             tree = research.tree(tree_index)
         except (OSError, StopIteration, ValueError):
             return None, []
-        return tree, research.rank(tree, getattr(timers, "research_levels", None), priority)
+        levels = getattr(timers, "research_levels", None)
+        if levels is not None:
+            levels = research.current_levels(tree, levels, getattr(timers, "research_gains", None))
+        return tree, research.rank(tree, levels, priority)
 
     def _scan(self, game: Game, tree: dict | None, pick) -> tuple[bool, set[int]]:
         """Scroll the tree from its left end and research the first available card `pick` accepts (it gets

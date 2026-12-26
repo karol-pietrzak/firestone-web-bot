@@ -33,6 +33,9 @@ def test_timer_state_from_server_messages():
     assert st.research == {0: 1796998000.0, 1: 1796999000.0}
     feed(st, now, '{"Function":"LibraryReplies","SubFunction":"CompleteFirestoneResearchReply","Data":[0,1,false]}')
     assert st.research == {1: 1796999000.0}
+    assert st.research_gains == {23: 1} and st.research_kinds == {1: 6}   # slot 0 ran kind 23 (from the list)
+    feed(st, now, '{"Function":"BuyPremiumProductReplies","SubFunction":"DoFirestoneResearchSpeedUpReply","Data":[1,1,false]}')
+    assert st.research_gains == {23: 1, 6: 1} and st.research_kinds == {}
     feed(st, now, '{"Function":"AlchemistReplies","SubFunction":"LoadAlchemistReply","Data":['
                   '"{\\"alchemyExperiments\\":[10]}","{\\"alchemyExperimentSlots\\":[{\\"c\\":13,\\"t\\":1796997145},'
                   '{\\"c\\":-1,\\"t\\":0},{\\"c\\":-1,\\"t\\":0}]}",0,62,false]}')

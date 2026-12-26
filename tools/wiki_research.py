@@ -48,6 +48,9 @@ GAME_IDS = {
     "EnergyHeroes.png": 18,
     "MeteoriteHunter.png": 23,
     "FirestoneEffect.png": 24,
+    "MeleeHeroes.png": 3,          # seen 2026-12-25 (Fist Fight, tree 3)
+    "RangedHeroes.png": 25,        # seen 2026-12-26 (Precision, tree 3)
+    "SpellcasterHeroes.png": 26,   # seen 2026-12-26 (Magic Spells, tree 3)
 }
 
 

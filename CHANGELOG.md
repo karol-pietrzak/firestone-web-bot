@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.56.2 — 2026-12-26
+
+### Fixed
+- Firestone research with priorities now moves on to the next column as soon as it opens. The game sends its research levels only now and then, so the bot used to go on with old levels: today it kept raising Precision after Magic Spells had already opened. It now counts every research that finishes.
+- Fist Fight, Precision and Magic Spells are now recognised by the bot when it plans research.
+
 ## 0.56.1 — 2026-12-26
 
 ### Changed

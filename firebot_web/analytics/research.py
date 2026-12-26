@@ -44,6 +44,18 @@ def by_game_id(t: dict, game_id: int) -> dict | None:
     return next((r for r in researches(t) if r["game_id"] == game_id), None)
 
 
+def current_levels(t: dict, levels: list[int], gains: dict[int, int] | None) -> list[int]:
+    """The list's levels plus the researches finished since it came ({game kind: levels}), each capped at its
+    maximum. A kind the index has no game_id for can't be placed: its level stays as the list gave it."""
+    out = list(levels)
+    for kind_id, n in (gains or {}).items():
+        r = by_game_id(t, kind_id)
+        if r is None or r["slot"] >= len(out):
+            continue
+        out[r["slot"]] = min(out[r["slot"]] + n, r["max_level"])
+    return out
+
+
 def column_open(t: dict, column: int, levels: list[int]) -> bool | None:
     """Can `column` (1-based) be researched with these levels (the game's list, slot order)?"""
     if column == 1:
