@@ -240,14 +240,19 @@ def toughness_model(bonus: dict, formation: dict, code: int, battle: list | None
 
 
 def recommend(heroes: list[dict], formation: dict[int, list[int]], battle: list | None = None,
-              bases: dict[int, float] | None = None, order: list[int] | None = None, seats: int | None = None) -> dict:
+              bases: dict[int, float] | None = None, order: list[int] | None = None, seats: int | None = None,
+              fill=()) -> dict:
     """The best crews for the machines in `formation` (machine code -> hero codes on it now).
 
     `bases`: each machine's measured base damage (measure_bases); `order`: the player's machine order, best first.
     With either, every machine counts by its damage; without, only Thunderclap and Goliath do. `seats`: how many
-    heroes a machine can take (engineer level); a crewed machine with fewer is filled up to it."""
+    heroes a machine can take (engineer level); a crewed machine with fewer is filled up to it. `fill`: machines
+    just put into the squad with no crew yet, crewed like the others (any other empty machine stays empty)."""
     bonus = hero_bonuses(heroes)
-    sizes = {code: max(len(crew), seats or 0) if crew else 0 for code, crew in formation.items()}
+    fill = set(fill)
+    full = seats or max((len(c) for c in formation.values()), default=4) or 4
+    sizes = {code: max(len(crew), seats or 0) if crew else (full if code in fill else 0)
+             for code, crew in formation.items()}
     if GOLIATH not in sizes:
         return {"ready": False, "reason": "Goliath isn't built yet."}
     goliath_now = formation[GOLIATH]
@@ -257,7 +262,7 @@ def recommend(heroes: list[dict], formation: dict[int, list[int]], battle: list 
         return toughness_of(bonus, crew, attack, base_armour)
 
     bases = {c: b for c, b in (bases or {}).items() if c in formation}
-    crewed = [c for c in formation if formation[c]]          # an empty machine (the airship) stays as it is
+    crewed = [c for c in formation if formation[c] or c in fill]   # an empty machine (the airship) stays as it is
     order = [(c, j) for c, j in ((o, default_job(o)) if isinstance(o, int) else o for o in (order or []))
              if c in crewed]
     jobs = {c: default_job(c) for c in formation} | dict(order)
@@ -306,7 +311,7 @@ def recommend(heroes: list[dict], formation: dict[int, list[int]], battle: list 
     seated = {h for crew in plan.values() for h in crew}
     free = [h for h in by_damage if h not in seated]
     for code in others:
-        if formation[code]:                       # an empty machine (the airship) stays as the player left it
+        if formation[code] or code in fill:       # an empty machine (the airship) stays as the player left it
             gap = sizes[code] - len(plan[code])
             plan[code], free = plan[code] + free[:gap], free[gap:]
 
@@ -414,7 +419,7 @@ def _result(bonus: dict, formation: dict, plan: dict, tough, armour_note: str, r
                     "armour": round(bonus[h][ARMOUR], 1)} for h in by_damage],
         "armour_note": armour_note,
         "ranked_by": ranked_by,
-        "priority": format_order([(c, jobs[c]) for c in rank if formation[c]]),
+        "priority": format_order([(c, jobs[c]) for c in rank if formation[c] or plan[c]]),
     }
 
 
@@ -471,19 +476,32 @@ def battle_measurement(store, battle: list) -> dict | None:
     return measure_bases(got[0], got[1], [_decode(x) for x in battle]) if got else None
 
 
-def from_store(store, order=None) -> dict:
+def swapped(formation: dict[int, list[int]], swaps) -> dict[int, list[int]]:
+    """The squad after taking machines out and putting others in: an incoming machine has no crew yet, and the
+    heroes of the outgoing one are free."""
+    out = {c: list(h) for c, h in formation.items()}
+    for gone, new in swaps:
+        out.pop(gone, None)
+        out[new] = []
+    return out
+
+
+def from_store(store, order=None, swaps=(), extra_bases=None) -> dict:
     """The recommendation from the saved game data (analytics snapshot), with the player's later changes.
-    `order`: the "Machine order" setting (names or codes, best first)."""
+    `order`: the "Machine order" setting (names or codes, best first). `swaps`: machines to take out of the squad
+    and put in first ([(out, in)], squad.choose); `extra_bases`: strengths for machines not measured yet."""
     got = inputs(store)
     if not got:
         return {"ready": False, "reason": "No war machine data yet. Use 'Refresh data' (the game reloads once)."}
     heroes, formation = got
+    formation = swapped(formation, swaps)
     battle = [_decode(x) for x in store.get("StartCampaignBattleReply") or []]
     measured = store.get("MachineBases") or {}
     bases = {int(c): b for c, b in measured.get("bases", {}).items()}
+    bases = {**{int(c): b for c, b in (extra_bases or {}).items()}, **bases}
     engineer = engineer_of(store)
     result = recommend(heroes, formation, battle or None, bases=bases, order=parse_order(order),
-                       seats=seats_for(engineer))
+                       seats=seats_for(engineer), fill=[new for _, new in swaps])
     if result.get("ready") and engineer is not None:
         result["engineer"], result["seats"] = engineer, seats_for(engineer)
     return result

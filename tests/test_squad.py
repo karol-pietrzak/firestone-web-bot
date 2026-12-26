@@ -1,0 +1,109 @@
+import cv2
+import pytest
+
+from firebot_web.analytics import crews, squad
+from firebot_web.tasks.war_crews import machine_card, machine_ticked
+
+FIXTURES = "tests/fixtures/"
+
+
+def machine(code, level=50, damage_bp=55, rarity=1):
+    return {"code": code, "level": level, "rarity": rarity, "blueprints": [damage_bp, 0, 0]}
+
+
+@pytest.fixture
+def names(monkeypatch):
+    monkeypatch.setattr(squad, "NAMES", {0: "Goliath", 2: "Thunderclap", 11: "Cloudfist", 3: "Judgement",
+                                         6: "Fortress", 9: "Sentinel"})
+    monkeypatch.setattr(squad, "KINDS", {7: "healer"})
+
+
+def test_level_blueprints_and_rarity_each_add_five_percent(names):
+    base = squad.estimate(machine(11, level=1, damage_bp=0, rarity=0))
+    assert base == 880
+    assert squad.estimate(machine(11, level=2, damage_bp=1, rarity=1)) == pytest.approx(880 * 1.05 ** 3)
+    assert squad.estimate(machine(42)) is None          # a machine the bot can't name has no estimate
+
+
+def test_an_unmeasured_machine_is_scaled_by_the_measured_ones(names):
+    owned = [machine(0), machine(11), machine(3)]
+    bases = {0: 2 * squad.estimate(owned[0]), 11: 2 * squad.estimate(owned[1])}
+    power = squad.strengths(owned, bases)
+    assert power[0] == (bases[0], "measured")
+    assert power[3] == (pytest.approx(2 * squad.estimate(owned[2])), "estimated")
+
+
+def test_a_clearly_stronger_bench_machine_of_the_same_kind_takes_the_weakest_place(names):
+    owned = [machine(0), machine(2, damage_bp=10), machine(11), machine(3, damage_bp=40), machine(7), machine(6)]
+    bases = {c: squad.estimate(m) for c, m in ((m["code"], m) for m in owned) if c in (0, 2, 11)}
+    bases[7] = 100.0
+    got = squad.choose(owned, [0, 2, 7, 11], bases)
+    assert got["swaps"] == [(2, 3)]                     # Judgement for the weak Thunderclap; Fortress (tank) stays out
+    assert got["squad"] == [0, 3, 7, 11]
+
+
+def test_an_estimate_needs_a_clear_margin(names):
+    owned = [machine(0), machine(2), machine(3)]
+    bases = {0: squad.estimate(owned[0]), 2: squad.estimate(owned[1])}
+    # Judgement's base is 1080 against Thunderclap's 1050: 3% stronger, under the 25% an estimate needs.
+    assert squad.choose(owned, [0, 2], bases)["swaps"] == []
+    bases[3] = squad.estimate(owned[2])                 # once measured, 3% is enough
+    assert squad.choose(owned, [0, 2], bases)["swaps"] == [(2, 3)]
+
+
+def test_an_unknown_machine_is_never_swapped_but_its_ceiling_is_shown():
+    owned = [machine(0), machine(2), machine(5, level=60, damage_bp=60)]
+    bases = {0: squad.estimate(owned[0]), 2: squad.estimate(owned[1])}
+    got = squad.choose(owned, [0, 2], bases)
+    assert got["swaps"] == []
+    row = next(r for r in got["machines"] if r["code"] == 5)
+    assert row["kind"] is None and row["source"] == "at most" and row["strength_pct"] > 100
+
+
+def test_an_incoming_machine_gets_a_full_crew_and_the_outgoing_crew_is_free():
+    heroes = [{"code": h, "jewelsRaw": [{"s": 0, "r": 3, "e": 2}]} for h in range(12)]
+    formation = {0: [0, 1, 2, 3], 2: [4, 5, 6, 7], 7: [8, 9]}
+    after = crews.swapped(formation, [(2, 3)])
+    assert after == {0: [0, 1, 2, 3], 7: [8, 9], 3: []}
+    plan = crews.recommend(heroes, after, seats=4, fill=[3], bases={0: 1.0, 7: 1.0, 3: 2.0})
+    best = {m["code"]: m["codes_best"] for m in plan["machines"]}
+    assert len(best[3]) == 4 and not set(best[3]) & set(best[0])
+
+
+def test_the_machine_cards_ticks():
+    img = cv2.imread(FIXTURES + "wm_squad_five_seats.png")
+    # 8 machines by code (0, 2, 3, 4, 6, 7, 9, 11): in the squad 0, 2, 4, 7 and 11.
+    assert [machine_ticked(img, i) for i in range(8)] == [True, True, False, True, False, True, False, True]
+    old = cv2.imread(FIXTURES + "wm_squad.png")         # 7 machines then: Cloudfist on the 7th card
+    assert [machine_ticked(old, i) for i in range(7)] == [True, True, False, True, False, True, True]
+    assert machine_card(7) == (1110, 472)
+
+
+class CardsGame:
+    """The machine cards only: a click toggles a card's tick; `stuck` cards don't react."""
+    def __init__(self, ticked, stuck=()):
+        self.ticked, self.stuck, self.clicks = set(ticked), set(stuck), []
+
+    def click(self, at, wait=0):
+        i = next(i for i in range(8) if machine_card(i) == at)
+        self.clicks.append(i)
+        if i not in self.stuck:
+            self.ticked ^= {i}
+
+    def shot(self):
+        return self
+
+
+def test_a_swap_unticks_the_outgoing_card_then_ticks_the_incoming_one(monkeypatch):
+    from firebot_web.tasks import war_crews
+    monkeypatch.setattr(war_crews, "machine_ticked", lambda game, i: i in game.ticked)
+    task = war_crews.WarMachineCrews(settings={})
+    task.machine_codes = [0, 2, 3, 4, 6, 7, 9, 11]
+    game = CardsGame({0, 1, 3, 5, 7})
+    task._swap_machines(game, [(4, 6)])
+    assert game.clicks == [3, 4] and game.ticked == {0, 1, 4, 5, 7}
+    with pytest.raises(war_crews.CrewError, match="into the squad"):
+        task._swap_machines(CardsGame({0, 1, 3, 5, 7}, stuck={4}), [(4, 6)])
+    task.machine_codes = list(range(9))
+    with pytest.raises(war_crews.CrewError, match="scrolls"):
+        task._swap_machines(CardsGame(set()), [(4, 6)])
