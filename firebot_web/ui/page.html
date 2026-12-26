@@ -135,13 +135,6 @@
   .multi { display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
   .multi label { border: 1px solid var(--line); border-radius: 999px; padding: 2px 10px; font-size: 13px; cursor: pointer; }
   .multi input { display: none; }
-  .order { display: flex; flex-direction: column; align-items: stretch; gap: 6px; min-width: 260px; }
-  .order ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
-  .order .onum { min-width: 22px; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .order li { display: flex; align-items: center; gap: 4px; font-size: 13px; }
-  .order .oname { flex: 1; }
-  .order button.mini { min-width: 28px; min-height: 28px; padding: 0 6px; }
-  .order button.mini[disabled] { opacity: .35; cursor: default; }
   .multi label.on { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
   .switch { position: relative; width: 40px; height: 22px; }
   .switch input { opacity: 0; width: 0; height: 0; }
@@ -303,6 +296,7 @@
   .feed .empty { color: var(--muted); }
   .q-more { display: block; width: 100%; margin-top: 6px; font-size: 13px; color: var(--muted); border-style: dashed; }
   .an.narrow { max-width: 760px; }
+  .an.narrow.wide-set { max-width: 920px; }
   table.daily td, table.daily th { white-space: nowrap; }
   table.daily td:not(:first-child), table.daily th:not(:first-child) { text-align: right; }
   table.daily td:first-child { color: var(--muted); }
@@ -405,21 +399,48 @@
   .q-item.running .q-title .ticon { color: var(--ok); }
   .q-item.due .q-title .ticon { color: var(--accent-ink); }
   .q-title .nm { overflow: hidden; text-overflow: ellipsis; }
-  /* --- settings: groups that fold, saved as you go ------------------------------------------------------ */
+  /* --- settings: a tab per group, each task a card, saved as you go -------------------------------------- */
   .set-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 14px; }
   .set-head .msg { color: var(--muted); font-size: 13px; margin-left: auto; text-align: right; }
   .set-head .msg.ok { color: var(--ok); } .set-head .msg.bad { color: var(--warn); }
-  details.sgroup { border: 0; background: var(--sunk); border-radius: 12px; padding: 0 14px; margin-top: 10px; }
-  details.sgroup > summary { padding: 12px 0; }
-  details.sgroup > summary .title { font-weight: 650; }
-  details.sgroup > summary::before { content: "›"; color: var(--muted); width: .8em; font-size: 18px; line-height: 1; display: inline-block;
-                                     text-align: center; transition: transform .15s; }
-  details.sgroup[open] > summary::before { transform: rotate(90deg); }
-  details.sgroup > summary .count { color: var(--muted); font-weight: 400; font-size: 13px; }
-  details.sgroup details { border-top: 1px solid var(--line); }
-  details.sgroup details:first-of-type { border-top: 0; }
-  details.sgroup .field { padding-left: 16px; }
-  details.sgroup details > .help { padding-left: 16px; }
+  .stabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 14px; }
+  .stabs button { border: 1px solid var(--line); background: none; color: var(--muted); border-radius: 999px;
+                  padding: 6px 12px; min-height: 34px; font-size: 13.5px; display: inline-flex; gap: 6px; align-items: center; }
+  .stabs button:hover { color: var(--text); border-color: var(--muted); }
+  .stabs button[aria-selected=true] { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+  .stabs .count { font-size: 12px; opacity: .8; font-variant-numeric: tabular-nums; }
+  .spanel { display: flex; flex-direction: column; gap: 10px; }
+  .scard { background: var(--sunk); border-radius: 12px; padding: 4px 14px 6px; }
+  .scard > .shead { display: flex; align-items: center; gap: 8px; padding: 10px 0 6px; }
+  .scard > .shead .title { flex: 1; font-weight: 650; }
+  .scard > .shead .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--off); flex: none; }
+  .scard > .shead .dot.on { background: var(--ok); }
+  .scard .field.wide { grid-template-columns: 1fr; }
+  /* A pick list kept in order: the picked ones on the left, the rest on the right; drag between and within. */
+  .dorder { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; width: 100%; }
+  .dorder .dcol { border: 1px solid var(--line); border-radius: 10px; background: var(--bg); padding: 8px; min-height: 120px;
+                  display: flex; flex-direction: column; gap: 6px; }
+  .dorder .dcol.over { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 30%, transparent); }
+  .dorder .dhead { font-size: 12.5px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+  .dorder .dhead b { color: var(--text); font-weight: 600; }
+  .dorder ol { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+  .dorder li, .dorder .chip { display: flex; align-items: center; gap: 6px; font-size: 13px; border: 1px solid var(--line);
+                  border-radius: 8px; background: var(--panel); padding: 3px 4px 3px 8px; cursor: grab; user-select: none; min-height: 32px; }
+  .dorder li.dragging, .dorder .chip.dragging { opacity: .4; }
+  .dorder li.drop-before { box-shadow: 0 -3px 0 0 var(--accent); }
+  .dorder li.drop-after { box-shadow: 0 3px 0 0 var(--accent); }
+  .dorder .onum { min-width: 22px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .dorder .oname { flex: 1; }
+  .dorder .grip { color: var(--off); letter-spacing: -2px; }
+  .dorder .pool { display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; overflow: auto; max-height: 360px; }
+  .dorder .chip { padding: 3px 10px; }
+  .dorder .chip:hover, .dorder li:hover { border-color: var(--muted); }
+  .dorder input[type=search] { width: 100%; font: inherit; font-size: 13px; padding: 4px 8px; border: 1px solid var(--line);
+                  border-radius: 8px; background: var(--panel); color: var(--text); }
+  .dorder .empty { color: var(--muted); font-size: 12.5px; padding: 8px 4px; }
+  .dorder button.mini { min-width: 26px; min-height: 26px; padding: 0 5px; }
+  .dorder button.mini[disabled] { opacity: .3; cursor: default; }
+  @media (max-width: 620px) { .dorder { grid-template-columns: 1fr; } }
   /* --- runs ---------------------------------------------------------------------------------------- */
   .runs-chart { margin: 0 0 18px; }
   .chart-title { font-size: 13px; color: var(--muted); margin-bottom: 4px; }
@@ -491,10 +512,10 @@
     <button class="q-more" id="runs-more" hidden></button>
   </section>
 </main>
-<div class="an narrow" id="settings-tab" hidden>
+<div class="an narrow wide-set" id="settings-tab" hidden>
   <section class="card">
     <div class="set-head"><h2 style="margin:0">Settings</h2><span class="msg" id="msg">Changes are saved as you make them.</span></div>
-    <p class="help explain">Switch tasks on or off and tune them. Click a task for what it does and its options.</p>
+    <p class="help explain">Switch tasks on or off and tune them. Pick a group above its tasks.</p>
     <form id="settings"></form>
   </section>
 </div>
@@ -813,7 +834,7 @@ const SETTING_GROUPS = [
   ['War machines', ['war_machine_missions', 'war_machine_crews', 'enchant_jewels']],
   ['The run and heroes', ['temple', 'guardian_switch', 'auto_upgrade', 'auto_skill', 'collection', 'level_xp']],
 ];
-const openGroups = new Set(['General']);
+let setTab = 'General';   // the settings tab shown
 
 // Every change is saved a moment after it is made (numbers and texts when you leave the box or press Enter).
 let saveTimer = null;
@@ -823,7 +844,7 @@ function markDirty() { dirty = true; setMsg('Saving…'); clearTimeout(saveTimer
 function labelled(node, label) {
   // A field's visible label sits beside it, not in a <label>: name it for screen readers too.
   const target = ['INPUT', 'SELECT'].includes(node.tagName) ? node : node.querySelector?.('input');
-  const group = node.classList?.contains('multi') || node.classList?.contains('order');
+  const group = node.classList?.contains('multi') || node.classList?.contains('dorder');
   if (target && !group) target.setAttribute('aria-label', label);
   if (group) node.setAttribute('aria-label', label);
   return node;
@@ -866,68 +887,136 @@ function input(section, f) {
   return el('input', {type: 'text', name, value: value ?? '', onchange: markDirty});
 }
 
-// A pick list kept in order: the picked ones numbered, each movable up and down or removable; the rest in a menu.
+// A pick list kept in order: the picked ones numbered on the left, the rest on the right. Drag one from the right
+// into the list (where it is dropped), drag within the list to reorder, drag it back to the right to remove it.
+// Clicking one on the right adds it last; the small buttons do the same from the keyboard.
 function orderInput(name, f, value) {
-  const wrap = el('div', {class: 'order', 'data-name': name});
+  const wrap = el('div', {class: 'dorder', 'data-name': name});
   const labels = new Map(f.options.map(([v, label]) => [JSON.stringify(v), label]));
-  const draw = picked => {
-    const list = el('ol');
-    picked.forEach((key, i) => {
+  let picked = value.map(v => JSON.stringify(v)).filter(k => labels.has(k));
+  let filter = '', dragging = null;
+  const change = next => { picked = next; draw(); markDirty(); };
+  const clear = () => wrap.querySelectorAll('.drop-before, .drop-after, .over')
+    .forEach(n => n.classList.remove('drop-before', 'drop-after', 'over'));
+  const drag = (node, key) => {
+    node.draggable = true;
+    node.addEventListener('dragstart', e => { dragging = key; node.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', key); });
+    node.addEventListener('dragend', () => { dragging = null; node.classList.remove('dragging'); clear(); });
+  };
+  const list = el('ol'), pool = el('div', {class: 'pool'});
+  const search = el('input', {type: 'search', placeholder: 'Filter…', 'aria-label': 'Filter',
+                              oninput: () => { filter = search.value.trim().toLowerCase(); draw(); }});
+  const left = el('div', {class: 'dcol'}, el('div', {class: 'dhead'}, el('b', {}, f.label)), list);
+  const right = el('div', {class: 'dcol'}, el('div', {class: 'dhead'}, el('b', {}, 'Not in the order')), search, pool);
+  // Where a drop lands in the list: before the first row whose middle is below the pointer.
+  const slot = y => { const rows = [...list.children].filter(n => n.dataset.value);
+    const i = rows.findIndex(n => { const r = n.getBoundingClientRect(); return y < r.top + r.height / 2; });
+    return i < 0 ? rows.length : i; };
+  left.addEventListener('dragover', e => {
+    if (!dragging) return;
+    e.preventDefault(); clear(); left.classList.add('over');
+    const rows = [...list.children].filter(n => n.dataset.value), i = slot(e.clientY);
+    if (rows[i]) rows[i].classList.add('drop-before'); else if (rows.length) rows[rows.length - 1].classList.add('drop-after');
+  });
+  left.addEventListener('dragleave', e => { if (!left.contains(e.relatedTarget)) clear(); });
+  left.addEventListener('drop', e => {
+    e.preventDefault(); const key = dragging; clear();
+    if (!key) return;
+    let i = slot(e.clientY);
+    const from = picked.indexOf(key), next = picked.filter(k => k !== key);
+    if (from >= 0 && from < i) i -= 1;
+    next.splice(i, 0, key);
+    if (next.join() !== picked.join()) change(next);
+  });
+  right.addEventListener('dragover', e => { if (dragging && picked.includes(dragging)) { e.preventDefault(); clear(); right.classList.add('over'); } });
+  right.addEventListener('dragleave', e => { if (!right.contains(e.relatedTarget)) clear(); });
+  right.addEventListener('drop', e => { e.preventDefault(); const key = dragging; clear();
+                                        if (key && picked.includes(key)) change(picked.filter(k => k !== key)); });
+  const draw = () => {
+    list.replaceChildren(...picked.map((key, i) => {
       const move = (to, text, aria) => el('button', {type: 'button', class: 'mini', 'aria-label': aria,
         disabled: to < 0 || to >= picked.length ? '' : null,
-        onclick: () => { const p = [...picked]; [p[i], p[to]] = [p[to], p[i]]; draw(p); markDirty(); }}, text);
-      list.append(el('li', {'data-value': key}, el('span', {class: 'onum'}, `${i + 1}.`),
-        el('span', {class: 'oname'}, labels.get(key) ?? key),
+        onclick: () => { const p = [...picked]; [p[i], p[to]] = [p[to], p[i]]; change(p); }}, text);
+      const row = el('li', {'data-value': key}, el('span', {class: 'grip', 'aria-hidden': 'true'}, '⋮⋮'),
+        el('span', {class: 'onum'}, `${i + 1}.`), el('span', {class: 'oname'}, labels.get(key) ?? key),
         move(i - 1, '↑', 'Move up'), move(i + 1, '↓', 'Move down'),
         el('button', {type: 'button', class: 'mini', 'aria-label': 'Remove',
-                      onclick: () => { draw(picked.filter((_, j) => j !== i)); markDirty(); }}, '×')));
-    });
-    const add = el('select', {'aria-label': 'Add', onchange: () => { if (add.value) { draw([...picked, add.value]); markDirty(); } }},
-      el('option', {value: ''}, picked.length ? 'Add another…' : 'Add one…'));
-    for (const [key, label] of labels) if (!picked.includes(key)) add.append(el('option', {value: key}, label));
-    wrap.replaceChildren(...(picked.length ? [list] : []), add);
+                      onclick: () => change(picked.filter(k => k !== key))}, '×'));
+      drag(row, key);
+      return row;
+    }));
+    if (!picked.length) list.append(el('li', {class: 'empty', draggable: 'false'}, 'Drag one here from the right, or click one there.'));
+    const rest = [...labels].filter(([key, label]) => !picked.includes(key) && label.toLowerCase().includes(filter));
+    pool.replaceChildren(...rest.map(([key, label]) => {
+      const chip = el('button', {type: 'button', class: 'chip', title: 'Click to add it last, or drag it into the order',
+                                 onclick: () => change([...picked, key])}, label);
+      drag(chip, key);
+      return chip;
+    }));
+    if (!rest.length) pool.append(el('span', {class: 'empty'}, filter ? 'Nothing matches.' : 'All of them are in the order.'));
   };
-  draw(value.map(v => JSON.stringify(v)).filter(k => labels.has(k)));
+  draw();
+  wrap.append(left, right);
   return wrap;
 }
 
 function renderSettings() {
   const form = $('#settings');
-  const openKeys = new Set([...form.querySelectorAll('details[data-key][open]')].map(d => d.dataset.key));
   form.replaceChildren();
-  const groups = SETTING_GROUPS.map(([title, names]) => ({title, keys: names.map(n => n === 'bot' ? 'bot' : 'tasks.' + n), dets: []}));
-  const other = {title: 'Other', keys: [], dets: []};
+  const groups = SETTING_GROUPS.map(([title, names]) => ({title, keys: names.map(n => n === 'bot' ? 'bot' : 'tasks.' + n), cards: []}));
+  const other = {title: 'Other', keys: [], cards: []};
   for (const section of schema) {
     const enabledField = section.fields.find(f => f.key === 'enabled');
-    const det = el('details', {'data-key': section.key, open: openKeys.has(section.key) ? '' : null});
-    det.append(el('summary', {}, el('span', {class: 'dot'}), el('span', {class: 'title'}, section.title)));
-    if (section.help) det.append(el('p', {class: 'help'}, section.help));
-    for (const f of section.fields) {
-      det.append(el('div', {class: 'field'}, el('span', {}, f.label), labelled(input(section, f), f.label),
-                    f.help ? el('span', {class: 'fhelp'}, f.help) : null));
+    const card = el('section', {class: 'scard', 'data-key': section.key});
+    if (section.key !== 'bot') {                                  // General is the tab's own name
+      card.append(el('div', {class: 'shead'}, enabledField ? el('span', {class: 'dot'}) : null,
+                     el('span', {class: 'title'}, section.title)));
     }
-    if (!enabledField) det.querySelector('.dot').style.visibility = 'hidden';
-    if (section.key === 'bot') { det.open = true; det.querySelector('summary').hidden = true; }   // the group says it
-    (groups.find(g => g.keys.includes(section.key)) || other).dets.push(det);
+    if (section.help) card.append(el('p', {class: 'help'}, section.help));
+    for (const f of section.fields) {
+      const wide = f.kind === 'order';
+      card.append(el('div', {class: 'field' + (wide ? ' wide' : '')}, wide ? null : el('span', {}, f.label),
+                     labelled(input(section, f), f.label),
+                     f.help ? el('span', {class: 'fhelp'}, f.help) : null));
+    }
+    (groups.find(g => g.keys.includes(section.key)) || other).cards.push(card);
   }
-  for (const g of [...groups, other].filter(g => g.dets.length)) {
-    const box = el('details', {class: 'sgroup', 'data-group': g.title, open: openGroups.has(g.title) ? '' : null},
-      el('summary', {}, el('span', {class: 'title'}, g.title), el('span', {class: 'count'})), ...g.dets);
-    box.addEventListener('toggle', () => box.open ? openGroups.add(g.title) : openGroups.delete(g.title));
-    form.append(box);
-  }
+  const shown = [...groups, other].filter(g => g.cards.length);
+  if (!shown.some(g => g.title === setTab)) setTab = shown[0]?.title;
+  const bar = el('div', {class: 'stabs', role: 'tablist', 'aria-label': 'Settings groups'});
+  const panels = [];
+  const pick = (title, focus) => {
+    setTab = title;
+    for (const b of bar.children) { const on = b.dataset.group === title; b.setAttribute('aria-selected', on); b.tabIndex = on ? 0 : -1;
+                                    if (on && focus) b.focus(); }
+    for (const pnl of panels) pnl.hidden = pnl.dataset.group !== title;
+  };
+  shown.forEach((g, i) => {
+    const id = 'stab-' + i;
+    bar.append(el('button', {type: 'button', role: 'tab', id, 'data-group': g.title, 'aria-controls': id + '-p',
+                             onclick: () => pick(g.title),
+                             onkeydown: e => {
+                               const step = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+                               if (step) { e.preventDefault(); pick(shown[(i + step + shown.length) % shown.length].title, true); }
+                             }}, el('span', {}, g.title), el('span', {class: 'count'})));
+    panels.push(el('div', {class: 'spanel', role: 'tabpanel', id: id + '-p', 'aria-labelledby': id, 'data-group': g.title}, ...g.cards));
+  });
+  form.append(bar, ...panels);
+  pick(setTab);
   renderDots();
 }
 
 function renderDots() {
-  for (const det of document.querySelectorAll('#settings details[data-key]')) {
-    const box = det.querySelector('input[name$="::enabled"]');
-    if (box) det.querySelector('.dot').classList.toggle('on', box.checked);
+  for (const card of document.querySelectorAll('#settings .scard[data-key]')) {
+    const box = card.querySelector('input[name$="::enabled"]'), dot = card.querySelector('.dot');
+    if (box && dot) dot.classList.toggle('on', box.checked);
   }
-  for (const g of document.querySelectorAll('#settings details.sgroup')) {
-    const boxes = [...g.querySelectorAll('input[name$="::enabled"]')];
+  for (const pnl of document.querySelectorAll('#settings .spanel')) {
+    const boxes = [...pnl.querySelectorAll('input[name$="::enabled"]')];
     const on = boxes.filter(b => b.checked).length;            // tasks on / tasks in the group
-    g.querySelector('.count').textContent = boxes.length ? `${on} / ${boxes.length}` : '';
+    const tab = [...document.querySelectorAll('#settings .stabs [role=tab]')].find(b => b.dataset.group === pnl.dataset.group);
+    if (tab) tab.querySelector('.count').textContent = boxes.length ? `${on}/${boxes.length}` : '';
   }
 }
 
@@ -938,7 +1027,7 @@ function collect() {
     for (const f of section.fields) {
       const name = `${section.key}::${f.key}`;
       if (f.kind === 'order') {
-        values[f.key] = [...document.querySelectorAll(`[data-name="${name}"] li`)].map(li => JSON.parse(li.dataset.value));
+        values[f.key] = [...document.querySelectorAll(`[data-name="${name}"] li[data-value]`)].map(li => JSON.parse(li.dataset.value));
       } else if (f.kind === 'multi') {
         values[f.key] = [...document.querySelectorAll(`[data-name="${name}"] input:checked`)].map(i => JSON.parse(i.value));
       } else {

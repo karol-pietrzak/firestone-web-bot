@@ -867,5 +867,14 @@
  "Research first": "Спершу досліджувати",
  "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "Найважливіші вгорі, один список для всіх дерев. Якщо якесь ще заблоковане, бот спершу досліджує те, що його відкриває. Дослідження поза списком ідуть потім, зліва направо.",
  "special mission: {0}": "спеціальна місія: {0}",
- "Engineer level {0}: up to {1} heroes on each machine.": "Рівень інженера {0}: до {1} героїв на кожній машині."
+ "Engineer level {0}: up to {1} heroes on each machine.": "Рівень інженера {0}: до {1} героїв на кожній машині.",
+ "All of them are in the order.": "Усі вже в черговості.",
+ "Click to add it last, or drag it into the order": "Клацніть, щоб додати в кінець, або перетягніть у черговість",
+ "Drag one here from the right, or click one there.": "Перетягніть сюди щось справа або клацніть там.",
+ "Filter": "Фільтр",
+ "Filter…": "Фільтр…",
+ "Not in the order": "Поза черговістю",
+ "Nothing matches.": "Нічого не знайдено.",
+ "Settings groups": "Групи налаштувань",
+ "Switch tasks on or off and tune them. Pick a group above its tasks.": "Вмикайте й вимикайте завдання та налаштовуйте їх. Оберіть групу над її завданнями."
 }

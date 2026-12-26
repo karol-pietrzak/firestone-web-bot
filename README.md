@@ -124,9 +124,11 @@ automated yet: the start screen after the game reloads.
   Sustain), the crews now and the best crews for your jewels (**Apply best crews now**), and the next jewel
   enchants for each machine (**Enchant now**).
 - **Settings:** switch each task on or off and tune it. Changes save as you make them (switches and lists at
-  once, numbers when you leave the box). Tasks are grouped (missions and timers, daily and free rewards, war
-  machines, the run and heroes), and each group shows how many of its tasks are on. **General** holds the
-  language, number format, update checks and "Wait while I'm playing".
+  once, numbers when you leave the box). Each group of tasks has its own tab (general, missions and timers,
+  daily and free rewards, war machines, the run and heroes), and each tab shows how many of its tasks are on.
+  **General** holds the language, number format, update checks and "Wait while I'm playing". The Firestone
+  research order is built by dragging: drag a research from the list on the right into the order, drag it
+  within the order to move it, and back to the right to remove it (clicking one on the right adds it last).
 - **Help:** getting started, the app version, and **Make a report** for when something goes wrong.
 - **Messages:** the newest messages between the game and its server, live, with a filter; click one to see
   all of it.

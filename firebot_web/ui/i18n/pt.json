@@ -867,5 +867,14 @@
  "Research first": "Pesquisar primeiro",
  "Most wanted first, the same for every tree. When one is still locked, the bot researches what unlocks it first. Researches not listed follow, left to right.": "As mais desejadas primeiro, a mesma lista para todas as árvores. Se uma ainda estiver bloqueada, o bot pesquisa antes o que a desbloqueia. As pesquisas fora da lista vêm depois, da esquerda para a direita.",
  "special mission: {0}": "missão especial: {0}",
- "Engineer level {0}: up to {1} heroes on each machine.": "Nível do engenheiro {0}: até {1} heróis em cada máquina."
+ "Engineer level {0}: up to {1} heroes on each machine.": "Nível do engenheiro {0}: até {1} heróis em cada máquina.",
+ "All of them are in the order.": "Todas já estão na ordem.",
+ "Click to add it last, or drag it into the order": "Clique para adicionar no fim, ou arraste para a ordem",
+ "Drag one here from the right, or click one there.": "Arraste uma para cá da direita, ou clique nela lá.",
+ "Filter": "Filtrar",
+ "Filter…": "Filtrar…",
+ "Not in the order": "Fora da ordem",
+ "Nothing matches.": "Nada corresponde.",
+ "Settings groups": "Grupos de configurações",
+ "Switch tasks on or off and tune them. Pick a group above its tasks.": "Ligue ou desligue tarefas e ajuste-as. Escolha um grupo acima das suas tarefas."
 }

@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.55.0 — 2026-12-26
+
+### Changed
+- Settings: each group of tasks now has its own tab instead of a folding section, and every task's options are shown straight away. Each tab shows how many of its tasks are on.
+- Firestone research order: drag a research from the list on the right into the order, where you drop it. Drag within the order to move one, and back to the right to remove it. A filter box finds a research quickly; clicking one on the right still adds it last.
+
 ## 0.54.4 — 2026-12-25
 
 ### Fixed
