@@ -469,12 +469,14 @@ def hero_specific(icon: dict, heroes: list[dict]) -> bool:
 
 
 def totals(bonuses: list[dict]) -> list[dict]:
-    """Bonuses added up by stat (their title), biggest first: {title, total, unit ("%" or ""), items: [{item,
-    kind, value}]}. A value that doesn't read as a number is listed but not counted (`unread` says how many)."""
+    """Bonuses added up by stat (their title), biggest first: {title, total, unit ("%" or ""), icon, items: [{item,
+    kind, value, picture}]}. A value that doesn't read as a number is listed but not counted (`unread` says how many)."""
     out: dict[str, dict] = {}
     for b in bonuses:
-        row = out.setdefault(b["title"], {"title": b["title"], "total": 0.0, "unit": "", "items": [], "unread": 0})
-        row["items"].append({"item": b.get("item"), "kind": b.get("kind"), "value": b.get("value")})
+        row = out.setdefault(b["title"], {"title": b["title"], "total": 0.0, "unit": "", "items": [], "unread": 0,
+                                          "icon": b.get("icon")})
+        row["items"].append({"item": b.get("item"), "kind": b.get("kind"), "value": b.get("value"),
+                             "picture": b.get("picture")})
         n = value_number(b.get("value"))
         if n is None:
             row["unread"] += 1
@@ -498,21 +500,21 @@ def report(catalog: Catalog, owned_beasts=None, owned_artifacts=None, party: set
         for code, entry in sorted(catalog.data[kind].items(), key=lambda kv: int(kv[0])):
             if owned is not None and int(code) not in owned:
                 continue
-            bonuses = []
+            bonuses, picture = [], catalog.picture_url(f"{kind[:-1]}-{code}-art")
             for b in entry.get("bonuses", []):
                 icon = icons.get(b.get("icon") or "", {})
                 who = [h["name"] for h in heroes if icon and helps(icon, h, known)]
                 bonuses.append({"title": icon.get("title") or "unknown bonus", "text": icon.get("text", ""),
                                 "value": b.get("value"), "heroes": who,
                                 "icon": f"/catalog/icons/{b['icon']}.png" if b.get("icon") else None})
-                every.append({"item": entry.get("name"), "kind": kind[:-1], "title": bonuses[-1]["title"],
-                              "value": b.get("value"), "heroes": who})
+                source = {"item": entry.get("name"), "kind": kind[:-1], "title": bonuses[-1]["title"],
+                          "value": b.get("value"), "picture": picture, "icon": bonuses[-1]["icon"]}
+                every.append({**source, "heroes": who})
                 for name in who:
-                    per_hero[name].append({"item": entry.get("name"), "kind": kind[:-1], "title": icon["title"],
-                                           "value": b.get("value")})
+                    per_hero[name].append(dict(source))
             items.append({"kind": kind[:-1], "code": int(code), "name": entry.get("name"), "rarity": entry.get("rarity"),
                           "level": entry.get("l"), "bonuses": bonuses,
-                          "picture": catalog.picture_url(f"{kind[:-1]}-{code}-art")})
+                          "picture": picture})
     ranking = sorted(({"hero": h["name"], "class": h.get("class"), "attack_style": h.get("attack_style"),
                        "specialization": h.get("specialization"), "resource": h.get("resource"),
                        "in_party": bool(party and h["name"] in party), "boosts": per_hero[h["name"]],

@@ -68,8 +68,10 @@ def test_catalog_learns_icons_and_ranks_heroes(tmp_path):
     assert again.stale("beasts", {3: (2, 10), 7: (1, 8)}) == [7] and again.stale("beasts", {3: (2, 11)}) == [3]
     r = c.report(again, party={"Talia"})
     assert [h["hero"] for h in r["heroes"]] == ["Boris", "Talia"]
-    assert r["heroes"][0]["boosts"] == [{"item": "Golden monkey", "kind": "beast", "title": "Tank specialization",
-                                         "value": "2,494%"}]
+    boost = r["heroes"][0]["boosts"][0]
+    assert len(r["heroes"][0]["boosts"]) == 1 and {k: boost[k] for k in ("item", "kind", "title", "value")} == {
+        "item": "Golden monkey", "kind": "beast", "title": "Tank specialization", "value": "2,494%"}
+    assert boost["picture"].startswith("/catalog/pictures/beast-3-art.png") and boost["icon"].endswith("tank-specialization.png")
     assert r["heroes"][1]["in_party"] and not r["heroes"][1]["boosts"]
     assert r["items"][0]["bonuses"][0]["heroes"] == [] and r["items"][0]["bonuses"][1]["heroes"] == ["Boris"]
 
