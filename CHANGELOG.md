@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.56.1 — 2026-12-26
+
+### Changed
+- War machines now show their real names: FireCracker, Aegis (was "Golden horned"), Curator, Sentinel (was "Healer (green crystal)") and Talos, matched by their pictures. So every machine you own now has a kind and a strength on the War machines tab. Your saved machine priority keeps working, old names included.
+- All 13 war machines' base stats are known. The 5 you don't own yet (Earthshatterer, Fortress, Harvester, Hunter, Judgement) show as "War machine" plus a number until they are matched too.
+
 ## 0.56.0 — 2026-12-26
 
 ### Added

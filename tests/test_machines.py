@@ -12,7 +12,7 @@ def store():
     return Store({
         "LoadWarfrontReply": [{"warMachineList": [
             {"code": 2, "xp": 17000, "rarity": 2, "blueprintUpgradesRaw": [{"c": 1, "l": 12}, {"c": 0, "l": 55}]},
-            {"code": 3, "xp": 8700, "rarity": 1}],
+            {"code": 5, "xp": 8700, "rarity": 1}],
             "formationList": [{"code": 2, "warMachineHeroCodes": [1], "spotIndex": 0}]}],
         "JewelEnchants": [[1, 0]],              # one damage jewel enchant since the load
     })
@@ -37,7 +37,7 @@ def test_heroes_get_their_machine_jewels_and_soulstones():
 
 def test_machines_with_crews_first_and_unknown_ones_by_number():
     ms = machines.build(store(), HEROES)["war_machines"]
-    assert [m["name"] for m in ms] == ["Thunderclap", "War machine 3"]
+    assert [m["name"] for m in ms] == ["Thunderclap", "War machine 5"]
     assert ms[0]["rarity"] == "Uncommon" and ms[0]["blueprints"] == [55, 12] and ms[0]["xp"] == 17000
     assert ms[0]["crew_bonus_pct"]["damage"] > 0 and ms[1]["crew"] == [] and ms[1]["crew_bonus_pct"] is None
 
