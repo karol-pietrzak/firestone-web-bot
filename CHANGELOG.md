@@ -4,6 +4,9 @@ What changed in each version of Firestone Bot. Download the newest from the [rel
 
 ## 0.56.2 — 2026-12-26
 
+### Changed
+- When the special map missions event is over, its card moves into a new Archive section at the bottom of the Bot tab. It is folded there out of the way, and comes back to the top when the event runs again.
+
 ### Fixed
 - Firestone research with priorities now moves on to the next column as soon as it opens. The game sends its research levels only now and then, so the bot used to go on with old levels: today it kept raising Precision after Magic Spells had already opened. It now counts every research that finishes.
 - Fist Fight, Precision and Magic Spells are now recognised by the bot when it plans research.
