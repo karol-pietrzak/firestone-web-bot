@@ -67,7 +67,7 @@
        "additive": false,
        "icon": "MeleeHeroes.png",
        "slot": 3,
-       "game_id": null
+       "game_id": 3
       },
       {
        "name": "Guardian Power",
@@ -560,7 +560,7 @@
        "additive": false,
        "icon": "MeleeHeroes.png",
        "slot": 5,
-       "game_id": null
+       "game_id": 3
       },
       {
        "name": "Precision",
@@ -570,7 +570,7 @@
        "additive": false,
        "icon": "RangedHeroes.png",
        "slot": 6,
-       "game_id": null
+       "game_id": 25
       }
      ]
     },
@@ -588,7 +588,7 @@
        "additive": false,
        "icon": "SpellcasterHeroes.png",
        "slot": 7,
-       "game_id": null
+       "game_id": 26
       }
      ]
     },
@@ -1002,7 +1002,7 @@
        "additive": false,
        "icon": "RangedHeroes.png",
        "slot": 3,
-       "game_id": null
+       "game_id": 25
       },
       {
        "name": "Magic Spells",
@@ -1012,7 +1012,7 @@
        "additive": false,
        "icon": "SpellcasterHeroes.png",
        "slot": 4,
-       "game_id": null
+       "game_id": 26
       }
      ]
     },
@@ -1030,7 +1030,7 @@
        "additive": false,
        "icon": "MeleeHeroes.png",
        "slot": 5,
-       "game_id": null
+       "game_id": 3
       }
      ]
     },
@@ -1537,7 +1537,7 @@
        "additive": false,
        "icon": "MeleeHeroes.png",
        "slot": 7,
-       "game_id": null
+       "game_id": 3
       },
       {
        "name": "Rage Heroes",
@@ -1565,7 +1565,7 @@
        "additive": false,
        "icon": "RangedHeroes.png",
        "slot": 9,
-       "game_id": null
+       "game_id": 25
       },
       {
        "name": "Energy Heroes",
@@ -1593,7 +1593,7 @@
        "additive": false,
        "icon": "SpellcasterHeroes.png",
        "slot": 11,
-       "game_id": null
+       "game_id": 26
       },
       {
        "name": "Mana Heroes",
@@ -1971,7 +1971,7 @@
        "additive": false,
        "icon": "MeleeHeroes.png",
        "slot": 5,
-       "game_id": null
+       "game_id": 3
       },
       {
        "name": "Precision",
@@ -1981,7 +1981,7 @@
        "additive": false,
        "icon": "RangedHeroes.png",
        "slot": 6,
-       "game_id": null
+       "game_id": 25
       }
      ]
     },
@@ -1999,7 +1999,7 @@
        "additive": false,
        "icon": "SpellcasterHeroes.png",
        "slot": 7,
-       "game_id": null
+       "game_id": 26
       }
      ]
     },
@@ -2676,7 +2676,7 @@
        "additive": false,
        "icon": "MeleeHeroes.png",
        "slot": 5,
-       "game_id": null
+       "game_id": 3
       },
       {
        "name": "Precision",
@@ -2686,7 +2686,7 @@
        "additive": false,
        "icon": "RangedHeroes.png",
        "slot": 6,
-       "game_id": null
+       "game_id": 25
       }
      ]
     },
@@ -2704,7 +2704,7 @@
        "additive": false,
        "icon": "SpellcasterHeroes.png",
        "slot": 7,
-       "game_id": null
+       "game_id": 26
       }
      ]
     },
@@ -3381,7 +3381,7 @@
        "additive": false,
        "icon": "MeleeHeroes.png",
        "slot": 5,
-       "game_id": null
+       "game_id": 3
       },
       {
        "name": "Precision",
@@ -3391,7 +3391,7 @@
        "additive": false,
        "icon": "RangedHeroes.png",
        "slot": 6,
-       "game_id": null
+       "game_id": 25
       }
      ]
     },
@@ -3409,7 +3409,7 @@
        "additive": false,
        "icon": "SpellcasterHeroes.png",
        "slot": 7,
-       "game_id": null
+       "game_id": 26
       }
      ]
     },
@@ -4086,7 +4086,7 @@
        "additive": false,
        "icon": "MeleeHeroes.png",
        "slot": 5,
-       "game_id": null
+       "game_id": 3
       },
       {
        "name": "Precision",
@@ -4096,7 +4096,7 @@
        "additive": false,
        "icon": "RangedHeroes.png",
        "slot": 6,
-       "game_id": null
+       "game_id": 25
       }
      ]
     },
@@ -4114,7 +4114,7 @@
        "additive": false,
        "icon": "SpellcasterHeroes.png",
        "slot": 7,
-       "game_id": null
+       "game_id": 26
       }
      ]
     },
@@ -4791,7 +4791,7 @@
        "additive": false,
        "icon": "MeleeHeroes.png",
        "slot": 5,
-       "game_id": null
+       "game_id": 3
       },
       {
        "name": "Precision",
@@ -4801,7 +4801,7 @@
        "additive": false,
        "icon": "RangedHeroes.png",
        "slot": 6,
-       "game_id": null
+       "game_id": 25
       }
      ]
     },
@@ -4819,7 +4819,7 @@
        "additive": false,
        "icon": "SpellcasterHeroes.png",
        "slot": 7,
-       "game_id": null
+       "game_id": 26
       }
      ]
     },
@@ -5492,7 +5492,7 @@
        "additive": false,
        "icon": "MeleeHeroes.png",
        "slot": 5,
-       "game_id": null
+       "game_id": 3
       },
       {
        "name": "Precision",
@@ -5502,7 +5502,7 @@
        "additive": false,
        "icon": "RangedHeroes.png",
        "slot": 6,
-       "game_id": null
+       "game_id": 25
       }
      ]
     },
@@ -5520,7 +5520,7 @@
        "additive": false,
        "icon": "SpellcasterHeroes.png",
        "slot": 7,
-       "game_id": null
+       "game_id": 26
       }
      ]
     },

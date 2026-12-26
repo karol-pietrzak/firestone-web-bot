@@ -263,7 +263,10 @@ level (see the wiki's unlock needs); maxed talents are light blue, running ones 
       from 0, and its levels in the wiki's order, firebot_web/data/firestone_research.json). Each
       priority in turn: the research itself when its column is open, else the researches holding back
       the first locked column on the way (every research of the column before must have the level the
-      wiki names). Read each researchable card's name off the screen and take the best-ranked one.
+      wiki names). The game sends that list only now and then, so every research finished since
+      (claimed, or ended by a free speedup) adds one level to its kind (the kind each slot runs comes
+      from the list and from each start reply). Read each researchable card's name off the screen and
+      take the best-ranked one.
    2. Otherwise, or when no ranked card is researchable: scroll the tree shown to its left end, then step
       right to its end; take the first researchable talent (left to right, top to bottom) whose preview
       offers the free green Research.

@@ -68,12 +68,12 @@ CARDS = {(150, 200): "Guardianpower", (150, 400): "Firestoneeffect", (450, 150):
          (450, 300): "Manaherges", (450, 450): "Energyheroes"}
 
 
-def pick(monkeypatch, priority, levels, tree=2):
+def pick(monkeypatch, priority, levels, tree=2, gains=None):
     """Which card the task researches in a one-screen Tree 3 showing CARDS, all available."""
     monkeypatch.setattr(more, "available_talents", lambda img, area: sorted(CARDS, key=lambda p: (p[0] // 150, p[1])))
     monkeypatch.setattr(more, "card_name", lambda img, node, white=True: CARDS[node] if white else "")
     monkeypatch.setattr(more, "same_view", lambda a, b, rect: True)
-    timers = SimpleNamespace(research_tree=tree, research_levels=levels)
+    timers = SimpleNamespace(research_tree=tree, research_levels=levels, research_gains=gains or {})
     game = SimpleNamespace(socket=SimpleNamespace(timers=timers), shot=lambda: np.zeros((720, 1280, 3), np.uint8),
                            drag=lambda *a, **k: None)
     task = FirestoneResearch({"priority": priority})
@@ -95,3 +95,16 @@ def test_a_locked_priority_takes_what_unlocks_it(monkeypatch):
 def test_without_priorities_the_first_card_as_before(monkeypatch):
     assert pick(monkeypatch, [], [7, 7] + [0] * 14) == ["Guardianpower"]
     assert pick(monkeypatch, ["ManaHeroes"], None, tree=None) == ["Guardianpower"]
+
+
+def test_levels_finished_since_the_list_count(monkeypatch):
+    # The list said Firestone Effect 3 (Mana Heroes locked); 4 levels of it (game kind 24) finished since.
+    assert pick(monkeypatch, ["ManaHeroes"], [7, 3] + [0] * 14, gains={24: 4}) == ["Manaherges"]
+
+
+def test_current_levels_cap_and_unknown_kinds():
+    from firebot_web.analytics import research
+    t = research.tree(2)                    # Tree 3: Guardian Power (kind 4, max 60) in slot 0
+    levels = [59, 25] + [0] * 14
+    out = research.current_levels(t, levels, {4: 3, 24: 1, 999: 5})
+    assert out[:2] == [60, 25] and out[2:] == [0] * 14 and levels[0] == 59

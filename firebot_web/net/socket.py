@@ -245,6 +245,9 @@ class TimerState:
     loads). Times arrive in server time: `offset` (server minus local clock) comes from AskServerTimeReply.
     `research_tree` / `research_levels`: the Firestone research tree the player is on (the game counts from
     0) and its levels, in the wiki's order (see analytics/research.py), from the same list reply.
+    `research_kinds` ({slot: research kind}) and `research_gains` ({kind: levels finished}) keep those levels
+    current: the game sends the list only now and then (seen 2026-12-26: once at 14:39, then never again that
+    day), while every finished research (claimed, or ended by a free speed up) is one level more.
     """
 
     def __init__(self) -> None:
@@ -253,6 +256,8 @@ class TimerState:
         self.alchemy: dict[int, float] | None = None
         self.research_tree: int | None = None
         self.research_levels: list[int] | None = None
+        self.research_kinds: dict[int, int] = {}
+        self.research_gains: dict[int, int] = {}
         self.offset = 0.0
 
     SLOTS = {   # list reply: (attribute, key of the slots list); start / complete replies per attribute
@@ -281,10 +286,18 @@ class TimerState:
                 if slots is not None:
                     setattr(self, attr, {i: float(sl["t"]) - self.offset for i, sl in enumerate(slots)
                                          if isinstance(sl, dict) and int(sl.get("c", -1)) >= 0 and sl.get("t")})
-            elif msg.name in self.STARTS and getattr(self, self.STARTS[msg.name]) is not None:
-                getattr(self, self.STARTS[msg.name])[int(data[0])] = float(data[2]) - self.offset
-            elif msg.name in self.ENDS and getattr(self, self.ENDS[msg.name]) is not None:
-                getattr(self, self.ENDS[msg.name]).pop(int(data[0]), None)
+            elif msg.name in self.STARTS:
+                if msg.name == "StartFirestoneResearchReply":
+                    self.research_kinds[int(data[0])] = int(data[1])     # [slot, kind, start, start]
+                if getattr(self, self.STARTS[msg.name]) is not None:
+                    getattr(self, self.STARTS[msg.name])[int(data[0])] = float(data[2]) - self.offset
+            elif msg.name in self.ENDS:
+                if self.ENDS[msg.name] == "research":
+                    kind = self.research_kinds.pop(int(data[0]), None)
+                    if kind is not None:
+                        self.research_gains[kind] = self.research_gains.get(kind, 0) + 1
+                if getattr(self, self.ENDS[msg.name]) is not None:
+                    getattr(self, self.ENDS[msg.name]).pop(int(data[0]), None)
         except (IndexError, KeyError, TypeError, ValueError):
             pass
 
@@ -298,6 +311,11 @@ class TimerState:
         if isinstance(levels, list) and tree is not None:
             self.research_levels = [int(x) for x in levels]
             self.research_tree = tree
+            self.research_gains = {}
+            slots = next((d["firestoneResearchesSlots"] for d in parts if isinstance(d, dict)
+                          and "firestoneResearchesSlots" in d), None) or []
+            self.research_kinds = {i: int(sl["c"]) for i, sl in enumerate(slots)
+                                   if isinstance(sl, dict) and int(sl.get("c", -1)) >= 0}
 
 
 _POG = re.compile(r'loclaPogChallenges\\*"\s*:\s*(\[[^\]]*\])')
