@@ -898,11 +898,11 @@
  "Archive": "Archiv",
  "Events that have ended. Their cards move back up when they run again.": "Beendete Events. Ihre Karten wandern wieder nach oben, wenn das Event erneut läuft.",
  "Bonuses by stat": "Boni nach Wert",
- "Every bonus of your beasts and artifacts added up by stat, and the ones it comes from (biggest first). A stat named after a hero group helps only those heroes; the others help every hero or the whole account.": "Alle Boni deiner Bestien und Artefakte nach Wert addiert, und woher sie kommen (größte zuerst). Ein Wert, der nach einer Heldengruppe benannt ist, hilft nur diesen Helden; die anderen helfen jedem Helden oder dem ganzen Konto.",
  "For": "Für",
  "No beasts or artifacts read yet.": "Noch keine Bestien oder Artefakte gelesen.",
  "Stat": "Wert",
  "Total per stat": "Summe pro Wert",
  "{0} heroes": "{0} Helden",
- "every hero or the account": "jeder Held oder das Konto"
+ "every hero or the account": "jeder Held oder das Konto",
+ "Every bonus of your beasts and artifacts combined by stat, and the ones it comes from (biggest first). Percentages multiply, as in the game: +100% and +100% make +300%. A stat named after a hero group helps only those heroes; the others help every hero or the whole account.": "Alle Boni deiner Bestien und Artefakte nach Wert kombiniert, und woher sie kommen (größte zuerst). Prozente multiplizieren sich wie im Spiel: +100% und +100% ergeben +300%. Ein Wert, der nach einer Heldengruppe benannt ist, hilft nur diesen Helden; die anderen helfen jedem Helden oder dem ganzen Konto."
 }

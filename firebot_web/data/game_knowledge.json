@@ -1,0 +1,4326 @@
+{
+ "source": [
+  "https://firestone-idle-rpg.fandom.com/wiki/Beasts",
+  "https://firestone-idle-rpg.fandom.com/wiki/Ancient_Artifacts",
+  "https://firestone-idle-rpg.fandom.com/wiki/Heroes"
+ ],
+ "license": "Text from the Firestone Idle RPG wiki (Fandom), CC BY-SA.",
+ "built": "2026-12-27",
+ "codes": "A beast's or artifact's code in the game's lists is its place here (code). Hero codes are learned.",
+ "rules": {
+  "beasts": {
+   "rarities": [
+    "Common",
+    "Uncommon",
+    "Rare",
+    "Epic",
+    "Legendary",
+    "Mythic",
+    "Titan",
+    "Angel",
+    "Celestial",
+    "Immortal",
+    "Primordial"
+   ],
+   "first_rarity": 1,
+   "level": {
+    "*": 1.1,
+    "spirit": null,
+    "alchemy": null,
+    "librarian": null
+   },
+   "rarity": {
+    "*": [
+     "x",
+     2
+    ],
+    "alchemy": [
+     "+",
+     0.15
+    ],
+    "librarian": [
+     "+",
+     0.15
+    ]
+   },
+   "spirit": [
+    1000,
+    3000,
+    5200,
+    7600,
+    10200,
+    13000,
+    16000,
+    19200,
+    22600,
+    26200,
+    30000
+   ],
+   "wiki": "Each level raises every bonus except spirit, alchemy and librarian by 10% (multiplied); each rarity doubles them, alchemy and librarian +0.15%; spirit comes from the rarity."
+  },
+  "artifacts": {
+   "rarities": [
+    "Epic",
+    "Legendary",
+    "Mythic",
+    "Titan",
+    "Angel",
+    "Celestial",
+    "Immortal",
+    "Primordial"
+   ],
+   "first_rarity": 1,
+   "level": {
+    "*": 1.06,
+    "attribute-health": 1.1236,
+    "attribute-armor": 1.1236,
+    "regeneration": null,
+    "alchemy": null,
+    "librarian": null,
+    "explorer": null,
+    "war-machine": null
+   },
+   "rarity": {
+    "*": [
+     "x",
+     2
+    ],
+    "attribute-health": [
+     "x",
+     4
+    ],
+    "attribute-armor": [
+     "x",
+     4
+    ],
+    "regeneration": [
+     "+",
+     0.5
+    ],
+    "alchemy": [
+     "+",
+     0.5
+    ],
+    "librarian": [
+     "+",
+     0.5
+    ],
+    "explorer": [
+     "+",
+     0.2
+    ],
+    "war-machine": [
+     "+",
+     5
+    ]
+   },
+   "wiki": "Each level raises the bonuses by 6% (12.36% health and armor; none for regenerations, alchemy, librarian, explorer and war machine bonuses), multiplied; each rarity doubles them (x4 health and armor, +0.5% regenerations, alchemy and librarian, +0.2% explorer, +5% war machine)."
+  },
+  "combine": "Bonuses of the same kind multiply across beasts and artifacts: (1 + a) x (1 + b) - 1."
+ },
+ "beasts": [
+  {
+   "code": 0,
+   "name": "Chimera",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    }
+   ]
+  },
+  {
+   "code": 1,
+   "name": "Armored Crocodile",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "firestone-finder",
+     "title": "Firestone Finder",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    }
+   ]
+  },
+  {
+   "code": 2,
+   "name": "Cerberus",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    }
+   ]
+  },
+  {
+   "code": 3,
+   "name": "Golden Monkey",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    }
+   ]
+  },
+  {
+   "code": 4,
+   "name": "Crystal Tarantula",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "firestone-finder",
+     "title": "Firestone Finder",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    }
+   ]
+  },
+  {
+   "code": 5,
+   "name": "Frost Otter",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    }
+   ]
+  },
+  {
+   "code": 6,
+   "name": "Rainbow Mantaray",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    }
+   ]
+  },
+  {
+   "code": 7,
+   "name": "Emerald Python",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "firestone-finder",
+     "title": "Firestone Finder",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    }
+   ]
+  },
+  {
+   "code": 8,
+   "name": "Icewolf Berserker",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    }
+   ]
+  },
+  {
+   "code": 9,
+   "name": "Thunder Hawk",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    }
+   ]
+  },
+  {
+   "code": 10,
+   "name": "Ghost Shark",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "firestone-finder",
+     "title": "Firestone Finder",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    }
+   ]
+  },
+  {
+   "code": 11,
+   "name": "Komodo Dragon",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    }
+   ]
+  },
+  {
+   "code": 12,
+   "name": "White Lion",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    }
+   ]
+  },
+  {
+   "code": 13,
+   "name": "Scarlet Macaw",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "firestone-finder",
+     "title": "Firestone Finder",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    }
+   ]
+  },
+  {
+   "code": 14,
+   "name": "Kraken",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    }
+   ]
+  },
+  {
+   "code": 15,
+   "name": "Black Panther",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    }
+   ]
+  },
+  {
+   "code": 16,
+   "name": "Griffin",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "firestone-finder",
+     "title": "Firestone Finder",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    }
+   ]
+  },
+  {
+   "code": 17,
+   "name": "Basilisk",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    }
+   ]
+  },
+  {
+   "code": 18,
+   "name": "King Toad",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    }
+   ]
+  },
+  {
+   "code": 19,
+   "name": "Kung Fu Mantis",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "firestone-finder",
+     "title": "Firestone Finder",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    }
+   ]
+  },
+  {
+   "code": 20,
+   "name": "Coral Seahorse",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    }
+   ]
+  },
+  {
+   "code": 21,
+   "name": "Pegasus",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    }
+   ]
+  },
+  {
+   "code": 22,
+   "name": "Musketeer Deer",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "firestone-finder",
+     "title": "Firestone Finder",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    }
+   ]
+  },
+  {
+   "code": 23,
+   "name": "Ice Tortoise",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    }
+   ]
+  },
+  {
+   "code": 24,
+   "name": "Queen Bee",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    }
+   ]
+  },
+  {
+   "code": 25,
+   "name": "Silver Fox",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "firestone-finder",
+     "title": "Firestone Finder",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    }
+   ]
+  },
+  {
+   "code": 26,
+   "name": "Rhino Knight",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    }
+   ]
+  },
+  {
+   "code": 27,
+   "name": "Unicorn",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    }
+   ]
+  },
+  {
+   "code": 28,
+   "name": "Wise Owl",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "firestone-finder",
+     "title": "Firestone Finder",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    }
+   ]
+  },
+  {
+   "code": 29,
+   "name": "Snow Lynx",
+   "bonuses": [
+    {
+     "id": "spirit",
+     "title": "Spirit",
+     "base": "1000",
+     "group": null
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "4%",
+     "group": null
+    },
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    }
+   ]
+  }
+ ],
+ "artifacts": [
+  {
+   "code": 0,
+   "name": "Aurelia's Spear",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "rage-regeneration",
+     "title": "Rage regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 1,
+   "name": "Axe of Storms",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "rage-regeneration",
+     "title": "Rage regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 2,
+   "name": "Book of Storms",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "mana-regeneration",
+     "title": "Mana regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "team-bonus",
+     "title": "Team bonus",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 3,
+   "name": "Dragon's Tear",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "energy-regeneration",
+     "title": "Energy regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 4,
+   "name": "Dragon Sword",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "rage-regeneration",
+     "title": "Rage regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "team-bonus",
+     "title": "Team bonus",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 5,
+   "name": "Druidic Essence",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "mana-regeneration",
+     "title": "Mana regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 6,
+   "name": "Feather of the Great Phoenix",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "energy-regeneration",
+     "title": "Energy regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 7,
+   "name": "Fire Golem Heart",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "rage-regeneration",
+     "title": "Rage regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "team-bonus",
+     "title": "Team bonus",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 8,
+   "name": "Hammer of the Deep",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "energy-regeneration",
+     "title": "Energy regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "leadership",
+     "title": "Leadership",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 9,
+   "name": "Helmet of Courage",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "mana-regeneration",
+     "title": "Mana regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 10,
+   "name": "Ice Golem Heart",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "rage-regeneration",
+     "title": "Rage regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 11,
+   "name": "Ice Seal",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "mana-regeneration",
+     "title": "Mana regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 12,
+   "name": "Moon Dust",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "energy-regeneration",
+     "title": "Energy regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "leadership",
+     "title": "Leadership",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 13,
+   "name": "Moon Shard",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "rage-regeneration",
+     "title": "Rage regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 14,
+   "name": "Nature Seal",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "energy-regeneration",
+     "title": "Energy regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 15,
+   "name": "Nefarious Seal",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "mana-regeneration",
+     "title": "Mana regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 16,
+   "name": "Shard of Light",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "rage-regeneration",
+     "title": "Rage regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 17,
+   "name": "Shield of Courage",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "energy-regeneration",
+     "title": "Energy regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 18,
+   "name": "Unbreakable Shield",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "mana-regeneration",
+     "title": "Mana regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "leadership",
+     "title": "Leadership",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 19,
+   "name": "Volcanic Sword",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "energy-regeneration",
+     "title": "Energy regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 20,
+   "name": "Water Seal",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "mana-regeneration",
+     "title": "Mana regeneration",
+     "base": "4.5%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 21,
+   "name": "Adamantine Shield",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "explorer",
+     "title": "Explorer",
+     "base": "1.0%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 22,
+   "name": "Ancient Wolf Totem",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "explorer",
+     "title": "Explorer",
+     "base": "1.0%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 23,
+   "name": "Celestial Shield",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "team-bonus",
+     "title": "Team bonus",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 24,
+   "name": "Crystal Sword",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 25,
+   "name": "Dragon Scythe",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "explorer",
+     "title": "Explorer",
+     "base": "1.0%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "team-bonus",
+     "title": "Team bonus",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 26,
+   "name": "Earth Splitter",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 27,
+   "name": "Fire Seal",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 28,
+   "name": "Fist of Thunder",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "explorer",
+     "title": "Explorer",
+     "base": "1.0%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "team-bonus",
+     "title": "Team bonus",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 29,
+   "name": "Halberd of Chaos",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "leadership",
+     "title": "Leadership",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 30,
+   "name": "Hammer of Gravity",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 31,
+   "name": "Keeper of Silence",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "explorer",
+     "title": "Explorer",
+     "base": "1.0%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 32,
+   "name": "Moon Pearl",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 33,
+   "name": "Neptune's Will",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "leadership",
+     "title": "Leadership",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 34,
+   "name": "Oath Defender",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "explorer",
+     "title": "Explorer",
+     "base": "1.0%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 35,
+   "name": "Primordial Shard",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 36,
+   "name": "Sea Dragon Soul",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 37,
+   "name": "Shard of Creation",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "explorer",
+     "title": "Explorer",
+     "base": "1.0%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 38,
+   "name": "Sphere of Foresight",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 39,
+   "name": "Star Breaker",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "leadership",
+     "title": "Leadership",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 40,
+   "name": "Stellar Flame",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "librarian",
+     "title": "Librarian",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 41,
+   "name": "Volcanic Claw",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "alchemy",
+     "title": "Alchemy",
+     "base": "5.0%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 42,
+   "name": "Angelic Sandal",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "war-machine-s-damage",
+     "title": "War machine's damage",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 43,
+   "name": "Axe of the Hawk",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "war-machine-s-damage",
+     "title": "War machine's damage",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 44,
+   "name": "Book of the Forbidden Spells",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "war-machine-s-health",
+     "title": "War machine's health",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "team-bonus",
+     "title": "Team bonus",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 45,
+   "name": "Cosmic Shield",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "war-machine-s-armor",
+     "title": "War machine's armor",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 46,
+   "name": "Crown of Stormspire",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "war-machine-s-damage",
+     "title": "War machine's damage",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "team-bonus",
+     "title": "Team bonus",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 47,
+   "name": "Dagger of the Serpent",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "war-machine-s-health",
+     "title": "War machine's health",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 48,
+   "name": "Fist of the Underworld",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "war-machine-s-armor",
+     "title": "War machine's armor",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 49,
+   "name": "Halberd of Ripfall",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "war-machine-s-damage",
+     "title": "War machine's damage",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "team-bonus",
+     "title": "Team bonus",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 50,
+   "name": "Heart of the Jungle",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "war-machine-s-armor",
+     "title": "War machine's armor",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "leadership",
+     "title": "Leadership",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 51,
+   "name": "Jade Mask",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "war-machine-s-health",
+     "title": "War machine's health",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 52,
+   "name": "Mirror of Omens",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "war-machine-s-damage",
+     "title": "War machine's damage",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 53,
+   "name": "Neptune's Hammer",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "war-machine-s-health",
+     "title": "War machine's health",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 54,
+   "name": "Orb of the Tempest",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "war-machine-s-armor",
+     "title": "War machine's armor",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "leadership",
+     "title": "Leadership",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 55,
+   "name": "Phoenix's Helmet",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "war-machine-s-damage",
+     "title": "War machine's damage",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 56,
+   "name": "Staff of the Owl",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "war-machine-s-armor",
+     "title": "War machine's armor",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 57,
+   "name": "Sword of Talamer",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "war-machine-s-health",
+     "title": "War machine's health",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 58,
+   "name": "Sword of the Underworld",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "rage-heroes",
+     "title": "Rage heroes",
+     "base": "500%",
+     "group": "rage"
+    },
+    {
+     "id": "war-machine-s-damage",
+     "title": "War machine's damage",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 59,
+   "name": "Titan's Cleaver",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "war-machine-s-armor",
+     "title": "War machine's armor",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 60,
+   "name": "Volcanic Hammer",
+   "bonuses": [
+    {
+     "id": "raining-gold",
+     "title": "Raining gold",
+     "base": "350%",
+     "group": null
+    },
+    {
+     "id": "attribute-damage",
+     "title": "Attribute damage",
+     "base": "650%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "war-machine-s-health",
+     "title": "War machine's health",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "healer-specialization",
+     "title": "Healer specialization",
+     "base": "450%",
+     "group": "healer"
+    },
+    {
+     "id": "leadership",
+     "title": "Leadership",
+     "base": "400%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 61,
+   "name": "Wand of Light",
+   "bonuses": [
+    {
+     "id": "firestone-effect",
+     "title": "Firestone effect",
+     "base": "300%",
+     "group": null
+    },
+    {
+     "id": "attribute-armor",
+     "title": "Attribute armor",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "energy-heroes",
+     "title": "Energy heroes",
+     "base": "500%",
+     "group": "energy"
+    },
+    {
+     "id": "war-machine-s-armor",
+     "title": "War machine's armor",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "tank-specialization",
+     "title": "Tank specialization",
+     "base": "450%",
+     "group": "tank"
+    },
+    {
+     "id": "heroes-damage",
+     "title": "Heroes' damage",
+     "base": "100%",
+     "group": null
+    }
+   ]
+  },
+  {
+   "code": 62,
+   "name": "Winter's Thorn",
+   "bonuses": [
+    {
+     "id": "all-main-attributes",
+     "title": "All main attributes",
+     "base": "800%",
+     "group": null
+    },
+    {
+     "id": "attribute-health",
+     "title": "Attribute health",
+     "base": "1400%",
+     "group": null
+    },
+    {
+     "id": "mana-heroes",
+     "title": "Mana heroes",
+     "base": "500%",
+     "group": "mana"
+    },
+    {
+     "id": "war-machine-s-health",
+     "title": "War machine's health",
+     "base": "30%",
+     "group": null
+    },
+    {
+     "id": "damage-specialization",
+     "title": "Damage specialization",
+     "base": "450%",
+     "group": "damage"
+    },
+    {
+     "id": "guardian-power",
+     "title": "Guardian power",
+     "base": "2500%",
+     "group": null
+    }
+   ]
+  }
+ ],
+ "heroes": {
+  "Amun": {
+   "full_name": "Amun, The Warrior monk",
+   "unlocks_at": "Stage 3900",
+   "class": "monk",
+   "attack_style": "melee",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Anzo": {
+   "full_name": "Anzo, the Vicious Warrior",
+   "class": "warrior",
+   "attack_style": "melee",
+   "specialization": "tank",
+   "resource": "rage"
+  },
+  "Arvie": {
+   "full_name": "Arvie, The fear of mankind",
+   "class": "rogue",
+   "attack_style": "ranged",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Asmondai": {
+   "full_name": "Asmondai, The Vigilante",
+   "unlocks_at": "Stage 1300",
+   "class": "warrior",
+   "attack_style": "melee",
+   "specialization": "tank",
+   "resource": "rage"
+  },
+  "Astrid": {
+   "full_name": "Astrid, The Castaway",
+   "unlocks_at": "Stage 800",
+   "class": "rogue",
+   "attack_style": "ranged",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Belien": {
+   "full_name": "Belien, The Ancient",
+   "unlocks_at": "Stage 2050",
+   "class": "druid",
+   "attack_style": "spellcaster",
+   "specialization": "healer",
+   "resource": "mana"
+  },
+  "Benedictus": {
+   "full_name": "Benedictus, High Priest",
+   "unlocks_at": "Stage 50",
+   "class": "priest",
+   "attack_style": "spellcaster",
+   "specialization": "healer",
+   "resource": "mana"
+  },
+  "Blaze": {
+   "full_name": "Blaze, Heir of the Dragon",
+   "unlocks_at": "Stage 400",
+   "class": "mage",
+   "attack_style": "spellcaster",
+   "specialization": "damage",
+   "resource": "mana"
+  },
+  "Boris": {
+   "full_name": "Boris, Royal Guard",
+   "unlocks_at": "Stage 2",
+   "class": "warrior",
+   "attack_style": "melee",
+   "specialization": "tank",
+   "resource": "rage"
+  },
+  "Burt": {
+   "full_name": "Burt, The Ranger",
+   "unlocks_at": "Stage 4",
+   "class": "rogue",
+   "attack_style": "ranged",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Cirilo": {
+   "full_name": "Cirilo, the booming craftsman",
+   "class": "engineer",
+   "attack_style": "ranged",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Danysa": {
+   "full_name": "Danysa, the Herold of Kramatak",
+   "unlocks_at": "Stage 1550",
+   "class": "warrior",
+   "attack_style": "melee",
+   "specialization": "tank",
+   "resource": "rage"
+  },
+  "Fini": {
+   "full_name": "Fini, The Tinker",
+   "unlocks_at": "Stage 1050",
+   "class": "engineer",
+   "attack_style": "ranged",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Garret": {
+   "full_name": "Garret, The warlord of Ripfall",
+   "class": "warrior",
+   "attack_style": "melee",
+   "specialization": "tank",
+   "resource": "rage"
+  },
+  "Hongyu": {
+   "full_name": "Hongyu, The Raging Fox",
+   "unlocks_at": "Stage 3600",
+   "class": "hunter",
+   "attack_style": "melee",
+   "specialization": "damage",
+   "resource": "rage"
+  },
+  "Ina": {
+   "full_name": "Ina, The Forest Guard",
+   "unlocks_at": "Stage 900",
+   "class": "rogue",
+   "attack_style": "ranged",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Iseris": {
+   "full_name": "Iseris, The Keeper of the Souls",
+   "unlocks_at": "Stage 1800",
+   "class": "warlock",
+   "attack_style": "spellcaster",
+   "specialization": "damage",
+   "resource": "mana"
+  },
+  "Jess": {
+   "full_name": "Jess, The kingslayer",
+   "class": "rogue",
+   "attack_style": "melee",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Joe": {
+   "full_name": "Joe, The Gunslinger",
+   "unlocks_at": "Stage 3300",
+   "class": "rogue",
+   "attack_style": "ranged",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Kramatak": {
+   "full_name": "Kramatak, the Lightning God",
+   "unlocks_at": "Thunder chronicles level 10",
+   "class": "god",
+   "attack_style": "ranged",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Layla": {
+   "full_name": "Layla, The Nemesis",
+   "unlocks_at": "Stage 3050",
+   "class": "priest",
+   "attack_style": "spellcaster",
+   "specialization": "healer",
+   "resource": "mana"
+  },
+  "Ledra": {
+   "full_name": "Ledra, The Terror of the Deep",
+   "unlocks_at": "Ocean secrets level 10",
+   "class": "god",
+   "attack_style": "spellcaster",
+   "specialization": "healer",
+   "resource": "mana"
+  },
+  "Leo": {
+   "full_name": "Leo, The Guardian of the Celestials",
+   "unlocks_at": "Stage 150",
+   "class": "paladin",
+   "attack_style": "melee",
+   "specialization": "tank",
+   "resource": "mana"
+  },
+  "Luana": {
+   "full_name": "Luana, The Ritualist",
+   "unlocks_at": "Stage 550",
+   "class": "druid",
+   "attack_style": "spellcaster",
+   "specialization": "healer",
+   "resource": "mana"
+  },
+  "Molly": {
+   "full_name": "Molly, the Techno-Magician",
+   "unlocks_at": "Stage 2800",
+   "class": "engineer",
+   "attack_style": "ranged",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Muriel": {
+   "full_name": "Muriel, The Invisible",
+   "unlocks_at": "Stage 275",
+   "class": "rogue",
+   "attack_style": "melee",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Panko": {
+   "full_name": "Panko, the Greedy Mercenary",
+   "class": "warrior",
+   "attack_style": "melee",
+   "specialization": "tank",
+   "resource": "rage"
+  },
+  "Randal": {
+   "full_name": "Randal, the Bear Hunter",
+   "unlocks_at": "Stage 2550",
+   "class": "warrior",
+   "attack_style": "melee",
+   "specialization": "tank",
+   "resource": "rage"
+  },
+  "Rickie": {
+   "full_name": "Rickie, The pirate king",
+   "class": "warrior",
+   "attack_style": "melee",
+   "specialization": "damage",
+   "resource": "rage"
+  },
+  "Sely": {
+   "full_name": "Sely, the Indomitable Gnome",
+   "unlocks_at": "Stage 2300",
+   "class": "warrior",
+   "attack_style": "melee",
+   "specialization": "damage",
+   "resource": "rage"
+  },
+  "Solaine": {
+   "full_name": "Solaine, Guardian of the Realm",
+   "unlocks_at": "Stage 7",
+   "class": "mage",
+   "attack_style": "spellcaster",
+   "specialization": "damage",
+   "resource": "mana"
+  },
+  "Talia": {
+   "full_name": "Talia, The Ravager",
+   "unlocks_at": "Stage 30",
+   "class": "warrior",
+   "attack_style": "melee",
+   "specialization": "damage",
+   "resource": "rage"
+  },
+  "Valerius": {
+   "full_name": "Valerius, The Divine Protector",
+   "unlocks_at": "Stage 700",
+   "class": "paladin",
+   "attack_style": "melee",
+   "specialization": "tank",
+   "resource": "mana"
+  },
+  "Vilon": {
+   "full_name": "Vilon, the tormentor of souls",
+   "class": "warlock",
+   "attack_style": "spellcaster",
+   "specialization": "damage",
+   "resource": "mana"
+  },
+  "Yamanoth": {
+   "full_name": "Yamanoth, the Lord of Pandemonium",
+   "unlocks_at": "Chaos teachings level 10",
+   "class": "god",
+   "attack_style": "melee",
+   "specialization": "tank",
+   "resource": "rage"
+  },
+  "Yavo": {
+   "full_name": "Yavo, the Resonance Warden",
+   "class": "priest",
+   "attack_style": "spellcaster",
+   "specialization": "healer",
+   "resource": "mana"
+  },
+  "Zelea": {
+   "full_name": "Zelea, the headhunter",
+   "class": "rogue",
+   "attack_style": "ranged",
+   "specialization": "damage",
+   "resource": "energy"
+  },
+  "Zoruk": {
+   "full_name": "Zoruk, the Soldier of Kramatak",
+   "class": "shaman",
+   "attack_style": "melee",
+   "specialization": "healer",
+   "resource": "rage"
+  }
+ }
+}

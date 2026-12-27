@@ -95,7 +95,7 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 | Auto upgrade | Between tasks: spends the gold on the hero cards you choose, cheapest first, 100 levels at a time and then milestone by milestone; for the first minutes after an empowerment it uses "Upgrade max". Retries a boss the run is stuck below every few minutes (off by default) |
 | Auto skill | Between tasks: presses the hero skills in the order you set (off by default) |
 | Level experience | Every 30 minutes and right after an empowerment: opens your profile and reads the experience bar under your level (the game doesn't send it), for each run's experience gained |
-| Beasts, artifacts and heroes | Reads each beast, ancient artifact and hero you own once (again after a level-up or rarity change): name, rarity, bonuses and what each bonus does, from the game's own tooltips, plus pictures from your screens. New ones the game adds are learnt the same way; Upgrade and Rarity are never pressed |
+| Beasts, artifacts and heroes | Every beast and ancient artifact the game has, and every hero's class, attack style, role and resource, are built in (the game knowledge, from the community wiki): bonuses follow each item's level and rarity from the game's own data, with no screen to open. The bot only takes each one's picture from your screens once, and reads in the game only what the knowledge doesn't list yet (new content); Upgrade and Rarity are never pressed |
 
 It moves around the game with the game's keyboard shortcuts (T town, M map, L library, G guardians, …) where it
 can, and clicks otherwise. If the run's stage hasn't moved for 30 minutes it says so, and reloads the game once

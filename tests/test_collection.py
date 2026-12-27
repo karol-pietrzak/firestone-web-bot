@@ -65,7 +65,8 @@ def test_catalog_learns_icons_and_ranks_heroes(tmp_path):
         cat.put_hero(h)
     cat.save()
     again = c.Catalog(tmp_path)
-    assert again.stale("beasts", {3: (2, 10), 7: (1, 8)}) == [7] and again.stale("beasts", {3: (2, 11)}) == [3]
+    assert again.stale("beasts", {3: (2, 10), 7: (1, 8)}) == [7]                  # 7: no picture yet
+    assert again.stale("beasts", {3: (2, 11)}) == []      # levelled up: the game knowledge has its bonuses
     r = c.report(again, party={"Talia"})
     assert [h["hero"] for h in r["heroes"]] == ["Boris", "Talia"]
     boost = r["heroes"][0]["boosts"][0]
@@ -90,8 +91,11 @@ def test_task_runs_only_for_something_new(monkeypatch, tmp_path):
         assert task.needed(game)                                      # a hero without a picture: look again
         task.catalog.save_picture(f"hero-{name}-art", img("beasts")[:10, :10])
     assert not task.needed(game)
-    owned.beasts[3] = (2, 11)                                         # levelled up: read again
-    assert task.needed(game)
+    owned.beasts[3] = (2, 11)                    # levelled up: no screen, the game knowledge gives the new values
+    assert not task.needed(game)
+    entry = task.catalog.data["beasts"]["3"]
+    assert (entry["name"], entry["l"], entry["from"]) == ("Golden Monkey", 11, "knowledge")
+    assert {"icon": "attribute-damage", "value": "7,681%"} in entry["bonuses"]     # 15 x 1.1^10 x 2 - 1
 
 
 def test_pictures_are_the_clean_card_art(tmp_path):
@@ -245,5 +249,21 @@ def test_rage_bonus_skips_ranged_heroes_and_totals_add_up():
                      {"item": "Ice golem heart", "title": "Rage heroes", "value": "?"},
                      {"item": "Golden monkey", "title": "Spirit", "value": "3,000"}])
     assert [(r["title"], r["total"], r["unit"], r["unread"]) for r in rows] == [
-        ("Rage heroes", 3230.0, "%", 1), ("Spirit", 3000.0, "", 0)]
+        ("Rage heroes", 16880.0, "%", 1), ("Spirit", 3000.0, "", 0)]      # 6 x 28.3 - 1: they multiply
     assert [x["item"] for x in rows[0]["items"]] == ["Emerald python", "Criffin", "Ice golem heart"]
+
+
+def test_knowledge_values_match_the_game():
+    # Read in the game on 2026-12-26/27: Coral seahorse (rare, level 20), Volcanic claw (mythic, level 15),
+    # Golden monkey (uncommon, level 10); codes are places in the wiki's lists.
+    from firebot_web import knowledge as k
+    seahorse = {b["id"]: b["value"] for b in k.bonuses("beasts", 20, 3, 20)}
+    assert seahorse == {"spirit": "5,200", "all-main-attributes": "21,917%", "attribute-armor": "36,595%",
+                        "librarian": "4.3%", "mana-heroes": "14,578%", "healer-specialization": "13,355%"}
+    claw = {b["id"]: b["value"] for b in k.bonuses("artifacts", 41, 3, 15)}
+    assert claw["attribute-health"] == "122,580%" and claw["alchemy"] == "6%" and claw["guardian-power"] == "23,413%"
+    assert {b["id"]: b["value"] for b in k.bonuses("beasts", 3, 2, 10)}["alchemy"] == "4.2%"
+    assert k.item("beasts", 99) is None and k.bonuses("artifacts", 999, 1, 1) is None
+    assert k.hero("Kramatak")["class"] == "god" and k.rarity_name("artifacts", 1) == "Epic"
+    groups = {b["id"]: b["group"] for b in k.item("artifacts", 41)["bonuses"]}
+    assert groups["mana-heroes"] == "mana" and groups["damage-specialization"] == "damage" and groups["alchemy"] is None

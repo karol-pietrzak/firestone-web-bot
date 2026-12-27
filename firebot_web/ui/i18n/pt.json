@@ -898,11 +898,11 @@
  "Archive": "Arquivo",
  "Events that have ended. Their cards move back up when they run again.": "Eventos que terminaram. Os cartões voltam para cima quando o evento acontece de novo.",
  "Bonuses by stat": "Bônus por atributo",
- "Every bonus of your beasts and artifacts added up by stat, and the ones it comes from (biggest first). A stat named after a hero group helps only those heroes; the others help every hero or the whole account.": "Todos os bônus das suas feras e artefatos somados por atributo, e de onde vêm (maiores primeiro). Um atributo com o nome de um grupo de heróis ajuda só esses heróis; os outros ajudam todos os heróis ou a conta inteira.",
  "For": "Para",
  "No beasts or artifacts read yet.": "Nenhuma fera ou artefato lido ainda.",
  "Stat": "Atributo",
  "Total per stat": "Total por atributo",
  "{0} heroes": "{0} heróis",
- "every hero or the account": "todos os heróis ou a conta"
+ "every hero or the account": "todos os heróis ou a conta",
+ "Every bonus of your beasts and artifacts combined by stat, and the ones it comes from (biggest first). Percentages multiply, as in the game: +100% and +100% make +300%. A stat named after a hero group helps only those heroes; the others help every hero or the whole account.": "Todos os bônus das suas feras e artefatos combinados por atributo, e de onde vêm (maiores primeiro). As porcentagens se multiplicam, como no jogo: +100% e +100% dão +300%. Um atributo com o nome de um grupo de heróis ajuda só esses heróis; os outros ajudam todos os heróis ou a conta inteira."
 }
