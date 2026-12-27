@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.60.0 — 2026-12-27
+
+### Added
+- The bot now plays the war machine campaign. Every 3 hours it tries the next mission of each difficulty (easy, normal, hard, and any new one the game adds). After a win it goes on to the following mission. After 3 losses in a row it waits for the next visit, when your machines are stronger. Battles cost nothing. You can turn it off or change the number of tries under War machines: campaign.
+- The bot knows a battle's result as soon as it starts: the game's server works the whole battle out at once. The activity log says how close each lost battle was, for example "the enemy kept at least 18% of its health".
+
 ## 0.59.1 — 2026-12-27
 
 ### Fixed

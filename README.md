@@ -83,6 +83,7 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 | Task | What happens |
 |---|---|
 | Daily missions | After the daily reset plays the campaign's daily liberation missions and the dungeon (once it is unlocked at 70 stars) and takes their rewards; skipped when the server lists them all done; a lost one is tried again 3 hours later |
+| Campaign | Every 3 hours tries the next campaign mission of each difficulty (easy, normal, hard and any new one), up to 3 lost battles in a row each, and goes on to the following mission after a win. The result comes from the server's own battle data |
 | Warfront loot | Claims the campaign loot when ready |
 | Adjust crews | Puts the heroes on the war machines the crew advice recommends, following your machine priority, checked by what the game saves (off by default: **Apply best crews now** on the War machines tab does it on request). With *Choose the machines too* on, it first swaps a squad machine for a clearly stronger one of the same kind that you own |
 | Enchant jewels | Spends jewel dust on the planned jewel enchants, best for the dust first; when the next one costs more than you have, it saves up rather than spending on a lesser one. Every enchant is checked against the price on screen and confirmed by the game (off by default: **Enchant now** does it on request) |

@@ -511,12 +511,41 @@ def last_daily_reset(now: float) -> float:
 class WarfrontState:
     """War machine campaign: the daily liberation (LM0..) and dungeon (DM0..) missions done since the last daily reset, as the server
     listed them when the campaign loaded (LoadWarfrontReply), plus the ones started since. None until the
-    campaign has loaded once."""
+    campaign has loaded once.
 
-    def __init__(self):
+    Also the campaign's own missions: per difficulty (LoadWarfrontReply [1]: {"easy": ["0", "1", ...], "normal":
+    ..., "hard": ...}, the won missions; a difficulty's place there is its number in StartCampaignBattle) the
+    next mission to win, kept up to date by the battles won since (StartCampaignBattleReply [3]: {"lvl", "dif"})."""
+
+    def __init__(self, log_dir: Path | None = None):
         self.done: set[str] | None = None
         self.known_at = 0.0
         self._started: tuple[str, float] | None = None
+        self.campaign: list[tuple[str, int]] | None = None   # (difficulty's name, next mission) by difficulty
+        self.last_battle: dict | None = None                  # the latest campaign battle: dif, lvl, won, enemy_left
+        if log_dir is not None:
+            self.replay(log_dir)
+
+    def replay(self, log_dir: Path) -> None:
+        """Catch up from the message logs of today and yesterday: the game sends the campaign again only when it
+        loads, so after a restart of the bot it would otherwise know nothing until then."""
+        today = date.today()
+        for day in (date.fromordinal(today.toordinal() - 1), today):
+            try:
+                with (log_dir / f"ws-{day.isoformat()}.jsonl").open(errors="replace") as f:
+                    for line in f:
+                        if ("LoadWarfrontReply" not in line and "StartCampaignBattleReply" not in line) \
+                                or '"dir": "in"' not in line:
+                            continue
+                        try:
+                            row = json.loads(line)
+                            msg = parse_incoming(row["t"], row["data"])
+                        except (ValueError, KeyError, TypeError):
+                            continue
+                        if msg is not None:
+                            self.on_message(msg)
+            except OSError:
+                continue
 
     def on_message(self, msg: Message) -> None:
         if not msg.incoming:
@@ -527,10 +556,34 @@ class WarfrontState:
             ids = msg.data[3].get("missionIds")
             if isinstance(ids, list):
                 self.done, self.known_at = {str(i) for i in ids}, msg.t
-        elif msg.name == "StartCampaignBattleReply" and self._started and msg.t - self._started[1] < 30:
-            mission, self._started = self._started[0], None
-            if self.done is not None and self.known_at >= last_daily_reset(msg.t):
-                self.done.add(mission)
+        if msg.name == "LoadWarfrontReply" and len(msg.data) > 1 and isinstance(msg.data[1], dict):
+            self.campaign = [(str(name), 1 + max((int(m) for m in won if str(m).isdigit()), default=-1))
+                             for name, won in msg.data[1].items() if isinstance(won, list)]
+        elif msg.name == "StartCampaignBattleReply":
+            info = msg.data[3] if len(msg.data) > 3 and isinstance(msg.data[3], dict) else {}
+            if "lvl" in info:
+                self._campaign_battle(msg, info)
+            elif self._started and msg.t - self._started[1] < 30:
+                mission, self._started = self._started[0], None
+                if self.done is not None and self.known_at >= last_daily_reset(msg.t):
+                    self.done.add(mission)
+
+    def _campaign_battle(self, msg: Message, info: dict) -> None:
+        from firebot_web.analytics.battles import outcome
+        try:
+            dif, lvl = int(info["dif"]), int(info["lvl"])
+        except (KeyError, TypeError, ValueError):
+            return
+        result = outcome(msg.data)
+        self.last_battle = {"t": msg.t, "dif": dif, "lvl": lvl,
+                            "won": result[0] if result else None, "enemy_left": result[1] if result else None}
+        if result and result[0] and self.campaign and 0 <= dif < len(self.campaign):
+            name, nxt = self.campaign[dif]
+            self.campaign[dif] = (name, max(nxt, lvl + 1))
+
+    def campaign_next(self) -> list[tuple[str, int]] | None:
+        """(difficulty's name, the next mission to win, from 0) for each difficulty, or None before the campaign loads."""
+        return list(self.campaign) if self.campaign is not None else None
 
     def done_today(self, now: float) -> set[str] | None:
         """Missions done since the last daily reset, or None when the server hasn't said since then."""
@@ -750,7 +803,7 @@ class GameSocket:
         from firebot_web.analytics.specials import SpecialLog
         self.map = MapState(specials=SpecialLog())
         self.mail = MailState()
-        self.warfront = WarfrontState()
+        self.warfront = WarfrontState(LOG_DIR)
         self.daily = DailyClaims()
         self.pickaxes = PickaxeState()
         self.expeditions = ExpeditionState(LOG_DIR)

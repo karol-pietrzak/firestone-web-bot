@@ -31,7 +31,7 @@ from firebot_web.tasks.simple import EngineerTools, GuardianTraining, WarfrontLo
 from firebot_web.tasks.temple import Temple
 from firebot_web.tasks.chests import OpenChests
 from firebot_web.tasks.crystal import ArcaneCrystal
-from firebot_web.tasks.warfront import WarMachineMissions
+from firebot_web.tasks.warfront import WarCampaign, WarMachineMissions
 from firebot_web.tasks.jewels import EnchantJewels
 from firebot_web.tasks.war_crews import WarMachineCrews
 from firebot_web.tasks.guardian_switch import GuardianSwitch
@@ -40,7 +40,7 @@ from firebot_web.tasks.chaos_rift import ChaosRift
 from firebot_web.tasks.tavern import ScarabPlay, ScarabToken, TavernBeer
 from firebot_web.tasks.level_xp import LevelXP
 
-TASK_TYPES = [Collection, MapMissions, DailyRewards, EngineerTools, WarfrontLoot, WarMachineMissions, WarMachineCrews, EnchantJewels, GuardianTraining, GuardianSwitch,
+TASK_TYPES = [Collection, MapMissions, DailyRewards, EngineerTools, WarfrontLoot, WarMachineMissions, WarCampaign, WarMachineCrews, EnchantJewels, GuardianTraining, GuardianSwitch,
               Expeditions,
               FreePickaxes, ArcaneCrystal, TavernBeer, ScarabToken, ScarabPlay, ChaosRift, FirestoneResearch, Alchemist, OracleRituals, Quests, BattlePass, EventPrizes, OpenChests,
               Temple, LevelXP]

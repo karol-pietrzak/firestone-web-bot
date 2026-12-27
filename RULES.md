@@ -53,7 +53,7 @@ Terms:
 | Feature | Min level |
 |---|---|
 | Daily rewards (Mystery Box, Check-in), Expeditions, Map missions, Firestone research, Guardian training, Open chests | 1 |
-| Free pickaxes, Arcane crystal, Engineer tools, Warfront campaign loot, War machine daily missions, War machine crews, Enchant jewels | 50 |
+| Free pickaxes, Arcane crystal, Engineer tools, Warfront campaign loot, War machine daily missions, War machine campaign, War machine crews, Enchant jewels | 50 |
 | Scarab's game free Pharaoh's token | 60 |
 | Alchemist experiments | 120 |
 | Oracle rituals, Oracle's gift (part of Daily rewards) | 200 |
@@ -194,6 +194,24 @@ Claim the loot. `next_run` = the loot timer.
    rewards popup's OK, as for Liberation; "Dungeon has been cleared" cards have none. No button although the
    server lists no dungeon done today: screenshot `war-missions-dungeon-no-button`.
 4. `next_run` = next reset + 5 min, or 3 h if a battle was lost.
+
+### War machine campaign (map -> campaign)
+On by default, every 3 hours. Battles cost nothing.
+1. The next mission of each difficulty comes from the server: LoadWarfrontReply [1] lists the won missions per
+   difficulty ({"easy": ["0", ...], "normal": ..., "hard": ...}; a difficulty's place there is its number in
+   StartCampaignBattle), plus the battles won since (StartCampaignBattleReply [3] {"lvl", "dif"}). Kept from the
+   message logs of today and yesterday across a restart of the bot. Unknown: open the campaign and wait for it,
+   else try again in an hour.
+2. For each difficulty in the server's order: choose it on the campaign map with the arrows beside its name
+   (read at the top). The map opens centred on that difficulty's current mission: click it.
+3. The mission window's title must read "<Difficulty> - Mission <next + 1>"; otherwise screenshot
+   `war-campaign-other-mission` and leave that difficulty. Never fight another mission.
+4. Fight. The server works the battle out at once and sends it whole (StartCampaignBattleReply: both squads and
+   every hit); the side whose machines all reach 0 health lost. Wait out the battle and press the result
+   popup's green button (in the mission window: close it, never Fight again).
+5. Won: go on to the next mission (at most 10 wins a run). Lost: try again, up to "Tries per difficulty" (3)
+   losses in a row, then the next difficulty. Report each result, with the smallest share of the enemy's
+   health left after the losses.
 
 ### War machine crews (map -> campaign -> Battle formation)
 Off by default: then it runs only when asked (the Analytics tab's "Apply best crews now"). On: every hour.
