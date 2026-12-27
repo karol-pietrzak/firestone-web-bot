@@ -79,10 +79,11 @@ def value(kind: str, bonus: dict, r: int, level: int, data: dict | None = None) 
 
 
 def shown(number: float | None, percent: bool) -> str | None:
-    """A value written as the game writes it: "2,022%", "4.2%", "3,000". (The game shortens very large values; the
-    bot writes them out: 35,719,611%.)"""
+    """A value written as the game writes it: "2,022%", "4.2%", "3,000", and from a million up "3.6e7%"."""
     if number is None:
         return None
+    if abs(number) >= 1e6:                 # the game's short form: 35,719,611 -> "3.6e7"
+        return f"{number:.1e}".replace("e+0", "e").replace("e+", "e") + ("%" if percent else "")
     if abs(number) >= 100 or float(number).is_integer():
         text = f"{round(number):,}"
     else:

@@ -430,9 +430,11 @@ class Catalog:
         for code, (r, lvl) in owned.items():
             entry = knowledge.item(kind, code)
             have = self.data[kind].get(str(code), {})
-            if entry is None or (have.get("r"), have.get("l"), have.get("name")) == (r, lvl, entry["name"]):
+            if entry is None or ((have.get("r"), have.get("l"), have.get("name")) == (r, lvl, entry["name"])
+                                 and all("number" in b for b in have.get("bonuses", []))):
                 continue
-            bonuses = [{"icon": b["id"], "value": b["value"]} for b in knowledge.bonuses(kind, code, r, lvl)]
+            bonuses = [{"icon": b["id"], "value": b["value"], "number": b["number"]}
+                       for b in knowledge.bonuses(kind, code, r, lvl)]
             self.data[kind][str(code)] = {"name": entry["name"], "rarity": knowledge.rarity_name(kind, r) or have.get("rarity"),
                                           "r": r, "l": lvl, "bonuses": bonuses, "read": have.get("read"),
                                           "from": "knowledge"}
@@ -497,8 +499,8 @@ def totals(bonuses: list[dict]) -> list[dict]:
         row = out.setdefault(b["title"], {"title": b["title"], "total": 0.0, "unit": "", "items": [], "unread": 0,
                                           "icon": b.get("icon")})
         row["items"].append({"item": b.get("item"), "kind": b.get("kind"), "value": b.get("value"),
-                             "picture": b.get("picture")})
-        n = value_number(b.get("value"))
+                             "number": b.get("number"), "picture": b.get("picture")})
+        n = b.get("number") if b.get("number") is not None else value_number(b.get("value"))   # exact when known
         if n is None:
             row["unread"] += 1
             continue
@@ -508,7 +510,7 @@ def totals(bonuses: list[dict]) -> list[dict]:
         else:
             row["total"] = round(row["total"] + n, 2)
     for row in out.values():
-        row["items"].sort(key=lambda x: -(value_number(x["value"]) or 0))
+        row["items"].sort(key=lambda x: -(x["number"] if x["number"] is not None else value_number(x["value"]) or 0))
     return sorted(out.values(), key=lambda r: (r["unit"] != "%", -r["total"], r["title"]))
 
 
@@ -536,7 +538,8 @@ def report(catalog: Catalog, owned_beasts=None, owned_artifacts=None, party: set
                                 "text": icon.get("text", ""), "value": b.get("value"), "heroes": who,
                                 "icon": f"/catalog/icons/{b['icon']}.png" if b.get("icon") in icons else None})
                 source = {"item": entry.get("name"), "kind": kind[:-1], "title": bonuses[-1]["title"],
-                          "value": b.get("value"), "picture": picture, "icon": bonuses[-1]["icon"]}
+                          "value": b.get("value"), "number": b.get("number"), "picture": picture,
+                          "icon": bonuses[-1]["icon"]}
                 every.append({**source, "heroes": who})
                 for name in who:
                     per_hero[name].append(dict(source))
@@ -555,3 +558,35 @@ def report(catalog: Catalog, owned_beasts=None, owned_artifacts=None, party: set
     for row in stats:     # who a stat helps: the heroes of its group, or everyone ([]) when it names none
         row["heroes"] = sorted({n for b in every if b["title"] == row["title"] for n in b["heroes"]})
     return {"items": items, "heroes": ranking, "known_heroes": len(heroes), "stats": stats}
+
+
+def knowledge_view(catalog: Catalog) -> dict:
+    """The Knowledge tab: everything the bot knows of the game, what the player owns marked, with the bonuses at
+    the owned level and rarity, and the pictures taken from the player's screens."""
+    from firebot_web.analytics import squad
+    data, icons = knowledge.load(), catalog.data["icons"]
+    out: dict = {"source": data.get("source"), "license": data.get("license"), "built": data.get("built"),
+                 "rules": {k: (data.get("rules", {}).get(k) or {}).get("wiki") for k in knowledge.KINDS}}
+    for kind in knowledge.KINDS:
+        rows = []
+        for entry in data.get(kind, []):
+            have = catalog.data[kind].get(str(entry["code"]))
+            now = knowledge.bonuses(kind, entry["code"], have["r"], have["l"]) if have else None
+            rows.append({"code": entry["code"], "name": entry["name"],
+                         "picture": catalog.picture_url(f"{kind[:-1]}-{entry['code']}-art"),
+                         "owned": {"rarity": knowledge.rarity_name(kind, have["r"]) or have.get("rarity"),
+                                   "level": have["l"]} if have else None,
+                         "bonuses": [{"title": b["title"], "group": b["group"],
+                                      "base": knowledge.shown(knowledge._number(b["base"]), str(b["base"]).endswith("%")),
+                                      "now": now[i]["value"] if now else None,
+                                      "icon": f"/catalog/icons/{b['id']}.png" if b["id"] in icons else None}
+                                     for i, b in enumerate(entry["bonuses"])]})
+        out[kind] = rows
+    owned = catalog.data["heroes"]
+    out["heroes"] = [{"name": n, **{k: h.get(k) for k in (*HERO_FIELDS, "unlocks_at", "full_name")},
+                      "owned": n in owned, "picture": catalog.picture_url(f"hero-{n}-art")}
+                     for n, h in sorted(data.get("heroes", {}).items())]
+    codes = {v: k for k, v in squad.NAMES.items()}
+    out["machines"] = [{"name": n, "damage": d, "health": hp, "armor": a, "kind": kind, "code": codes.get(n)}
+                       for n, (d, hp, a, kind) in sorted(squad.STATS.items())]
+    return out

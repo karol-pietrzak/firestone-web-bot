@@ -263,6 +263,13 @@
   table.buffs .num { text-align: right; font-variant-numeric: tabular-nums; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .item { display: flex; gap: 14px; align-items: flex-start; margin: 12px 0; }
+  .kb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 12px; }
+  .kb-item { display: flex; gap: 12px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; }
+  .kb-item.off { opacity: .72; }
+  .kb-item .pic, .kb-item .pic.nopic { width: 64px; height: 64px; border-radius: 10px; flex: none; object-fit: cover; background: var(--line); }
+  .kb-item .kb-name { font-weight: 600; }
+  .kb-item .chips { margin-top: 6px; }
+  .kb-item .chip.bonus b { font-variant-numeric: tabular-nums; }
   .portrait { width: 76px; height: 76px; border-radius: 12px; flex: none; padding: 3px; background: var(--line); position: relative; }
   .portrait img, .portrait .nopic { width: 76px; height: 76px; border-radius: 10px; display: block; object-fit: cover; }
   .portrait .lvl { position: absolute; right: -4px; bottom: -4px; background: #1d2230; color: #fff; font-size: 11px;
@@ -470,7 +477,7 @@
 <header>
   <h1 style="flex:none"><svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="var(--accent)"/><stop offset="1" stop-color="var(--gold)"/></linearGradient></defs><path d="M16 2.5c1.2 4.6 6.9 7.6 6.9 14.1A6.9 6.9 0 0 1 16 23.5a6.9 6.9 0 0 1-6.9-6.9c0-3 1.6-5 3.1-6.6.2 2 1.1 3.4 2.6 4.1-.6-4.4.6-8.3 1.2-11.6Z" fill="url(#lg)"/><path d="M6 26.5h20l-2.2 3H8.2Z" fill="var(--gold)" opacity=".85"/></svg><span>Firestone Bot</span></h1>
   <span id="ver" class="ver" title="App version: see Help for updates"></span>
-  <nav class="tabs"><button id="tab-bot" class="on">Bot</button><button id="tab-an">Analytics</button><button id="tab-wm">War machines</button><button id="tab-set">Settings</button><button id="tab-help">Help</button><button id="tab-msg" title="The raw messages between the game and its server, for debugging">Messages</button></nav>
+  <nav class="tabs"><button id="tab-bot" class="on">Bot</button><button id="tab-an">Analytics</button><button id="tab-wm">War machines</button><button id="tab-kb">Knowledge</button><button id="tab-set">Settings</button><button id="tab-help">Help</button><button id="tab-msg" title="The raw messages between the game and its server, for debugging">Messages</button></nav>
   <button id="upd-pill" class="pill upd" hidden title="A newer version is out"></button>
   <span id="state" class="pill">connecting…</span>
   <button id="resume-now" hidden title="Act now, even while you play, until you stop playing for 10 minutes">Resume now</button>
@@ -590,6 +597,16 @@
       <label class="help" style="margin:0"><input type="checkbox" id="msg-live" checked> live</label>
     </div>
     <div class="scroll" style="margin-top:12px"><table class="t" id="msg-table"></table></div>
+  </section>
+</div>
+<div class="an" id="knowledge" hidden>
+  <section class="card">
+    <div class="connrow"><h2 style="flex:1;margin:0">Game knowledge</h2>
+      <input type="search" id="kb-q" placeholder="Search" aria-label="Search the knowledge" style="max-width:220px">
+      <label class="help" style="margin:0"><input type="checkbox" id="kb-mine"> only what I own</label></div>
+    <p class="help explain" id="kb-note"></p>
+    <div class="stabs" role="tablist" aria-label="Knowledge sections" id="kb-tabs"></div>
+    <div id="kb-body"></div>
   </section>
 </div>
 <div class="an" id="warmachines" hidden>
@@ -2079,11 +2096,11 @@ function showChanges(list) {
     : [el('p', {class: 'help'}, 'No gear changes since the game last loaded.')]));
 }
 
-// A stat's combined bonus: "+114,820%"; past +100,000% as the multiplier it is, shortened ("×5.3T"). "*" when a value
+// A stat's combined bonus: "+114,820%"; from a million up in the game's short form, "+5.3e14%". "*" when a value
 // didn't read and isn't in it.
-const statTotal = t => (t.unit === '%' && t.total >= 1e5
-  ? '×' + (1 + t.total / 100).toLocaleString(loc(), {notation: 'compact', maximumFractionDigits: 1})
-  : '+' + Number(t.total).toLocaleString(loc(), {maximumFractionDigits: 2}) + t.unit) + (t.unread ? ' *' : '');
+const sciNum = n => Math.abs(n) >= 1e6 ? n.toExponential(1).replace('e+', 'e')
+  : Number(n).toLocaleString(loc(), {maximumFractionDigits: 2});
+const statTotal = t => '+' + sciNum(Number(t.total)) + t.unit + (t.unread ? ' *' : '');
 const RARITY_BY_NAME = {common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythic: 6, titan: 7};
 const cap = t => t ? t[0].toUpperCase() + t.slice(1) : '';
 function showCollection(c) {
@@ -2227,7 +2244,7 @@ function showCrews(c) {
 }
 
 let tab = 'bot';
-const TABS = {bot: 'main', an: '#analytics', wm: '#warmachines', set: '#settings-tab', help: '#help', msg: '#messages'};
+const TABS = {bot: 'main', an: '#analytics', kb: '#knowledge', wm: '#warmachines', set: '#settings-tab', help: '#help', msg: '#messages'};
 function showTab(which) {
   tab = which;
   for (const [t, sel] of Object.entries(TABS)) {
@@ -2236,6 +2253,50 @@ function showTab(which) {
   }
   if (which === 'an' || which === 'wm') loadAnalytics();
   if (which === 'msg') loadMessages();
+  if (which === 'kb') loadKnowledge();
+}
+
+// The Knowledge tab: what the bot knows of the game before reading it (built from the community wiki), with
+// what you own marked: its level, rarity and today's bonuses, and the picture taken from your screen.
+let kb = null, kbSection = 'beasts';
+const KB_SECTIONS = [['beasts', 'Beasts'], ['artifacts', 'Ancient artifacts'], ['heroes', 'Heroes'], ['machines', 'War machines']];
+async function loadKnowledge() {
+  if (!kb) { try { kb = await (await fetch('/api/knowledge')).json(); } catch (e) { return; } }
+  $('#kb-note').textContent = `Built ${kb.built || '?'} from the community wiki (text under CC BY-SA). ` +
+    'Owned items show their bonuses at your level and rarity; the rest show level 1 of their first rarity.';
+  renderKnowledge();
+}
+function renderKnowledge() {
+  if (!kb) return;
+  const q = $('#kb-q').value.trim().toLowerCase(), mine = $('#kb-mine').checked;
+  const owned = (x, key = kbSection) => key === 'machines' ? x.code != null : !!x.owned;
+  const text = x => JSON.stringify(x).toLowerCase();
+  const list = (kb[kbSection] || []).filter(x => (!mine || owned(x)) && (!q || text(x).includes(q)));
+  $('#kb-tabs').replaceChildren(...KB_SECTIONS.map(([key, label]) => el('button', {type: 'button', role: 'tab',
+    'aria-selected': String(key === kbSection), onclick: () => { kbSection = key; renderKnowledge(); }},
+    label, ' ', el('span', {class: 'count'}, `${(kb[key] || []).filter(x => owned(x, key)).length}/${(kb[key] || []).length}`))));
+  const pic = src => src ? el('img', {src, class: 'pic', alt: ''}) : el('span', {class: 'pic nopic'});
+  let body;
+  if (kbSection === 'beasts' || kbSection === 'artifacts') {
+    body = el('div', {class: 'kb-grid'}, ...list.map(x => el('div', {class: 'kb-item' + (x.owned ? '' : ' off')}, pic(x.picture),
+      el('div', {style: 'min-width:0'},
+        el('div', {class: 'kb-name'}, x.name),
+        el('div', {class: 'help'}, x.owned ? `${x.owned.rarity || '?'} · level ${x.owned.level}` : 'Not owned'),
+        el('div', {class: 'chips'}, ...x.bonuses.map(b => el('span', {class: 'chip bonus', title: b.group ? `Only ${b.group} heroes` : ''},
+          b.icon ? el('img', {src: b.icon, alt: ''}) : '', b.group ? el('b', {}, b.title) : b.title, ' ',
+          el('b', {}, b.now || b.base))))))));
+    if (kb.rules && kb.rules[kbSection]) body = el('div', {}, el('p', {class: 'help'}, kb.rules[kbSection]), body);
+  } else if (kbSection === 'heroes') {
+    body = el('div', {class: 'scroll'}, el('table', {class: 't'}, row(['Hero', 'Class · style · role · resource', 'Unlocks at', 'Owned'], true),
+      ...list.map(h => row([el('span', {class: 'who'}, h.picture ? el('img', {src: h.picture, class: 'face', alt: ''}) : el('span', {class: 'face nopic'}),
+          el('span', {}, el('b', {}, h.name), el('div', {class: 'help'}, h.full_name || ''))),
+        [h.class, h.attack_style, h.specialization, h.resource].map(cap).join(' · '), h.unlocks_at || '–', h.owned ? '✓' : '–']))));
+  } else {
+    body = el('div', {}, el('p', {class: 'help'}, 'Base damage, health and armor at level 1 (the wiki). A code is the machine\'s number in the game, known once you own it.'),
+      el('div', {class: 'scroll'}, el('table', {class: 't'}, row(['War machine', 'Kind', 'Damage', 'Health', 'Armor', 'Code'], true),
+        ...list.map(m => row([el('b', {}, m.name), cap(m.kind), fmt(m.damage), fmt(m.health), fmt(m.armor), m.code != null ? String(m.code) : '–'])))));
+  }
+  $('#kb-body').replaceChildren(list.length ? body : el('p', {class: 'help'}, 'Nothing matches.'));
 }
 
 const opened = new Set();   // messages shown in full (by time + name), kept across refreshes
@@ -2286,6 +2347,9 @@ async function init() {
   $('#tab-bot').addEventListener('click', () => showTab('bot'));
   $('#tab-an').addEventListener('click', () => showTab('an'));
   $('#tab-wm').addEventListener('click', () => showTab('wm'));
+  $('#tab-kb').addEventListener('click', () => showTab('kb'));
+  $('#kb-q').addEventListener('input', renderKnowledge);
+  $('#kb-mine').addEventListener('change', renderKnowledge);
   $('#tab-msg').addEventListener('click', () => showTab('msg'));
   $('#tab-set').addEventListener('click', () => showTab('set'));
   $('#tab-help').addEventListener('click', () => showTab('help'));

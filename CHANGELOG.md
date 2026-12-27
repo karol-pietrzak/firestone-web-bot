@@ -2,6 +2,14 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.59.0 — 2026-12-27
+
+### Added
+- New Knowledge tab with everything the bot knows of the game: all beasts, ancient artifacts, heroes and war machines. You can search it and show only what you own. Items you own show their level, rarity, today's bonuses and picture.
+
+### Changed
+- Very large numbers use the game's short form, such as +5.3e14% or 3.6e7%. Totals are still worked out from the exact values.
+
 ## 0.58.0 — 2026-12-27
 
 ### Added

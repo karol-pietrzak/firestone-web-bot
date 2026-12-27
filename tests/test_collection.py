@@ -95,7 +95,7 @@ def test_task_runs_only_for_something_new(monkeypatch, tmp_path):
     assert not task.needed(game)
     entry = task.catalog.data["beasts"]["3"]
     assert (entry["name"], entry["l"], entry["from"]) == ("Golden Monkey", 11, "knowledge")
-    assert {"icon": "attribute-damage", "value": "7,681%"} in entry["bonuses"]     # 15 x 1.1^10 x 2 - 1
+    assert {"icon": "attribute-damage", "value": "7,681%", "number": 7681.23} in entry["bonuses"]     # 15 x 1.1^10 x 2 - 1
 
 
 def test_pictures_are_the_clean_card_art(tmp_path):
@@ -267,3 +267,23 @@ def test_knowledge_values_match_the_game():
     assert k.hero("Kramatak")["class"] == "god" and k.rarity_name("artifacts", 1) == "Epic"
     groups = {b["id"]: b["group"] for b in k.item("artifacts", 41)["bonuses"]}
     assert groups["mana-heroes"] == "mana" and groups["damage-specialization"] == "damage" and groups["alchemy"] is None
+
+
+def test_big_values_in_short_form_and_totals_stay_exact():
+    from firebot_web import knowledge as k
+    assert k.shown(35_719_611.29, True) == "3.6e7%" and k.shown(401_119, True) == "401,119%"
+    rows = c.totals([{"item": "A", "title": "Attribute health", "value": "3.6e7%", "number": 35_719_611.29},
+                     {"item": "B", "title": "Attribute health", "value": "100%"}])
+    assert rows[0]["total"] == round(((1 + 357_196.1129) * 2 - 1) * 100, 2)
+
+
+def test_knowledge_view_marks_what_is_owned(tmp_path):
+    cat = c.Catalog(tmp_path)
+    cat.refresh("artifacts", {41: (3, 15)})
+    view = c.knowledge_view(cat)
+    assert (len(view["beasts"]), len(view["artifacts"])) == (30, 63) and len(view["heroes"]) >= 38
+    claw = view["artifacts"][41]
+    assert claw["owned"] == {"rarity": "Mythic", "level": 15} and view["artifacts"][0]["owned"] is None
+    health = next(b for b in claw["bonuses"] if b["title"] == "Attribute health")
+    assert (health["base"], health["now"]) == ("1,400%", "122,580%")
+    assert next(m for m in view["machines"] if m["name"] == "Aegis")["code"] == 4
