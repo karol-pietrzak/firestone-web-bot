@@ -12,6 +12,7 @@ opens the window only when something is left.
 
 from __future__ import annotations
 
+import re
 import time
 from datetime import datetime, timedelta
 
@@ -132,6 +133,142 @@ class WarMachineMissions(Task):
             img = game.shot()
             if v.recognise(img) == screen:
                 return True
+            ok = v.find_green_buttons(img, POPUP_AREA)
+            if ok:
+                game.click(ok[0], wait=2.0)
+                continue
+            game.sleep(1.5)
+        return False
+
+
+class WarCampaign(Task):
+    """The war machine campaign's own missions (RULES.md §2): the next one of each difficulty, tried now and
+    then, so the campaign goes on as the war machines grow stronger.
+
+    The campaign map (seen 2026-12-08 and 12-25) shows the chosen difficulty at the top ("Easy", "Normal",
+    "Hard", with arrows to the previous and next one) and opens centred on that difficulty's current mission,
+    a round red mark with crossed swords. Clicking it opens "<Difficulty> - Mission <n>" (n = the server's
+    mission number + 1) with a Fight button. The server works the battle out at once and sends it whole
+    (StartCampaignBattleReply), so the bot knows the result before the game has played it back.
+    """
+
+    name = "war_campaign"
+    min_level = 50
+    LABEL = (560, 52, 720, 88)           # campaign map: the chosen difficulty's name
+    PREVIOUS = (530, 55)                 # the arrows on either side of it
+    NEXT = (742, 55)
+    TITLE = (400, 10, 880, 46)           # mission window: "<Difficulty> - Mission <n>"
+    FIGHT = (500, 440, 780, 525)         # mission window: the green Fight button
+    LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789- "
+    RETRY = timedelta(hours=3)           # the machines grow between tries
+    MAX_WINS = 10                        # missions won in one run, at most
+
+    def run(self, game: Game) -> datetime:
+        from firebot_web.tasks.war_crews import MISSION
+        state = getattr(game.socket, "warfront", None)
+        tries = max(1, int(self.settings.get("tries", 3)))
+        game.go("warfront")
+        missions = state.campaign_next() if state else None
+        if not missions:
+            sent = time.time()
+            game.wait_for_message("LoadWarfrontReply", since=sent - 30, timeout=6)
+            missions = state.campaign_next() if state else None
+        if not missions:
+            report(game, "[war_campaign] the campaign's progress is unknown yet (it comes when the game loads)")
+            game.home()
+            return datetime.now() + timedelta(hours=1)
+        won_total, lines = 0, []
+        for dif, (name, nxt) in enumerate(missions):
+            if not self._choose(game, dif, [n for n, _ in missions]):
+                lines.append(f"{name}: could not choose it")
+                break
+            lost, best = 0, None
+            while lost < tries and won_total < self.MAX_WINS:
+                result = self._fight(game, MISSION, name, nxt)
+                if result is None:
+                    lines.append(f"{name} {nxt + 1}: could not fight")
+                    lost = tries
+                    break
+                won, left = result
+                if won:
+                    won_total += 1
+                    lines.append(f"{name} {nxt + 1}: won")
+                    nxt += 1
+                    lost, best = 0, None
+                else:
+                    lost += 1
+                    best = left if best is None else min(best, left)
+            if lost and best is not None:
+                lines.append(f"{name} {nxt + 1}: lost {lost}x, the enemy kept at least {best:.0%} of its health")
+        report(game, "[war_campaign] " + "; ".join(lines) if lines else "[war_campaign] nothing fought")
+        game.home()
+        return datetime.now() + self.RETRY
+
+    def _label(self, game: Game, names: list[str]) -> int | None:
+        text = v.read_white_text(game.shot(), self.LABEL, self.LETTERS).strip().lower()
+        return next((i for i, n in enumerate(names) if n.lower() == text), None)
+
+    def _choose(self, game: Game, dif: int, names: list[str]) -> bool:
+        """Show difficulty `dif` on the campaign map with its arrows."""
+        for _ in range(len(names) + 2):
+            shown = self._label(game, names)
+            if shown is None:
+                game.save_shot("war-campaign-difficulty")
+                return False
+            if shown == dif:
+                return True
+            game.click(self.NEXT if dif > shown else self.PREVIOUS, wait=2.0)
+        game.save_shot("war-campaign-difficulty")
+        return False
+
+    def _fight(self, game: Game, mission: tuple[int, int], name: str, nxt: int) -> tuple[bool, float] | None:
+        """Open the current mission, check it is `name`'s mission `nxt` and fight it: (won, enemy health left)."""
+        from firebot_web.analytics.battles import outcome
+        game.click(mission, wait=2.0)
+        if not game.wait_for("wm_mission", timeout=4):
+            game.save_shot("war-campaign-no-mission")
+            return None
+        img = game.shot()
+        title = v.read_white_text(img, self.TITLE, self.LETTERS).replace(" ", "").lower()
+        number = re.search(r"mission(\d+)$", title)
+        if not title.startswith(name.lower()[:3]) or not number or int(number.group(1)) != nxt + 1:
+            game.save_shot("war-campaign-other-mission", img)
+            game.home()
+            game.go("warfront")
+            return None
+        buttons = v.find_green_buttons(img, self.FIGHT)
+        if not buttons:
+            game.save_shot("war-campaign-no-fight", img)
+            return None
+        sent = time.time()
+        game.click(buttons[0], wait=1.0)
+        reply = game.wait_for_message("StartCampaignBattleReply", since=sent, timeout=8)
+        if reply is None:
+            game.save_shot("war-campaign-no-battle")
+            return None
+        if not self._finish(game):
+            game.save_shot("war-campaign-battle-stuck")
+            return None
+        return outcome(getattr(reply, "data", []))
+
+    def _finish(self, game: Game) -> bool:
+        """Wait out the battle, pressing the result popup's green button; True when back on the campaign map."""
+        started = time.time() + 10
+        while time.time() < started and game.screen() == "wm_mission":
+            game.sleep(0.5)
+        end = time.time() + WarMachineMissions.BATTLE_TIMEOUT
+        while time.time() < end:
+            img = game.shot()
+            screen = v.recognise(img)
+            if screen == "warfront":
+                return True
+            if screen == "wm_mission":                 # back in the mission's window: close it, never Fight again
+                close = v.find_close_button(img)
+                if close:
+                    game.click(close, wait=1.5)
+                else:
+                    game.sleep(1.5)
+                continue
             ok = v.find_green_buttons(img, POPUP_AREA)
             if ok:
                 game.click(ok[0], wait=2.0)

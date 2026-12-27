@@ -81,6 +81,13 @@ SECTIONS: list[Section] = [
     Section("tasks.war_machine_missions", "War machines: daily missions", [_enabled(True)],
             help="Needs level 50. Plays the daily liberation missions and the dungeon (from 70 stars) of the "
                  "war machine campaign after the daily reset (10:00 in Poland); a lost one is tried again 3 hours later."),
+    Section("tasks.war_campaign", "War machines: campaign", [
+        _enabled(True),
+        Field("tries", "Tries per difficulty", "int", 3, min=1, max=10,
+              help="Lost battles in a row before the bot leaves that difficulty until the next visit."),
+    ],
+            help="Needs level 50. Every 3 hours tries the next campaign mission of each difficulty (easy, normal, "
+                 "hard, and any new one); after a win it goes on to the following mission. Battles cost nothing."),
     Section("tasks.war_machine_crews", "War machines: adjust crews", [
         _enabled(False),
         Field("machine_order", "Machine priority", "text", "",

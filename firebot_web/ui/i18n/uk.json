@@ -922,5 +922,11 @@
  "Search": "Пошук",
  "Search the knowledge": "Шукати в знаннях",
  "Unlocks at": "Відкривається на",
- "only what I own": "лише те, що маю"
+ "only what I own": "лише те, що маю",
+ "Lost battles in a row before the bot leaves that difficulty until the next visit.": "Програні поспіль бої, після яких бот залишає цю складність до наступного візиту.",
+ "Needs level 50. Every 3 hours tries the next campaign mission of each difficulty (easy, normal, hard, and any new one); after a win it goes on to the following mission. Battles cost nothing.": "Потрібен рівень 50. Кожні 3 години пробує наступну місію кампанії на кожній складності (легка, нормальна, важка й будь-яка нова); після перемоги переходить до наступної місії. Бої нічого не коштують.",
+ "Tries per difficulty": "Спроб на складність",
+ "War machines: campaign": "Бойові машини: кампанія",
+ "nothing fought": "боїв не було",
+ "the campaign's progress is unknown yet (it comes when the game loads)": "прогрес кампанії ще невідомий (приходить під час завантаження гри)"
 }

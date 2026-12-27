@@ -922,5 +922,11 @@
  "Search": "nej",
  "Search the knowledge": "Sov yInej",
  "Unlocks at": "poSmoHlu'",
- "only what I own": "Daghajbogh neH"
+ "only what I own": "Daghajbogh neH",
+ "Lost battles in a row before the bot leaves that difficulty until the next visit.": "Hoch ghob luHutlhbogh, ghIq Qatlhghach poQbe' bot.",
+ "Needs level 50. Every 3 hours tries the next campaign mission of each difficulty (easy, normal, hard, and any new one); after a win it goes on to the following mission. Battles cost nothing.": "patlh 50 poQ. Hoch 3 rep ghIq ghIQ mIw veb nIDlu' Hoch Qatlhghach; yay ghIq mIw veb ghoS. ghob DIlbe'.",
+ "Tries per difficulty": "Qatlhghach nIDmey",
+ "War machines: campaign": "QI'lop jo': mIw",
+ "nothing fought": "ghob pagh",
+ "the campaign's progress is unknown yet (it comes when the game loads)": "mIw ghoS Sovbe'lu' (Quj lI'lu'DI' ghoS)"
 }

@@ -922,5 +922,11 @@
  "Search": "Buscar",
  "Search the knowledge": "Buscar no conhecimento",
  "Unlocks at": "Desbloqueia em",
- "only what I own": "só o que eu tenho"
+ "only what I own": "só o que eu tenho",
+ "Lost battles in a row before the bot leaves that difficulty until the next visit.": "Batalhas perdidas seguidas antes de o bot deixar essa dificuldade até a próxima visita.",
+ "Needs level 50. Every 3 hours tries the next campaign mission of each difficulty (easy, normal, hard, and any new one); after a win it goes on to the following mission. Battles cost nothing.": "Requer nível 50. A cada 3 horas tenta a próxima missão da campanha em cada dificuldade (fácil, normal, difícil e qualquer nova); após uma vitória segue para a missão seguinte. As batalhas não custam nada.",
+ "Tries per difficulty": "Tentativas por dificuldade",
+ "War machines: campaign": "Máquinas de guerra: campanha",
+ "nothing fought": "nenhuma batalha",
+ "the campaign's progress is unknown yet (it comes when the game loads)": "progresso da campanha ainda desconhecido (chega quando o jogo carrega)"
 }
