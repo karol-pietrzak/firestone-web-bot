@@ -265,7 +265,10 @@ level (see the wiki's unlock needs); maxed talents are light blue, running ones 
       the first locked column on the way (every research of the column before must have the level the
       wiki names). The game sends that list only now and then, so every research finished since
       (claimed, or ended by a free speedup) adds one level to its kind (the kind each slot runs comes
-      from the list and from each start reply). Read each researchable card's name off the screen and
+      from the list and from each start reply). After a restart of the bot the list and the researches
+      finished since come back from the message logs of today and yesterday. A research kind the index
+      has no number for is learned the first time the bot starts its card read by name (the game's start
+      reply names the kind; data/research_ids.json). Read each researchable card's name off the screen and
       take the best-ranked one.
    2. Otherwise, or when no ranked card is researchable: scroll the tree shown to its left end, then step
       right to its end; take the first researchable talent (left to right, top to bottom) whose preview

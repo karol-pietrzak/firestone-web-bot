@@ -20,6 +20,7 @@ from functools import lru_cache
 from pathlib import Path
 
 INDEX_FILE = Path(__file__).resolve().parent.parent / "data" / "firestone_research.json"
+LEARNED_FILE = None          # data/research_ids.json under the bot's data folder (set on first use)
 FIXED = 21
 CYCLE = ("A", "B", "C")
 
@@ -36,8 +37,47 @@ def tree(game_index: int, data: dict | None = None) -> dict:
 
 
 def researches(t: dict) -> list[dict]:
-    """The tree's researches in slot order, each with its 1-based column."""
-    return [{**r, "column": c["column"]} for c in t["columns"] for r in c["research"]]
+    """The tree's researches in slot order, each with its 1-based column. A game_id the index lacks comes from
+    what the bot learned (see learn)."""
+    ids = learned()
+    return [{**r, "column": c["column"], "game_id": r["game_id"] if r["game_id"] is not None else ids.get(kind(r))}
+            for c in t["columns"] for r in c["research"]]
+
+
+def _learned_path() -> Path:
+    if LEARNED_FILE is not None:
+        return Path(LEARNED_FILE)
+    from firebot_web.config import ROOT
+    return ROOT / "data" / "research_ids.json"
+
+
+def learned() -> dict[str, int]:
+    """{research kind: game kind} learned in the game: kinds the wiki index doesn't number yet."""
+    try:
+        data = json.loads(_learned_path().read_text(encoding="utf-8"))
+        return {str(k): int(v) for k, v in data.items()}
+    except (OSError, ValueError, TypeError, AttributeError):
+        return {}
+
+
+def learn(t: dict, slot: int, game_kind: int) -> bool:
+    """The bot started the research in `slot` (its card read by name) and the game answered with `game_kind`: keep
+    it, so the levels the game finishes for that kind count (2026-12-27: Tank and Healer Specialization, 27 and
+    29, weren't numbered yet). Only a kind without a number, and a number no other kind has. True when kept."""
+    r = next((x for x in researches(t) if x["slot"] == slot), None)
+    if r is None or r["game_id"] is not None:
+        return False
+    taken = {x["game_id"] for tree in load()["trees"] for x in researches(tree)}
+    if game_kind in taken:
+        return False
+    ids = learned() | {kind(r): game_kind}
+    path = _learned_path()
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(ids, indent=1, sort_keys=True) + "\n", encoding="utf-8")
+    except OSError:
+        return False
+    return True
 
 
 def by_game_id(t: dict, game_id: int) -> dict | None:
