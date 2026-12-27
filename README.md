@@ -218,6 +218,10 @@ every machine with its rarity, experience, blueprint levels and crew.
 (by specialization, resource, class or attack style), with each boosted stat's total and the beasts and
 artifacts behind it (pictures and values). Party heroes are marked.
 
+**Knowledge**: everything the bot knows of the game before reading it (all beasts, ancient artifacts, heroes and
+war machines, from the community wiki), searchable, with what you own marked: its level, rarity, today's
+bonuses and picture.
+
 **Analytics → Bonuses by stat**: every bonus of your beasts and artifacts added up by stat, which heroes it helps (or
 every hero and the account), and which beasts and artifacts it comes from.
 

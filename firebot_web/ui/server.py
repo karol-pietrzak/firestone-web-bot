@@ -10,6 +10,7 @@
   POST /api/queue        {name, action: at|delay|before|after|hold|release, value}: change when a task runs
   POST /api/open-game    open the bot's Chrome on the game page
   GET  /api/prefs        what the reader picked on the page     POST /api/prefs  {key: value}: keep some of it
+  GET  /api/knowledge    what the bot knows of the game (beasts, artifacts, heroes, war machines), owned ones marked
   GET  /api/specials     an event's special map missions: how many appeared, were taken, were missed
   GET  /api/daily        day by day: how the account grew each of the last 7 days
   GET  /api/analytics    progress report, upgrade plan and war machine crews from the latest game data
@@ -123,6 +124,9 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
             elif self.path == "/api/prefs":
                 from firebot_web.ui import prefs
                 self._json(prefs.load())
+            elif self.path == "/api/knowledge":
+                from firebot_web import collection
+                self._json(collection.knowledge_view(collection.Catalog()))
             elif self.path == "/api/specials":
                 from firebot_web.analytics import specials
                 self._json(specials.summary())
