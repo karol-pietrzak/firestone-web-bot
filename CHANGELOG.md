@@ -2,6 +2,15 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.58.0 — 2026-12-27
+
+### Added
+- The bot now has built-in game knowledge: all 30 beasts, all 63 ancient artifacts and all 38 heroes, taken from the community wiki. Bonuses are worked out from each item's level and rarity, so after a level-up nothing has to be read off the screen again. The bot still takes each item's picture once and reads only content the knowledge doesn't list yet.
+- Names and values no longer depend on reading the screen. For example "1er of the great phc" is now Feather of the Great Phoenix, and Winter's Thorn's health bonus shows its real 35,719,611% instead of a misread 3.67%.
+
+### Fixed
+- Bonuses by stat and Heroes to develop now combine bonuses the way the game does: percentages multiply, they don't add up. Very large totals show as a multiplier, such as ×5.3T.
+
 ## 0.57.1 — 2026-12-26
 
 ### Changed

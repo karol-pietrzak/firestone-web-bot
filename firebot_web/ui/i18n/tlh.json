@@ -898,11 +898,11 @@
  "Archive": "ta' pol",
  "Events that have ended. Their cards move back up when they run again.": "wanI'mey Qapta'bogh. wanI' taHqa'DI' Dung chegh chaj cha'DIchmey.",
  "Bonuses by stat": "Dotlh lo' nob",
- "Every bonus of your beasts and artifacts added up by stat, and the ones it comes from (biggest first). A stat named after a hero group helps only those heroes; the others help every hero or the whole account.": "Ha'DIbaHmey ghojwI'pu' 'ej Dotlh qubmey lo' nob Hoch boq, 'ej nuqDaq chenmoH (tInqu' wa'DIch). Dotlh ghot ghom pong ghaj: ghaH neH QaH; latlh Hoch ghot pagh Hoch mI' QaH.",
  "For": "vaD",
  "No beasts or artifacts read yet.": "not Ha'DIbaHmey pagh Dotlh qubmey laD.",
  "Stat": "Dotlh",
  "Total per stat": "Dotlh boq",
  "{0} heroes": "{0} SuvwI'",
- "every hero or the account": "Hoch SuvwI' pagh mI'"
+ "every hero or the account": "Hoch SuvwI' pagh mI'",
+ "Every bonus of your beasts and artifacts combined by stat, and the ones it comes from (biggest first). Percentages multiply, as in the game: +100% and +100% make +300%. A stat named after a hero group helps only those heroes; the others help every hero or the whole account.": "Ha'DIbaHmey ghojwI'pu' 'ej Dotlh qubmey lo' nob Hoch boq, 'ej nuqDaq chenmoH (tInqu' wa'DIch). vatlhvI' boq, Quj rur: +100% 'ej +100% +300% chenmoH. Dotlh ghot ghom pong ghaj: ghaH neH QaH; latlh Hoch ghot pagh Hoch mI' QaH."
 }

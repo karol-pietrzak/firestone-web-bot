@@ -11,6 +11,7 @@ import time
 from datetime import datetime, timedelta
 
 from firebot_web import collection as c
+from firebot_web import knowledge
 from firebot_web.game import Game
 from firebot_web.tasks.base import Task, report
 
@@ -55,6 +56,8 @@ class Collection(Task):
         now = time.time()
         for kind in ("beasts", "artifacts"):
             items = getattr(owned, kind, None)
+            if items and self.catalog.refresh(kind, items):       # known items: no screen needed
+                self.catalog.save()
             if items and now - self._failed.get(kind, 0) > RETRY_FAILED:
                 stale = self.catalog.stale(kind, items)
                 if stale:
@@ -114,6 +117,11 @@ class Collection(Task):
                 game.save_shot(f"collection-{kind}-card-unchanged")
                 continue
             cat.save_picture(f"{kind[:-1]}-{code}-art", c.art(img, c.ART[kind]))
+            if knowledge.item(kind, code) is not None:      # only its picture was missing: the rest is known
+                cat.refresh(kind, {code: levels[code]})
+                names_read.add(c.read_words(img, card.name))
+                done += 1
+                continue
             name = c.read_words(img, card.name)
             rarity = c.read_words(img, card.rarity)
             bonuses = [self._bonus(game, kind, img, icon, value) for icon, value in card.slots]

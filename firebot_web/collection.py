@@ -25,6 +25,7 @@ import cv2
 import numpy as np
 import pytesseract
 
+from firebot_web import knowledge
 from firebot_web.config import ROOT
 from firebot_web.vision import vision as v
 
@@ -414,11 +415,29 @@ class Catalog:
 
     # items
     def stale(self, kind: str, owned: dict[int, tuple[int, int]]) -> list[int]:
-        """Owned codes not read yet, read at another rarity or level, or without a picture yet."""
+        """Owned codes to look at in the game: without a picture yet, or (only those the game knowledge doesn't
+        list) not read yet or read at another rarity or level. A listed one's bonuses come from the knowledge."""
         known = self.data[kind]
         return sorted(c for c, (r, lvl) in owned.items()
-                      if str(c) not in known or (known[str(c)].get("r"), known[str(c)].get("l")) != (r, lvl)
-                      or not self.picture_path(f"{kind[:-1]}-{c}-art").exists())
+                      if not self.picture_path(f"{kind[:-1]}-{c}-art").exists()
+                      or (knowledge.item(kind, c) is None
+                          and (str(c) not in known or (known[str(c)].get("r"), known[str(c)].get("l")) != (r, lvl))))
+
+    def refresh(self, kind: str, owned: dict[int, tuple[int, int]]) -> bool:
+        """Keep the owned items the game knowledge lists up to date without opening any screen: name, rarity,
+        level and bonuses from the knowledge and the game's own list. True when something changed."""
+        changed = False
+        for code, (r, lvl) in owned.items():
+            entry = knowledge.item(kind, code)
+            have = self.data[kind].get(str(code), {})
+            if entry is None or (have.get("r"), have.get("l"), have.get("name")) == (r, lvl, entry["name"]):
+                continue
+            bonuses = [{"icon": b["id"], "value": b["value"]} for b in knowledge.bonuses(kind, code, r, lvl)]
+            self.data[kind][str(code)] = {"name": entry["name"], "rarity": knowledge.rarity_name(kind, r) or have.get("rarity"),
+                                          "r": r, "l": lvl, "bonuses": bonuses, "read": have.get("read"),
+                                          "from": "knowledge"}
+            changed = True
+        return changed
 
     def put_item(self, kind: str, code: int, r: int, lvl: int, name: str, rarity: str, bonuses: list) -> None:
         self.data[kind][str(code)] = {"name": name, "rarity": rarity, "r": r, "l": lvl, "bonuses": bonuses,
@@ -427,7 +446,8 @@ class Catalog:
     def put_hero(self, hero: dict) -> None:
         before = self.data["heroes"].get(hero["name"], {})
         code = hero.get("code") if hero.get("code") is not None else before.get("code")
-        self.data["heroes"][hero["name"]] = {k: hero[k] for k in HERO_FIELDS} | {
+        wiki = knowledge.hero(hero["name"]) or {}      # the game knowledge wins over a misread word
+        self.data["heroes"][hero["name"]] = {k: wiki.get(k) or hero[k] for k in HERO_FIELDS} | {
             "read": time.time(), "gear": hero.get("gear", {}), "code": code,
             "code_tried": code is None}    # no unique match: not read again just for that
 
@@ -469,7 +489,8 @@ def hero_specific(icon: dict, heroes: list[dict]) -> bool:
 
 
 def totals(bonuses: list[dict]) -> list[dict]:
-    """Bonuses added up by stat (their title), biggest first: {title, total, unit ("%" or ""), icon, items: [{item,
+    """Bonuses combined by stat (their title), biggest first. Percentages multiply, as the game combines its
+    beasts and artifacts ((1 + a) x (1 + b) - 1, wiki); plain numbers (spirit) add up. Rows: {title, total, unit ("%" or ""), icon, items: [{item,
     kind, value, picture}]}. A value that doesn't read as a number is listed but not counted (`unread` says how many)."""
     out: dict[str, dict] = {}
     for b in bonuses:
@@ -481,9 +502,11 @@ def totals(bonuses: list[dict]) -> list[dict]:
         if n is None:
             row["unread"] += 1
             continue
-        row["total"] = round(row["total"] + n, 2)
         if str(b.get("value")).strip().endswith("%"):
             row["unit"] = "%"
+            row["total"] = round(((1 + row["total"] / 100) * (1 + n / 100) - 1) * 100, 2)
+        else:
+            row["total"] = round(row["total"] + n, 2)
     for row in out.values():
         row["items"].sort(key=lambda x: -(value_number(x["value"]) or 0))
     return sorted(out.values(), key=lambda r: (r["unit"] != "%", -r["total"], r["title"]))
@@ -501,12 +524,17 @@ def report(catalog: Catalog, owned_beasts=None, owned_artifacts=None, party: set
             if owned is not None and int(code) not in owned:
                 continue
             bonuses, picture = [], catalog.picture_url(f"{kind[:-1]}-{code}-art")
+            wiki = {b["id"]: b for b in (knowledge.item(kind, int(code)) or {}).get("bonuses", [])}
             for b in entry.get("bonuses", []):
                 icon = icons.get(b.get("icon") or "", {})
-                who = [h["name"] for h in heroes if icon and helps(icon, h, known)]
-                bonuses.append({"title": icon.get("title") or "unknown bonus", "text": icon.get("text", ""),
-                                "value": b.get("value"), "heroes": who,
-                                "icon": f"/catalog/icons/{b['icon']}.png" if b.get("icon") else None})
+                fact = wiki.get(b.get("icon") or "")
+                if fact is not None:          # the knowledge names the group: no guessing from the tooltip's words
+                    who = [h["name"] for h in heroes if fact["group"] and fact["group"] in (h.get(k) for k in HERO_FIELDS)]
+                else:
+                    who = [h["name"] for h in heroes if icon and helps(icon, h, known)]
+                bonuses.append({"title": icon.get("title") or (fact or {}).get("title") or "unknown bonus",
+                                "text": icon.get("text", ""), "value": b.get("value"), "heroes": who,
+                                "icon": f"/catalog/icons/{b['icon']}.png" if b.get("icon") in icons else None})
                 source = {"item": entry.get("name"), "kind": kind[:-1], "title": bonuses[-1]["title"],
                           "value": b.get("value"), "picture": picture, "icon": bonuses[-1]["icon"]}
                 every.append({**source, "heroes": who})

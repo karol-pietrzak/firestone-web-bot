@@ -667,8 +667,8 @@
     <p class="help explain" id="col-note"></p>
     <div class="scroll"><table class="t" id="col-heroes"></table></div></section>
   <section class="card"><h2>Bonuses by stat</h2>
-    <p class="help explain">Every bonus of your beasts and artifacts added up by stat, and the ones it comes from (biggest first).
-      A stat named after a hero group helps only those heroes; the others help every hero or the whole account.</p>
+    <p class="help explain">Every bonus of your beasts and artifacts combined by stat, and the ones it comes from (biggest first).
+      Percentages multiply, as in the game: +100% and +100% make +300%. A stat named after a hero group helps only those heroes; the others help every hero or the whole account.</p>
     <div class="scroll"><table class="t" id="col-stats"></table></div></section>
   <section class="card"><h2>Your beasts and artifacts</h2>
     <p class="help explain">Each one's bonuses as the game shows them. A bonus in bold boosts only some heroes (named after it);
@@ -2079,8 +2079,11 @@ function showChanges(list) {
     : [el('p', {class: 'help'}, 'No gear changes since the game last loaded.')]));
 }
 
-// A stat's added-up bonus as the game writes numbers: "+114,820%"; "*" when a value didn't read and isn't in it.
-const statTotal = t => '+' + Number(t.total).toLocaleString(loc(), {maximumFractionDigits: 2}) + t.unit + (t.unread ? ' *' : '');
+// A stat's combined bonus: "+114,820%"; past +100,000% as the multiplier it is, shortened ("×5.3T"). "*" when a value
+// didn't read and isn't in it.
+const statTotal = t => (t.unit === '%' && t.total >= 1e5
+  ? '×' + (1 + t.total / 100).toLocaleString(loc(), {notation: 'compact', maximumFractionDigits: 1})
+  : '+' + Number(t.total).toLocaleString(loc(), {maximumFractionDigits: 2}) + t.unit) + (t.unread ? ' *' : '');
 const RARITY_BY_NAME = {common: 1, uncommon: 2, rare: 3, epic: 4, legendary: 5, mythic: 6, titan: 7};
 const cap = t => t ? t[0].toUpperCase() + t.slice(1) : '';
 function showCollection(c) {
