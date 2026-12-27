@@ -400,6 +400,8 @@ class FirestoneResearch(Task):
                     if slot is not None:
                         seen.add(slot)
                 if pick(slot) and self._research(game, node):
+                    if tree is not None and slot is not None and getattr(self, "last_kind", None) is not None:
+                        research.learn(tree, slot, self.last_kind)    # a card read by name: its game kind
                     return True, seen
             game.drag((300 + self.SCROLL_STEP, y), (300, y), wait=1.0)
             if same_view(img, game.shot(), self.TREE_AREA):
@@ -414,7 +416,12 @@ class FirestoneResearch(Task):
             x1, y1, x2, y2 = self.PREVIEW_RESEARCH
             sent = time.time()
             game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=1.0)
-            started = game.wait_for_message("StartFirestoneResearchReply", since=sent) is not None
+            reply = game.wait_for_message("StartFirestoneResearchReply", since=sent)
+            started = reply is not None
+            try:
+                self.last_kind = int(reply.data[1]) if reply is not None else None   # [slot, kind, start, start]
+            except (AttributeError, IndexError, TypeError, ValueError):
+                self.last_kind = None
         game.back_to("library")
         return started
 

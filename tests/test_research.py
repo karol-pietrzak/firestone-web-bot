@@ -108,3 +108,16 @@ def test_current_levels_cap_and_unknown_kinds():
     levels = [59, 25] + [0] * 14
     out = research.current_levels(t, levels, {4: 3, 24: 1, 999: 5})
     assert out[:2] == [60, 25] and out[2:] == [0] * 14 and levels[0] == 59
+
+
+def test_unknown_kinds_are_learned_from_a_card_read_by_name(tmp_path, monkeypatch):
+    from firebot_web.analytics import research
+    monkeypatch.setattr(research, "LEARNED_FILE", tmp_path / "research_ids.json")
+    t = research.tree(2)                                       # Tree 3: Tank Specialization is slot 8
+    assert research.by_game_id(t, 27) is None
+    assert research.learn(t, 8, 27)
+    assert research.by_game_id(t, 27)["name"] == "Tank Specialization"
+    assert not research.learn(t, 9, 27)                       # 27 is Tank's now: never a second kind
+    assert not research.learn(t, 0, 99)                       # Guardian Power has its number already
+    levels = [24, 25, 17, 16, 15, 9, 12, 7, 1, 1] + [0] * 6
+    assert research.current_levels(t, levels, {27: 3})[8] == 4

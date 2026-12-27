@@ -250,7 +250,7 @@ class TimerState:
     day), while every finished research (claimed, or ended by a free speed up) is one level more.
     """
 
-    def __init__(self) -> None:
+    def __init__(self, log_dir: Path | None = None) -> None:
         self.guardians: set[int] | None = None
         self.research: dict[int, float] | None = None
         self.alchemy: dict[int, float] | None = None
@@ -259,6 +259,31 @@ class TimerState:
         self.research_kinds: dict[int, int] = {}
         self.research_gains: dict[int, int] = {}
         self.offset = 0.0
+        if log_dir is not None:
+            self.replay(log_dir)
+
+    def replay(self, log_dir: Path) -> None:
+        """Catch up on the research from the message logs of today and yesterday. After a restart of the bot the
+        game keeps running and doesn't send its research list again for hours: on 2026-12-27 the bot restarted at
+        12:42, knew no levels, and started Guardian Power and Rage Heroes instead of the researches that unlock
+        the next column. The last list and every research finished after it give today's levels."""
+        today = date.today()
+        for day in (date.fromordinal(today.toordinal() - 1), today):
+            try:
+                with (log_dir / f"ws-{day.isoformat()}.jsonl").open(errors="replace") as f:
+                    for line in f:
+                        if ("FirestoneResearch" not in line and "AskServerTime" not in line) \
+                                or '"dir": "in"' not in line:
+                            continue
+                        try:
+                            row = json.loads(line)
+                            msg = parse_incoming(row["t"], row["data"])
+                        except (ValueError, KeyError, TypeError):
+                            continue
+                        if msg is not None:
+                            self.on_message(msg)
+            except OSError:
+                continue
 
     SLOTS = {   # list reply: (attribute, key of the slots list); start / complete replies per attribute
         "LoadFirestoneResearchReply": ("research", "firestoneResearchesSlots"),
@@ -730,7 +755,7 @@ class GameSocket:
         self.pickaxes = PickaxeState()
         self.expeditions = ExpeditionState(LOG_DIR)
         self.quests = QuestState()
-        self.timers = TimerState()
+        self.timers = TimerState(LOG_DIR)
         self.collection = CollectionState()
         self.beer = BeerState(BeerState.PATH)
         self.battle_pass = PassProgress()

@@ -95,3 +95,20 @@ def test_owned_guardians_from_data():
     task = gs.GuardianSwitch({"switch_stage": 1300, "late_guardian": gs.AZHAR})
     game.socket.stage, game.socket.guardian = 1400, 0
     assert not task.needed(game)                                               # Azhar not owned: left alone
+
+
+def test_research_levels_come_back_after_a_restart(tmp_path):
+    # 2026-12-27: the bot restarted at 12:42; the game's last list was from 10:15, and two levels finished since.
+    import json as _json
+    from datetime import date
+    rows = [(100.0, '{"Function":"LibraryReplies","SubFunction":"LoadFirestoneResearchReply","Data":['
+                    '"{\\"firestoneResearches\\":[20,25,14]}","{\\"firestoneResearchesSlots\\":[{\\"c\\":4,\\"t\\":90},'
+                    '{\\"c\\":16,\\"t\\":95}]}",2,69,2,false]}'),
+            (200.0, '{"Function":"LibraryReplies","SubFunction":"CompleteFirestoneResearchReply","Data":[0,1,false]}'),
+            (300.0, '{"Function":"BuyPremiumProductReplies","SubFunction":"DoFirestoneResearchSpeedUpReply","Data":[1,1,false]}')]
+    with (tmp_path / f"ws-{date.today().isoformat()}.jsonl").open("w") as f:
+        for t, text in rows:
+            f.write(_json.dumps({"t": t, "dir": "in", "data": text}) + "\n")
+        f.write(_json.dumps({"t": 400.0, "dir": "out", "data": "StartFirestoneResearch|==|-|==|-|==|2|==|4|==|21"}) + "\n")
+    st = TimerState(tmp_path)
+    assert (st.research_tree, st.research_levels, st.research_gains) == (2, [20, 25, 14], {4: 1, 16: 1})

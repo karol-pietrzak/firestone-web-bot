@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.59.1 — 2026-12-27
+
+### Fixed
+- Firestone research keeps following your priorities after the bot restarts. Today, after the 12:42 update, it forgot the research levels and started Guardian Power and Rage Heroes instead of Tank and Healer Specialization, which unlock Damage Specialization. The bot now reloads the levels from its message logs when it starts.
+- Researches the bot doesn't have a number for yet, such as Tank and Healer Specialization, are learned the first time the bot starts one. From then on their finished levels count too, so the bot moves on once the next column opens.
+
 ## 0.59.0 — 2026-12-27
 
 ### Added
