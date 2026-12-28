@@ -426,7 +426,8 @@ def test_map_offset_from_reference():
     assert near(map_offset(img("map_pushed_up")), (413, -454))     # label far off its place
     lowered = map_offset(img("map_lowered_far"))                   # label off-screen, below
     assert lowered is not None and lowered[1] > 400
-    assert view_shift(img("map_framed"), img("map_raised")) in range(-202, -197)
+    dx, dy = view_shift(img("map_framed"), img("map_raised"))
+    assert abs(dx) <= 2 and dy in range(-202, -197)
     assert view_shift(img("map_framed"), img("map_zoomed_in")) is None
 
 

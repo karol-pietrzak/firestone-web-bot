@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.60.1 — 2026-12-28
+
+### Fixed
+- Map missions near the bottom-left edge of the map are started again. A mission west of the Trinity Islands stayed hidden behind the list of running missions in every view the bot looked at, so it waited for hours with squads free. The bot now also looks at the map moved to the right.
+
 ## 0.60.0 — 2026-12-27
 
 ### Added
