@@ -35,15 +35,15 @@ RANK_FILE = ROOT / "data" / "map_rank.json"
 HONOR = "4"
 VOID_CRYSTALS = "1"
 # Map ranks: name -> (rank, squads, missions, honor effect %), as the game's Rank List shows them (ranks 1-7,
-# read 2026-12-13; it lists ranks up to the next one: rank 8 read 2026-12-18 as Hero). Squads = the rank's number
+# read 2026-12-13; it lists ranks up to the next one: rank 8 read 2026-12-18 as Hero, rank 9 read 2026-12-28 as Vanquisher). Squads = the rank's number
 # throughout.
 RANKS = {"Champion": (1, 1, 5, 1), "Lieutenant": (2, 2, 8, 5), "Centurion": (3, 3, 10, 20),
          "Commander": (4, 4, 14, 100), "General": (5, 5, 16, 400), "Warlord": (6, 6, 20, 2000),
-         "Hero": (7, 7, 22, 10000), "Vanquisher": (8, 8, 24, 50000)}
+         "Hero": (7, 7, 22, 10000), "Vanquisher": (8, 8, 24, 50000), "Conqueror": (9, 9, 26, 250000)}
 # Ranks above, from a 2022 walkthrough (kosgames.com, "Firestone Idle RPG: Walkthrough & Achievements Guide"):
-# rank 9 "Conqueror", 9 squads, 9,000 honor "from a total of 31,100"; silver missions (double rewards, twice the
-# squads) from rank 10. Their missions and honor effects aren't known.
-LATER_RANKS = {9: "Conqueror"}
+# silver missions (double rewards, twice the squads) from rank 10. Names, missions and honor effects of ranks 10+
+# aren't known: the Rank List shows them once the rank before is reached.
+LATER_RANKS: dict[int, str] = {}
 # Total honor at which a rank starts: rank 2 at 200 (the same walkthrough), 6 at 8,600 and 7 at 14,600 (read off the
 # map: Warlord 4,044 / 6,000 with 12,644 honor), 8 at 22,100 and 9 at 31,100 (Vanquisher 925 / 9,000 with 23,025
 # honor, 2026-12-28; the walkthrough said 31,100 too). Between them, and above: each rank
