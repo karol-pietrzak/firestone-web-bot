@@ -136,7 +136,11 @@ another window opens (the crystal broke), close it and go on. At most 40 presses
    - Fully zoomed out, the bottom coast hides under the banners and the northern islands under the
      currencies, so pins are looked for in five views: framed, the map raised 200 px, lowered 200 px,
      then moved 250 px right (framed and raised), for pins under the running missions panel (west of the
-     Trinity Islands). Only pins clear of every bar are opened. Pins are kept in framed-map coordinates.
+     Trinity Islands). The map may refuse to move right; that pin then shows in the raised view, just right
+     of the panel. Only pins clear of every bar are opened (30 px away; 15 px from the panel's straight edge).
+     Pins are kept in framed-map coordinates.
+   - After a restart of the bot, the waiting and running missions come from the message logs: the last list,
+     if under 6 hours old, and every start and end after it.
    - If Start gets no reply (not enough squads), close it and move on.
 5. `next_run` = the earliest end time among active missions (the server's start time plus duration when
    its mission list has arrived; otherwise read off the running list) minus the free window. If none are active, use

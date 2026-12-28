@@ -301,13 +301,24 @@ def test_a_special_mission_whose_place_is_unknown_is_found_and_started_first(mon
     assert mm.load_pins()[69] == (638, 365)
 
 
-def test_pin_under_the_panel_found_in_the_view_moved_right(monkeypatch, tmp_path):
-    # Mission 63 (seen 2026-12-28): west of the Trinity Islands, framed at about (224, 701). Every view
-    # moved only up or down leaves it under the running missions panel or the bottom banners.
+def test_pin_beside_the_panel_found_in_the_raised_view(monkeypatch, tmp_path):
+    # Mission 63 (seen 2026-12-28): west of the Trinity Islands, framed at about (229, 700). Raised, its pin
+    # shows whole just right of the running missions panel, at x 229.
     t = make_task(monkeypatch, tmp_path)
-    game = FakeGame({(224, 701): (63, 390)}, idle={63: 23436})
-    patch_vision(monkeypatch, game, candidates=[(224, 701)])
+    game = FakeGame({(229, 700): (63, 390)}, idle={63: 23436})
+    patch_vision(monkeypatch, game, candidates=[(229, 700)])
     t._start_idle(game, framed=True)
     assert game.started == [63]
-    assert mm.load_pins() == {63: (224, 701)}
-    assert game.clicks[-2] == (224 + 250, 701 - 200)
+    assert mm.load_pins() == {63: (229, 700)}
+    assert game.clicks[-2] == (229, 700 - 200)
+
+
+def test_pin_under_the_panel_found_in_the_view_moved_right(monkeypatch, tmp_path):
+    # Further left, a pin is under the panel in every view moved only up or down.
+    t = make_task(monkeypatch, tmp_path)
+    game = FakeGame({(200, 701): (63, 390)}, idle={63: 23436})
+    patch_vision(monkeypatch, game, candidates=[(200, 701)])
+    t._start_idle(game, framed=True)
+    assert game.started == [63]
+    assert mm.load_pins() == {63: (200, 701)}
+    assert game.clicks[-2] == (200 + 250, 701 - 200)

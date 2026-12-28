@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.60.4 — 2026-12-28
+
+### Fixed
+- The map mission west of the Trinity Islands (bottom left) is started again. The map no longer moves to the right, so the fix from 0.60.1 stopped working. The bot now opens the pin in the raised view, where it shows just right of the list of running missions.
+- After the bot restarts, it still knows which map missions wait and which run. The game sends that list only every 6 hours. Until then, the bot used to look for every pin again and never said when a mission couldn't be started.
+
 ## 0.60.3 — 2026-12-28
 
 ### Fixed

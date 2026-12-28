@@ -39,13 +39,18 @@ PINS_FILE = ROOT / "data" / "map_pins.json"   # mission id -> where its pin is o
 PIN_NEAR = 20
 # Fully zoomed out the world still doesn't fit between the screen's bars: the bottom coast hides under the
 # banners and the northern islands under the currencies. Pins are looked for in several views: framed, the
-# map raised by 200 px and lowered by 200 px, then moved 250 px right, framed and raised: a pin west of the
-# Trinity Islands (mission 63, seen 2026-12-28) sits under the running missions panel in every other view.
+# map raised by 200 px and lowered by 200 px, then moved 250 px right, framed and raised (the map may refuse
+# to move right: seen 2026-12-28; a pin west of the Trinity Islands, mission 63, then shows in the raised view,
+# just right of the running missions panel).
 # Drags move the map exactly; each view is checked against the framed one. Pins are kept in framed-map
 # coordinates. A view is (dx, dy): how far the map is moved right and down from its framed place.
 VIEW_SHIFTS = ((0, 0), (0, -200), (0, 200), (250, 0), (250, -200))
 VIEW_AREA = (200, 60, 1170, 660)
 PIN_CLEAR = 30          # a pin this close to a bar or panel may be under it
+# The running missions panel (left) ends in a straight edge, and a pin beside it shows whole from about 15 px
+# away: mission 63's pin, raised view, at x 228 (seen 2026-12-28, when the map would not move right at all).
+PANEL = (0, 130, 200, 720)
+PANEL_CLEAR = 15
 MAP_AREA_DRAG = (200, 60, 1170, 660)     # where a drag may start (clear of the panel and buttons)
 
 
@@ -105,8 +110,11 @@ def is_clear(point: tuple[int, int]) -> bool:
     x1, y1, x2, y2 = VIEW_AREA
     if not (x1 <= x <= x2 and y1 <= y <= y2):
         return False
-    return not any(ux1 - PIN_CLEAR <= x <= ux2 + PIN_CLEAR and uy1 - PIN_CLEAR <= y <= uy2 + PIN_CLEAR
-                   for ux1, uy1, ux2, uy2 in v.MAP_UI)
+    def near(rect):
+        ux1, uy1, ux2, uy2 = rect
+        m = PANEL_CLEAR if tuple(rect) == PANEL else PIN_CLEAR
+        return ux1 - m <= x <= ux2 + m and uy1 - m <= y <= uy2 + m
+    return not any(near(rect) for rect in v.MAP_UI)
 
 
 def _padded(img: np.ndarray) -> np.ndarray:
