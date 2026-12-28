@@ -49,8 +49,8 @@ def test_rank_ladder_known_estimated_and_dated():
     assert ladder[1]["name"] == "Champion" and ladder[4]["missions"] == 14 and ladder[6]["starts_at"] == 8600
     assert ladder[3]["starts_at"] is None                            # passed: no guess shown
     assert (ladder[7]["starts_at"], ladder[7]["source"]) == (14600, "game")
-    assert (ladder[8]["starts_at"], ladder[8]["source"]) == (22100, "estimate")   # 7 500: 1 500 more than 6 000
-    assert (ladder[9]["name"], ladder[9]["starts_at"], ladder[9]["source"]) == ("Conqueror", 31100, "guide")
+    assert (ladder[8]["starts_at"], ladder[8]["source"]) == (22100, "game")      # read off the map at Vanquisher
+    assert (ladder[9]["name"], ladder[9]["starts_at"], ladder[9]["source"]) == ("Conqueror", 31100, "game")
     assert ladder[7]["days"] < ladder[8]["days"] < ladder[9]["days"] < ladder[10]["days"]
     assert ladder[8]["per_day"] > ladder[7]["per_day"]               # one more squad working towards it
 
@@ -67,3 +67,11 @@ def test_misread_rank_numbers_are_left_out():
     assert agreed(readings) == good
     f = rank_forecast(readings, [], None)
     assert f["next_at"] == 22100 and f["honor"] == 15002
+
+
+def test_reads_the_vanquisher_rank_and_snaps_misread_names():
+    assert goals.read_rank(cv2.imread(str(FIXTURES / "map_rank_vanquisher.png"))) == \
+        {"name": "Vanquisher", "progress": 925, "needed": 9000, "honor": 23025}
+    assert goals.known_rank_name("Vanguisher") == "Vanquisher"
+    assert goals.known_rank_name("Warl0rd") == "Warlord"
+    assert goals.known_rank_name("Overlord Supreme") == "Overlord Supreme"   # a new rank: kept as read

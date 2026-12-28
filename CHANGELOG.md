@@ -2,6 +2,14 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.60.3 — 2026-12-28
+
+### Fixed
+- The map rank is recognised when its name is misread by a letter (for example "Vanguisher" for Vanquisher), so the Analytics rank forecast keeps working.
+
+### Changed
+- The honor needed for ranks 8 and 9 comes from the game now (22,100 and 31,100 in total) instead of an estimate.
+
 ## 0.60.2 — 2026-12-28
 
 ### Fixed

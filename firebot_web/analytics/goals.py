@@ -45,10 +45,12 @@ RANKS = {"Champion": (1, 1, 5, 1), "Lieutenant": (2, 2, 8, 5), "Centurion": (3, 
 # squads) from rank 10. Their missions and honor effects aren't known.
 LATER_RANKS = {9: "Conqueror"}
 # Total honor at which a rank starts: rank 2 at 200 (the same walkthrough), 6 at 8,600 and 7 at 14,600 (read off the
-# map: Warlord 4,044 / 6,000 with 12,644 honor), 9 at 31,100 (walkthrough). Between them, and above: each rank
+# map: Warlord 4,044 / 6,000 with 12,644 honor), 8 at 22,100 and 9 at 31,100 (Vanquisher 925 / 9,000 with 23,025
+# honor, 2026-12-28; the walkthrough said 31,100 too). Between them, and above: each rank
 # needs 1,500 honor more than the one before (6 -> 7: 6,000; 8 -> 9: 9,000), an estimate. A threshold read off
 # the map replaces these (learned_starts).
-KNOWN_STARTS = {1: (0, "game"), 2: (200, "guide"), 6: (8600, "game"), 7: (14600, "game"), 9: (31100, "guide")}
+KNOWN_STARTS = {1: (0, "game"), 2: (200, "guide"), 6: (8600, "game"), 7: (14600, "game"), 8: (22100, "game"),
+                9: (31100, "game")}
 STEP_GROWTH = 1500
 SEAL_NAMES = {5: "legendary seal", 6: "mythic seal", 7: "titan seal", 8: "angel seal", 9: "celestial seal"}
 
@@ -150,6 +152,15 @@ RANK_BAR = (140, 60, 380, 88)       # ... and "4044 / 6000" on its bar
 HONOR_TOTAL = (905, 10, 990, 40)    # top bar: the honor you have
 
 
+def known_rank_name(name: str) -> str:
+    """A rank name read off the map, snapped to a known one when only a letter or two differ (seen 2026-12-28:
+    "Vanguisher" for Vanquisher). A name nothing like a known rank, a new one, is kept as read."""
+    import difflib
+
+    match = difflib.get_close_matches(name, [*RANKS, *LATER_RANKS.values()], n=1, cutoff=0.8)
+    return match[0] if match else name
+
+
 def read_rank(img: np.ndarray) -> dict | None:
     """The rank, its progress and the honor you have, from the map screen; None if they can't be read."""
     letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz "
@@ -157,7 +168,7 @@ def read_rank(img: np.ndarray) -> dict | None:
         bar = re.fullmatch(r"(\d+)/(\d+)", _read(img, RANK_BAR, "0123456789/", threshold))
         honor = _read(img, HONOR_TOTAL, "0123456789,", threshold).replace(",", "")
         if bar and honor.isdigit() and int(bar.group(1)) <= int(bar.group(2)) <= int(honor) + int(bar.group(2)):
-            name = " ".join(_read(img, RANK_NAME, letters, threshold).split())
+            name = known_rank_name(" ".join(_read(img, RANK_NAME, letters, threshold).split()))
             return {"name": name, "progress": int(bar.group(1)), "needed": int(bar.group(2)), "honor": int(honor)}
     return None
 
