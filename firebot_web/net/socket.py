@@ -156,6 +156,45 @@ class MapState:
         except (OSError, ValueError, KeyError, TypeError):
             self.speed = 1.0
 
+    LIST_LIFE = 6 * 3600   # the game fetches a new list every 6 hours: an older one says nothing about now
+
+    def replay(self, log_dir: Path, now: float | None = None) -> None:
+        """Catch up from the message logs of today and yesterday: the game sends its list only when it starts and
+        every 6 hours, so after a restart of the bot (seen 2026-12-28 at 16:32) it knew no waiting mission, looked
+        for every pin again and reported none it couldn't start. The last list, if under 6 hours old, and every
+        start and end after it give the missions waiting and running now. The special missions' log is left
+        alone: it saw those messages when they came."""
+        now = now or time.time()
+        rows = []
+        today = date.today()
+        for day in (date.fromordinal(today.toordinal() - 1), today):
+            try:
+                with (log_dir / f"ws-{day.isoformat()}.jsonl").open(errors="replace") as f:
+                    for line in f:
+                        if "MapMission" not in line or '"dir": "in"' not in line:
+                            continue
+                        try:
+                            row = json.loads(line)
+                            msg = parse_incoming(row["t"], row["data"])
+                        except (ValueError, KeyError, TypeError):
+                            continue
+                        if msg is not None:
+                            rows.append(msg)
+            except OSError:
+                continue
+        lists = [i for i, m in enumerate(rows) if m.name in self.LISTS]
+        if not lists or now - rows[lists[-1]].t > self.LIST_LIFE:
+            return
+        specials, self.specials = self.specials, None
+        try:
+            for msg in rows[lists[-1]:]:
+                self.on_message(msg)
+        finally:
+            self.specials = specials
+        self.fresh = False
+
+    LISTS = ("LoadMapMissionsReply", "DoMapMissionsRefreshReply", "ReloadMapMissionsReply")
+
     def _list_specials(self, listed: set[int], t: float) -> None:
         for mission in listed - set(self.special):
             self.special[mission] = t
@@ -802,6 +841,7 @@ class GameSocket:
         self.guardian: int | None = None          # the active guardian, see run_guardian (live data only)
         from firebot_web.analytics.specials import SpecialLog
         self.map = MapState(specials=SpecialLog())
+        self.map.replay(LOG_DIR)
         self.mail = MailState()
         self.warfront = WarfrontState(LOG_DIR)
         self.daily = DailyClaims()
