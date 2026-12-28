@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.60.2 — 2026-12-28
+
+### Fixed
+- The bot reconnects on its own after the game's Chrome window is closed. On a Mac, Chrome keeps running with no window, and the bot kept failing with "Browser context management is not supported". It now opens the game in a new window and carries on.
+
 ## 0.60.1 — 2026-12-28
 
 ### Fixed
