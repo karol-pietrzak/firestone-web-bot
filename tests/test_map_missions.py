@@ -20,7 +20,7 @@ class FakeGame:
         self.squads = squads
         self.clicks = []
         self.started = []
-        self.shift = 0                    # how far the map is dragged down from its framed place
+        self.shift = (0, 0)               # how far (dx, dy) the map is dragged from its framed place
         self.deaf = set()                 # pins whose first press opens nothing (seen 2026-12-21)
         self.late = set()                 # pins whose preview opens only after a wait
         self.pending = None
@@ -31,7 +31,7 @@ class FakeGame:
             self.screen_now, self.open, self.pending = "mission_preview", self.pending, None
 
     def drag(self, start, end, wait=None):
-        self.shift += end[1] - start[1]
+        self.shift = (self.shift[0] + end[0] - start[0], self.shift[1] + end[1] - start[1])
 
     def shot(self):
         return np.zeros((720, 1280, 3), np.uint8)
@@ -39,7 +39,7 @@ class FakeGame:
     def click(self, point, wait=None):
         self.clicks.append(point)
         if self.screen_now == "map":
-            at = (point[0], point[1] - self.shift)
+            at = (point[0] - self.shift[0], point[1] - self.shift[1])
             if at in self.deaf:
                 self.deaf.discard(at)
             elif at in self.late:
@@ -87,7 +87,7 @@ def patch_vision(monkeypatch, game, candidates):
     monkeypatch.setattr(mm.v, "read_duration", lambda img, rect: timedelta(minutes=game.missions[game.open][1]))
     # Candidates are framed-map points; on screen they move with the view.
     monkeypatch.setattr(mm.v, "find_pin_candidates",
-                        lambda img: [mm.v.Pin(x, y + game.shift) for x, y in candidates])
+                        lambda img: [mm.v.Pin(x + game.shift[0], y + game.shift[1]) for x, y in candidates])
     monkeypatch.setattr(mm, "view_shift", lambda home, img: game.shift)
 
 
@@ -299,3 +299,15 @@ def test_a_special_mission_whose_place_is_unknown_is_found_and_started_first(mon
     assert game.started == [69]                         # before the longer known mission 5
     assert (400, 300) not in game.clicks                # a known other mission's pin isn't opened to look
     assert mm.load_pins()[69] == (638, 365)
+
+
+def test_pin_under_the_panel_found_in_the_view_moved_right(monkeypatch, tmp_path):
+    # Mission 63 (seen 2026-12-28): west of the Trinity Islands, framed at about (224, 701). Every view
+    # moved only up or down leaves it under the running missions panel or the bottom banners.
+    t = make_task(monkeypatch, tmp_path)
+    game = FakeGame({(224, 701): (63, 390)}, idle={63: 23436})
+    patch_vision(monkeypatch, game, candidates=[(224, 701)])
+    t._start_idle(game, framed=True)
+    assert game.started == [63]
+    assert mm.load_pins() == {63: (224, 701)}
+    assert game.clicks[-2] == (224 + 250, 701 - 200)

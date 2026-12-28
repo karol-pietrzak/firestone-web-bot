@@ -134,8 +134,9 @@ another window opens (the crystal broke), close it and go on. At most 40 presses
    - Missions not known yet are found by looking: each pin candidate is opened, and only a real mission
      preview with the free Start counts. Pins of missions known to be running are skipped.
    - Fully zoomed out, the bottom coast hides under the banners and the northern islands under the
-     currencies, so pins are looked for in three views: framed, the map raised 200 px, and lowered
-     200 px. Only pins clear of every bar are opened. Pins are kept in framed-map coordinates.
+     currencies, so pins are looked for in five views: framed, the map raised 200 px, lowered 200 px,
+     then moved 250 px right (framed and raised), for pins under the running missions panel (west of the
+     Trinity Islands). Only pins clear of every bar are opened. Pins are kept in framed-map coordinates.
    - If Start gets no reply (not enough squads), close it and move on.
 5. `next_run` = the earliest end time among active missions (the server's start time plus duration when
    its mission list has arrived; otherwise read off the running list) minus the free window. If none are active, use

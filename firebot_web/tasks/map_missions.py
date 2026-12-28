@@ -38,10 +38,12 @@ LABEL_MIN_SCORE_HOME = 0.65   # at its home spot a long running list can cover p
 PINS_FILE = ROOT / "data" / "map_pins.json"   # mission id -> where its pin is on the framed map
 PIN_NEAR = 20
 # Fully zoomed out the world still doesn't fit between the screen's bars: the bottom coast hides under the
-# banners and the northern islands under the currencies. Pins are looked for in three views: framed, the
-# map raised by 200 px and lowered by 200 px. Drags move the map exactly; each view is checked against the
-# framed one. Pins are kept in framed-map coordinates.
-VIEW_SHIFTS = (0, -200, 200)
+# banners and the northern islands under the currencies. Pins are looked for in several views: framed, the
+# map raised by 200 px and lowered by 200 px, then moved 250 px right, framed and raised: a pin west of the
+# Trinity Islands (mission 63, seen 2026-12-28) sits under the running missions panel in every other view.
+# Drags move the map exactly; each view is checked against the framed one. Pins are kept in framed-map
+# coordinates. A view is (dx, dy): how far the map is moved right and down from its framed place.
+VIEW_SHIFTS = ((0, 0), (0, -200), (0, 200), (250, 0), (250, -200))
 VIEW_AREA = (200, 60, 1170, 660)
 PIN_CLEAR = 30          # a pin this close to a bar or panel may be under it
 MAP_AREA_DRAG = (200, 60, 1170, 660)     # where a drag may start (clear of the panel and buttons)
@@ -134,14 +136,11 @@ def map_offset(img: np.ndarray) -> tuple[int, int] | None:
     return map_moved(v.template("map_reference"), img)
 
 
-def view_shift(home: np.ndarray | None, img: np.ndarray) -> int | None:
-    """How far (px, down positive) the map moved straight down since `home` was taken."""
+def view_shift(home: np.ndarray | None, img: np.ndarray) -> tuple[int, int] | None:
+    """How far (dx, dy: right and down positive) the map moved since `home` was taken."""
     if home is None:
         return None
-    moved = map_moved(home, img, min_response=0.2)
-    if moved is None or abs(moved[0]) > 10:
-        return None
-    return moved[1]
+    return map_moved(home, img, min_response=0.2)
 
 
 def _clamp(p: tuple[int, int]) -> tuple[int, int]:
@@ -339,7 +338,7 @@ class MapMissions(Task):
         idle = getattr(state, "idle", None)
         pins = load_pins() if framed else {}
         self._home = game.shot() if framed else None
-        self._shift = 0
+        self._shift = (0, 0)
         done: list[tuple[int, int]] = []          # map points already opened this run
 
         if idle is not None and framed:
@@ -371,7 +370,7 @@ class MapMissions(Task):
             if idle is not None and not any(t not in pins for t in idle):
                 return   # every waiting mission was known: nothing left to look for
 
-        for shift in (VIEW_SHIFTS if framed else (0,)):
+        for shift in (VIEW_SHIFTS if framed else ((0, 0),)):
             if not self._idle_map(game, banner=self._banner):
                 return
             if framed and not self._go_view(game, shift):
@@ -383,7 +382,7 @@ class MapMissions(Task):
                 point = (pin.x, pin.y)
                 if framed and not is_clear(point):
                     continue
-                at = (point[0], point[1] - self._shift)
+                at = (point[0] - self._shift[0], point[1] - self._shift[1])
                 if any(abs(at[0] - x) <= PIN_NEAR and abs(at[1] - y) <= PIN_NEAR for x, y in skip):
                     continue
                 done.append(at)
@@ -425,7 +424,7 @@ class MapMissions(Task):
                 continue
             for pin in v.find_pin_candidates(game.shot()):
                 point = (pin.x, pin.y)
-                at = (point[0], point[1] - self._shift)
+                at = (point[0] - self._shift[0], point[1] - self._shift[1])
                 if not is_clear(point) or any(abs(at[0] - x) <= PIN_NEAR and abs(at[1] - y) <= PIN_NEAR
                                               for x, y in others):
                     continue
@@ -447,23 +446,26 @@ class MapMissions(Task):
                 if not wanted:
                     return
 
-    def _go_view(self, game: Game, shift: int) -> bool:
-        """Drag the map so it sits `shift` px below its framed place, and check it got there."""
+    def _go_view(self, game: Game, shift: tuple[int, int]) -> bool:
+        """Drag the map so it sits `shift` (dx, dy) px from its framed place, and check it got there."""
         if shift == self._shift:
             return True
-        move = shift - self._shift
-        start = drag_point(game.shot(), (0, move))
-        game.drag(start, (start[0], start[1] + move), wait=1.0)
+        move = (shift[0] - self._shift[0], shift[1] - self._shift[1])
+        start = drag_point(game.shot(), move)
+        game.drag(start, (start[0] + move[0], start[1] + move[1]), wait=1.0)
+
+        def off(got):
+            return got is None or abs(got[0] - shift[0]) > 10 or abs(got[1] - shift[1]) > 10
         got = view_shift(self._home, game.shot())
-        if got is None or abs(got - shift) > 10:
+        if off(got):
             game.sleep(0.8)                                # the map may still be settling
             got = view_shift(self._home, game.shot())
-        if got is None or abs(got - shift) > 10:
-            self._shift = 0
+        if off(got):
+            self._shift = (0, 0)
             if not frame_map(game):
                 return False
             self._home = game.shot()
-            return shift == 0
+            return shift == (0, 0)
         self._shift = shift
         return True
 
@@ -473,8 +475,8 @@ class MapMissions(Task):
 
     def _show(self, game: Game, at: tuple[int, int]) -> tuple[int, int] | None:
         """Screen point of the framed-map point `at`, in the first view that shows it clear of the bars."""
-        for shift in sorted(VIEW_SHIFTS, key=lambda s: (s != self._shift, s != 0)):
-            point = (at[0], at[1] + shift)
+        for shift in sorted(VIEW_SHIFTS, key=lambda s: (s != self._shift, s != (0, 0))):
+            point = (at[0] + shift[0], at[1] + shift[1])
             if is_clear(point) and self._go_view(game, shift):
                 return point
         return None
