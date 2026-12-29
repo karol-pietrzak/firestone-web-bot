@@ -126,7 +126,8 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                 self._json(prefs.load())
             elif self.path == "/api/knowledge":
                 from firebot_web import collection
-                self._json(collection.knowledge_view(collection.Catalog()))
+                from firebot_web.analytics.snapshot import SnapshotStore
+                self._json(collection.knowledge_view(collection.Catalog(), control.snapshot or SnapshotStore()))
             elif self.path == "/api/specials":
                 from firebot_web.analytics import specials
                 self._json(specials.summary())
@@ -178,6 +179,11 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                     report["machines"] = squad.from_store(store)
                 except Exception as e:   # advice only
                     report["machines"] = {"ready": False, "reason": f"Could not work out the machines: {e}"}
+                try:
+                    from firebot_web.analytics import campaign
+                    report["campaign"] = campaign.outlook(store)
+                except Exception as e:   # advice only
+                    report["campaign"] = {"ready": False, "error": str(e)}
                 try:
                     report["crews"] = crews.from_store(store, priority)
                 except Exception as e:   # advice only: the rest of the report still shows

@@ -5,8 +5,7 @@ and soulstones with each one's effect (the same values as the jewel and soulston
 bonus they give their machine (crews.py: the sum of their jewels per stat, +40% in their own role).
 
 Per machine (LoadWarfrontReply warMachineList): rarity, experience, blueprint levels, crew and the crew's bonus.
-Machines without a known name are shown as "War machine <code>"; the game's own level for a machine isn't in its
-messages, so only the experience is shown.
+Machines without a known name are shown as "War machine <code>"; the level comes from the experience (crews.machine_level).
 """
 
 from __future__ import annotations
@@ -77,6 +76,7 @@ def build(store, heroes: list[dict]) -> dict:
             "code": code, "name": _machine_name(code),
             "rarity": RARITY.get(m.get("rarity"), str(m.get("rarity"))) if m.get("rarity") is not None else None,
             "r": m.get("rarity"), "xp": m.get("xp"),
+            "level": crew_model.machine_level(float(m["xp"])) if m.get("xp") is not None else None,
             "blueprints": [b.get("l", 0) for b in sorted(m.get("blueprintUpgradesRaw") or [], key=lambda b: b.get("c", 0))],
             "crew": [hero_name(h) for h in crew],
             "crew_bonus_pct": {stat: _pct(sum(bonus.get(h, (0, 0, 0))[i] for h in crew))

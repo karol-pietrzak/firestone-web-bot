@@ -1,4 +1,4 @@
-"""Long goals: the gear power that unlocks Titan map missions, and the next map rank.
+"""Long goals: the gear power that unlocks the next kind of map mission (Titan, Shadow, Sacred), and the next map rank.
 
 Read off the game's own screens on 2026-12-13:
 - Map info: "Titan missions are locked. Reach gear power 5,000,000,000 to unlock them."
@@ -28,8 +28,8 @@ from pathlib import Path
 import numpy as np
 
 from firebot_web.config import ROOT
+from firebot_web.game_facts import POWER_GOALS
 
-TITAN_POWER = 5_000_000_000
 TIER_FACTOR = {1: 1.0, 2: 1.5, 3: 2.5}
 RANK_FILE = ROOT / "data" / "map_rank.json"
 HONOR = "4"
@@ -112,15 +112,19 @@ def gear_power(heroes: list[dict]) -> float:
     return sum(item_power(g.get("r", 0), g.get("e", 0), g["s"]) for h in heroes for g in h.get("gearsRaw", []))
 
 
-def titan_path(heroes: list[dict], crystals: int, per_day: float | None, target: float = TITAN_POWER) -> dict:
+def titan_path(heroes: list[dict], crystals: int, per_day: float | None, target: float | None = None) -> dict:
     """How to reach `target` gear power: enchants first, the most power per void crystal first (held seals
-    raise items on the way), then seals on the strongest maxed items."""
+    raise items on the way), then seals on the strongest maxed items. No target: the next mission kind's."""
     from firebot_web.analytics.model import RARITY, SEAL_LEVEL, SLOTS, enchant_cost, held_seals, hero_name
     items = [{"hero": hero_name(h["code"]), "slot": g["s"], "r": g.get("r", 0), "e": g.get("e", 0),
               "seals": held_seals(h, g["s"])} for h in heroes for g in h.get("gearsRaw", [])
              if g.get("r") and g.get("s") in SLOTS]
     start = power = sum(item_power(i["r"], i["e"], i["slot"]) for i in items)
-    marks = [m for m in (0.5e9, 1e9, 1.5e9, 2e9, 3e9, 4e9, target) if m > start]
+    mission = None
+    if target is None:
+        mission, target = next(((n, p) for n, p in POWER_GOALS if p > start), POWER_GOALS[-1])
+    marks = [m for m in (0.5e9, 1e9, 1.5e9, 2e9, 3e9, 4e9, 5e9, 1e10, 2e10, 4e10, 6e10, 1e11, 2e11, 4e11) if start < m < target]
+    marks += [target] if target > start else []
     milestones, spent, enchants, first = [], 0, 0, []
     while power < target:
         best = None
@@ -163,7 +167,7 @@ def titan_path(heroes: list[dict], crystals: int, per_day: float | None, target:
         seals.append({"hero": i["hero"], "slot": SLOTS[i["slot"]][0], "from": RARITY.get(i["r"]),
                       "to": RARITY.get(i["r"] + 1), "seal": seal, "power_gain": round(after - now),
                       "crystals": cost, "power_after": round(power)})
-    return {"target": target, "power": round(start), "crystals": crystals, "per_day": round(per_day) if per_day else None,
+    return {"target": target, "mission": mission, "power": round(start), "crystals": crystals, "per_day": round(per_day) if per_day else None,
             "first": first, "milestones": milestones, "cap": cap, "seals": seals,
             "seals_by_type": by_type, "reachable": power >= target, "power_with_seals": round(power)}
 

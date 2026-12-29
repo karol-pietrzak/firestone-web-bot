@@ -619,6 +619,14 @@
     <p class="help" id="mach-verdict" style="margin-top:10px"></p>
     <div class="scroll"><table class="t" id="mach-table"></table></div>
     <p class="help explain" id="mach-note"></p></section>
+  <section class="card" id="camp-card" hidden><h2 style="margin:0">Campaign: next missions and upgrades</h2>
+    <p class="help" id="camp-verdict" style="margin-top:10px"></p>
+    <div class="scroll"><table class="t" id="camp-table"></table></div>
+    <h3 class="sub">Upgrades that help most</h3>
+    <p class="help" id="camp-have"></p>
+    <div class="scroll"><table class="t" id="camp-up"></table></div>
+    <p class="help explain">The bot works each battle out with the game's own rules: the enemies' damage, health and armour are known for every mission, and your machines' come from your battles. Enemy health left: how much the enemy keeps on average; an upgrade's effect is how much less it would keep in these missions.
+      A rarity adds 5% to every machine and 5% more to its own. Blueprints are shown 5 levels at a time, because every 5 levels raise the machine's milestone effect, which works in the main game too. The bot doesn't spend tools or blueprints: you choose.</p></section>
   <section class="card"><div class="connrow"><h2 style="flex:1;margin:0">War machine crews</h2>
       <button id="crew-apply" hidden>Apply best crews now</button></div>
     <p class="help" id="crew-verdict" style="margin-top:10px"></p>
@@ -653,7 +661,7 @@
     <p class="help explain" id="up-note"></p>
     <div class="scroll"><table class="t plan" id="up-plan"></table></div>
   </section>
-  <section class="card" id="goal-titan"><h2>Goal: Titan map missions</h2><div id="titan-body"></div></section>
+  <section class="card" id="goal-titan"><h2>Goal: next kind of map mission</h2><div id="titan-body"></div></section>
   <section class="card" id="goal-rank"><h2>Goal: next map rank</h2><div id="rank-body"></div></section>
   <section class="card" id="buff-card" hidden><h2>Where your buffs come from</h2><div id="buff-body"></div></section>
   <section class="card"><h2>Team</h2>
@@ -667,7 +675,7 @@
       itself (to legendary at enchant 6, to mythic at 9). Grey "needs … seal": the item is ready for it, but the slot holds none.</p>
   </section>
   <section class="card" id="machines-card" hidden><h2>War machines</h2>
-    <p class="help explain">Each machine as the game last loaded it, with its crew now. Crew bonus: what the crew's jewels add to the machine's damage, health and armor (each hero +40% in their own role). The game doesn't send a machine's level, only its experience. Machines the bot doesn't know by name yet show their number.</p>
+    <p class="help explain">Each machine as the game last loaded it, with its crew now. Crew bonus: what the crew's jewels add to the machine's damage, health and armor (each hero +40% in their own role). Machines the bot doesn't know by name yet show their number.</p>
     <div class="scroll"><table class="t machines" id="an-machines"></table></div></section>
   <section class="card"><h2>Recent gear changes</h2>
     <p class="help explain">Enchants, seals and better items from chests since the game last loaded, newest first, with what each one did.</p>
@@ -1841,7 +1849,7 @@ function showGoals(g) {
     const pct = Math.min(100, 100 * t.power / t.target);
     const facts = el('div', {class: 'gfacts'},
       el('div', {}, el('b', {}, bigNum(t.power)), 'gear power now'),
-      el('div', {}, el('b', {}, bigNum(t.target)), 'unlocks Titan missions'),
+      el('div', {}, el('b', {}, bigNum(t.target)), `unlocks ${t.mission} missions`),
       el('div', {}, el('b', {}, t.per_day ? fmt(t.per_day) : '?'), 'void crystals a day (last 3 days)'));
     const marks = el('table', {class: 't plan'}, row(['Gear power', 'Enchants', 'Void crystals', 'When'], true),
       ...t.milestones.map(m => row([bigNum(m.power), fmt(m.enchants), fmt(m.crystals), days(m.days) + inDays(m.days)])),
@@ -1852,7 +1860,7 @@ function showGoals(g) {
     const seals = t.seals.length ? el('table', {class: 't plan'}, row(['Hero', 'Item', 'Seal', 'Gear power', 'Then'], true),
       ...t.seals.map(o => row([o.hero, `${o.from} ${o.slot} → ${o.to}`, o.seal, `+${bigNum(o.power_gain)}`, bigNum(o.power_after)]))) : '';
     $('#titan-body').replaceChildren(
-      el('p', {class: 'help'}, 'The game unlocks Titan missions on the map at 5,000,000,000 gear power (Profile → Statistics → Gear’s power).',
+      el('p', {class: 'help'}, `The game unlocks ${t.mission} missions on the map at ${fmt(t.target)} gear power (Profile → Statistics → Gear’s power).`,
         ' ', 'An item’s power is 100 × 3 per rarity × 2 per level (×1.5 for tier 2, ×2.5 for tier 3), so every enchant doubles it.'),
       facts, el('div', {class: 'goalbar'}, el('i', {style: `width:${pct.toFixed(1)}%`})),
       el('h3', {class: 'sub'}, '1. Enchant: the most power per crystal first'),
@@ -2000,6 +2008,7 @@ async function loadAnalytics() {
   $('#an-notes').replaceChildren(...r.notes.map(n => el('li', {}, n)));
   showCrews(r.crews || {ready: false, reason: ''});
   showMachines(r.machines || {ready: false, reason: ''});
+  showCampaign(r.campaign || {}, r.machines || {});
   showPriority(r.crews || {});
   showCollection(r.collection || {items: [], heroes: [], known_heroes: 0});
 }
@@ -2054,7 +2063,7 @@ function showTeam(r) {
     el('div', {class: 'row'}, el('div', {class: 'head'}, h.picture ? el('img', {src: h.picture, alt: '', class: 'teamface'}) : null,
         el('div', {}, el('div', {class: 'name'}, h.name), el('div', {class: 'meta'}, h.role || ''))),
       gearTiles(h, best), stonesBlock(h))));
-  showMachines(r.war_machines || []);
+  showMachineCards(r.war_machines || []);
 }
 
 // A hero's war machine seat, its bonus there, and its jewels and soulstones (level / max, effect on hover).
@@ -2077,12 +2086,12 @@ function stonesBlock(h) {
     jewels.length ? el('div', {class: 'chips'}, el('span', {class: 'mini'}, 'Jewels'), ...jewels.map(j => stoneChip(j, j.stats))) : '',
     souls.length ? el('div', {class: 'chips'}, el('span', {class: 'mini'}, 'Soulstones'), ...souls.map(x => stoneChip(x, soulLabel(x)))) : '');
 }
-function showMachines(list) {
+function showMachineCards(list) {
   $('#machines-card').hidden = !list.length;
-  $('#an-machines').replaceChildren(row(['War machine', 'Rarity', 'Experience', 'Blueprint levels', 'Crew', 'Crew bonus'], true),
+  $('#an-machines').replaceChildren(row(['War machine', 'Rarity', 'Level', 'Blueprint levels', 'Crew', 'Crew bonus'], true),
     ...list.map(m => row([m.name,
       m.rarity ? el('span', {class: 'gearcell r' + (RARITY_CLASS[m.rarity] || 0)}, m.rarity) : '–',
-      m.xp != null ? fmt(m.xp) : '–',
+      m.level != null ? fmt(m.level) : '–',
       m.blueprints.length ? m.blueprints.join(' · ') : '–',
       m.crew.length ? m.crew.join(', ') : 'no crew',
       crewBonus(m.crew_bonus_pct) || '–'])));
@@ -2205,12 +2214,42 @@ function showMachines(m) {
   const place = r => r.in_squad && r.best ? 'in the squad' : r.in_squad ? 'swap out' : r.best ? 'swap in' : 'bench';
   $('#mach-table').replaceChildren(row(['Machine', 'Kind', 'Level', 'Damage blueprints', 'Health blueprints', 'Armour blueprints', 'Strength', 'Place'], true),
     ...m.machines.map(r => row([r.best !== r.in_squad ? el('b', {}, r.name) : r.name, r.kind ? kinds[r.kind] : '?',
-                               String(r.level), ...r.blueprints.map(String), strength(r), place(r)])));
+                               String(r.level), ...r.blueprints.map(b => `${b}/${r.cap}`), strength(r), place(r)])));
   $('#mach-note').textContent = 'Strength: the game\'s power rating (damage, health and armour together) with the same crew on every machine; 100% = the strongest machine. ' +
     'Measured in the campaign battles; ≈ estimated for a machine that hasn\'t fought, from its level, rarity and its damage, health and armour blueprints (5% each, wiki "War Machines"); ' +
     '≤ the most it could be when the bot doesn\'t know which machine it is (as if it had the strongest base). ' +
     'A machine is only swapped for one of the same kind, and an estimated one must be 25% stronger.' +
     (m.unknown.length ? ' Not known yet: ' + m.unknown.join(', ') + '.' : '');
+}
+
+// The campaign worked out from the game's rules: how the next missions would go, and what would help.
+const CAMP_MODES = {easy: 'Easy', normal: 'Normal', hard: 'Hard', insane: 'Insane', nightmare: 'Nightmare', merciless: 'Merciless'};
+const eNum = n => n < 1e6 ? fmt(Math.round(n)) : `${(n / Math.pow(10, Math.floor(Math.log10(n)))).toFixed(2)}e${Math.floor(Math.log10(n))}`;
+function showCampaign(c, m) {
+  $('#camp-card').hidden = !c.ready;
+  if (!c.ready) return;
+  const open = c.missions.filter(x => x.open && x.mission), best = Math.max(-1, ...open.map(x => x.chance_pct ?? -1));
+  $('#camp-verdict').textContent = best < 0 ? 'Your chances show once your machines have been measured in a campaign battle.'
+    : best < 1 ? 'Your squad is not strong enough for the next missions yet: the upgrades below bring them closest.'
+    : 'The bot keeps trying these missions; one with a small chance needs several tries.';
+  $('#camp-table').replaceChildren(row(['Mission', 'Enemy damage', 'Enemy health', 'Chance to win', 'Enemy health left'], true),
+    ...open.map(x => row([el('span', {}, CAMP_MODES[x.difficulty], ` ${x.mission}`), eNum(x.enemy.damage), eNum(x.enemy.health),
+      x.chance_pct == null ? '?' : `${x.chance_pct}%`, x.left_pct == null ? '?' : `${x.left_pct}%`])));
+  const wait = o => {
+    const have = m[o.pays];
+    if (have == null) return '';
+    if (have >= o.cost) return 'can afford';
+    return o.pays === 'tools' && m.tools_per_claim ? days(Math.ceil((o.cost - have) / m.tools_per_claim) / 4) : 'need more';
+  };
+  $('#camp-have').replaceChildren(...(m.tools == null ? [] : [`You had ${fmt(m.tools)} tools and ${fmt(m.blueprints)} blueprints when the game last loaded.`, ' ',
+    m.tools_per_claim ? `The engineer gives ${fmt(m.tools_per_claim)} tools every 6 hours.` : '']));
+  const shown = [...c.upgrades.filter(o => o.pays === 'tools').slice(0, 8), ...c.upgrades.filter(o => o.pays === 'blueprints').slice(0, 6)];
+  const what = {damage: 'Damage blueprints', health: 'Health blueprints', armour: 'Armour blueprints'};
+  $('#camp-up').replaceChildren(row(['Machine', 'Upgrade', 'Cost', 'Enemy health left', 'Milestone effect', 'When'], true),
+    ...shown.map(o => row([el('b', {}, o.name),
+      o.what === 'rarity' ? el('span', {class: 'gearcell r' + (RARITY_CLASS[o.to] || 0)}, o.to) : el('span', {}, what[o.what], ` ${o.from} → ${o.to}`),
+      o.pays === 'tools' ? `${fmt(o.cost)} tools` : `${fmt(o.cost)} blueprints`, o.gain_pct ? `−${o.gain_pct}%` : '–',
+      o.milestone ? el('span', {}, el('span', {translate: 'no'}, o.milestone), ` +${fmt(o.milestone_from)}% → +${fmt(o.milestone_to)}%`) : '–', wait(o)])));
 }
 
 function showCrews(c) {
@@ -2259,9 +2298,10 @@ function showTab(which) {
 // The Knowledge tab: what the bot knows of the game before reading it (built from the community wiki), with
 // what you own marked: its level, rarity and today's bonuses, and the picture taken from your screen.
 let kb = null, kbSection = 'beasts';
-const KB_SECTIONS = [['beasts', 'Beasts'], ['artifacts', 'Ancient artifacts'], ['heroes', 'Heroes'], ['machines', 'War machines']];
+const KB_SECTIONS = [['beasts', 'Beasts'], ['artifacts', 'Ancient artifacts'], ['heroes', 'Heroes'], ['machines', 'War machines'],
+  ['missions', 'Map missions'], ['ranks', 'Map ranks'], ['campaign', 'Campaign']];
 async function loadKnowledge() {
-  if (!kb) { try { kb = await (await fetch('/api/knowledge')).json(); } catch (e) { return; } }
+  try { kb = await (await fetch('/api/knowledge')).json(); } catch (e) { if (!kb) return; }   // again each time: your part changes
   $('#kb-note').textContent = `Built ${kb.built || '?'} from the community wiki (text under CC BY-SA). ` +
     'Owned items show their bonuses at your level and rarity; the rest show level 1 of their first rarity.';
   renderKnowledge();
@@ -2269,12 +2309,13 @@ async function loadKnowledge() {
 function renderKnowledge() {
   if (!kb) return;
   const q = $('#kb-q').value.trim().toLowerCase(), mine = $('#kb-mine').checked;
-  const owned = (x, key = kbSection) => key === 'machines' ? x.code != null : !!x.owned;
+  const owned = (x, key = kbSection) => ({missions: x.unlocked ?? (!x.needs && !x.event), ranks: x.reached, campaign: x.reached})[key] ?? !!x.owned;
+  const rows = key => (key === 'campaign' ? (kb.campaign || {}).unlocks : kb[key]) || [];
   const text = x => JSON.stringify(x).toLowerCase();
-  const list = (kb[kbSection] || []).filter(x => (!mine || owned(x)) && (!q || text(x).includes(q)));
+  const list = rows(kbSection).filter(x => (!mine || owned(x)) && (!q || text(x).includes(q)));
   $('#kb-tabs').replaceChildren(...KB_SECTIONS.map(([key, label]) => el('button', {type: 'button', role: 'tab',
     'aria-selected': String(key === kbSection), onclick: () => { kbSection = key; renderKnowledge(); }},
-    label, ' ', el('span', {class: 'count'}, `${(kb[key] || []).filter(x => owned(x, key)).length}/${(kb[key] || []).length}`))));
+    label, ' ', el('span', {class: 'count'}, `${rows(key).filter(x => owned(x, key)).length}/${rows(key).length}`))));
   const pic = src => src ? el('img', {src, class: 'pic', alt: ''}) : el('span', {class: 'pic nopic'});
   let body;
   if (kbSection === 'beasts' || kbSection === 'artifacts') {
@@ -2291,12 +2332,64 @@ function renderKnowledge() {
       ...list.map(h => row([el('span', {class: 'who'}, h.picture ? el('img', {src: h.picture, class: 'face', alt: ''}) : el('span', {class: 'face nopic'}),
           el('span', {}, el('b', {}, h.name), el('div', {class: 'help'}, h.full_name || ''))),
         [h.class, h.attack_style, h.specialization, h.resource].map(cap).join(' · '), h.unlocks_at || '–', h.owned ? '✓' : '–']))));
-  } else {
-    body = el('div', {}, el('p', {class: 'help'}, 'Base damage, health and armor at level 1 (the wiki). A code is the machine\'s number in the game, known once you own it.'),
-      el('div', {class: 'scroll'}, el('table', {class: 't'}, row(['War machine', 'Kind', 'Damage', 'Health', 'Armor', 'Code'], true),
-        ...list.map(m => row([el('b', {}, m.name), cap(m.kind), fmt(m.damage), fmt(m.health), fmt(m.armor), m.code != null ? String(m.code) : '–'])))));
-  }
+  } else if (kbSection === 'machines') body = kbMachines(list);
+  else if (kbSection === 'missions') body = kbMissions(list);
+  else if (kbSection === 'ranks') body = kbRanks(list);
+  else body = kbCampaign(list);
   $('#kb-body').replaceChildren(list.length ? body : el('p', {class: 'help'}, 'Nothing matches.'));
+}
+
+const kbTable = (...rows) => el('div', {class: 'scroll'}, el('table', {class: 't'}, ...rows));
+const own = tr => { tr.style.fontWeight = '600'; return tr; };   // the player's own row in a list of steps
+const ABILITY = {   // what a machine's ability does, by the number of machines it reaches
+  hit: p => `${p}% damage to the enemy it attacks`, last: p => `${p}% damage to the last 2 enemies`,
+  random: (p, n) => n >= 5 ? `${p}% damage to every enemy` : n === 3 ? `${p}% damage to 3 random enemies` : `${p}% damage to 2 random enemies`,
+  weakest: p => `heals your weakest machine for ${p}% of its damage`,
+  heal: (p, n) => n >= 5 ? `heals all your machines for ${p}% of its damage` : `heals 2 random machines of yours for ${p}% of its damage`,
+  self: p => `heals itself for ${p}% of its health`};
+function kbMachines(list) {
+  return el('div', {}, el('p', {class: 'help'}, 'Damage, health and armor are the base values at level 1. The ability may fire after each attack: 25% of the time, 3% more for each rarity above Common.'),
+    kbTable(row(['War machine', 'Kind', 'Damage', 'Health', 'Armor', 'Ability', 'Milestone effect', 'Yours'], true),
+      ...list.map(m => row([el('b', {}, m.name), cap(m.kind), fmt(m.damage), fmt(m.health), fmt(m.armor), ABILITY[m.ability.does](m.ability.pct, m.ability.count),
+        el('span', {}, el('span', {translate: 'no'}, m.milestone), m.owned ? ` +${fmt(m.owned.milestone_pct)}%` : ''),
+        m.owned ? el('span', {}, (kb.machine_rarities[m.owned.rarity - 1] || {}).rarity || '?', ' · ', `level ${m.owned.level}`) : 'Not owned']))),
+    el('h3', {class: 'sub'}, 'How machines grow'),
+    el('ul', {class: 'help'},
+      el('li', {}, 'Level: 5% more damage, health and armor each. Level 2 takes 100 experience, every later level 10 more.'),
+      el('li', {}, 'Blueprints: 5% more of their kind each level. The first level costs 100, every later one 5 more. The highest level is 5, and 5 more for every 5 machine levels.'),
+      el('li', {}, 'Milestone effect: ×1.3 for every 5 blueprint levels of all three kinds together. It works in the main game.'),
+      el('li', {}, 'Rarity: 5% more for every machine you own, and 5% more for the machine itself.'),
+      el('li', {}, 'Engineer: 5% more for all machines each level. Crews have 4 heroes, 5 from engineer level 30, 6 from level 60.'),
+      el('li', {}, 'A healer also heals your front machine for 200% of its damage every round.')),
+    kbTable(row(['Rarity', 'Engineer tools', 'Machine level needed'], true),
+      ...kb.machine_rarities.map(r => row([el('span', {class: 'gearcell r' + (RARITY_CLASS[r.rarity] || 0)}, r.rarity), r.tools ? fmt(r.tools) : '–', fmt(r.level)]))));
+}
+function kbMissions(list) {
+  const time = m => m < 60 ? `${m} min` : `${m / 60} h`;
+  const needs = m => m.event ? el('span', {translate: 'no'}, 'World Domination') : !m.needs ? 'from the start'
+    : m.needs.kind === 'level' ? `character level ${m.needs.value}` : `gear power ${bigNum(m.needs.value)}`;
+  return el('div', {}, el('p', {class: 'help'}, 'A mission takes up to 20% more or less time than shown. New missions come every 6 hours. Honor: 1 for each squad and 30 minutes; emblems of courage: 5 times that.'),
+    kbTable(row(['Mission', 'Duration', 'Squads', 'Reward', 'Honor', 'Emblems', 'Unlocks at', 'How often', 'Yours'], true),
+      ...list.map(m => row([el('b', {translate: 'no'}, m.name), time(m.minutes), String(m.squads), el('span', {translate: 'no'}, m.reward), fmt(m.honor), fmt(m.emblems),
+        needs(m), m.one_in ? `1 in ${m.one_in} chance` : m.event ? 'event only' : 'set by your rank', m.unlocked === false ? '–' : m.event || (m.needs && m.unlocked == null) ? '' : '✓']))),
+    el('p', {class: 'help'}, 'From rank 10, silver missions appear: double rewards for twice the squads.'));
+}
+function kbRanks(list) {
+  return el('div', {}, el('p', {class: 'help'}, 'Each rank gives one more squad. All main attributes are multiplied by 1 + your honor × the honor effect.'),
+    kbTable(row(['Rank', '', 'Squads', 'Missions on the map', 'Silver missions', 'Honor effect', 'Starts at (honor)', 'Yours'], true),
+      ...list.map(r => { const tr = row([String(r.rank), el('span', {translate: 'no'}, r.name), String(r.rank), String(r.missions), r.silver ? String(r.silver) : '–',
+        el('span', {translate: 'no'}, `+${r.honor_effect}%`), fmt(r.starts_at), r.now ? 'now' : r.reached ? 'reached' : '–']); return r.now ? own(tr) : tr; })));
+}
+function kbCampaign(list) {
+  const c = kb.campaign, kinds = {mode: 'difficulty', daily: 'daily mission', chest: 'chests'};
+  return el('div', {}, el('p', {class: 'help'}, 'Each difficulty has 90 missions against five equal machines. Every mission makes them 20% stronger, and every 10 missions 3 times stronger on top. A battle lasts 20 rounds at most.',
+      ' ', c.stars == null ? '' : `You have ${c.stars} campaign stars, one for each mission won.`),
+    kbTable(row(['Difficulty', 'Campaign stars', 'Won', 'Next mission', 'Enemy damage', 'Enemy health', 'Enemy armor'], true),
+      ...c.difficulties.map(d => row([el('b', {}, CAMP_MODES[d.difficulty]), fmt(d.stars), `${d.won}/90`, d.mission ? String(d.mission) : '–',
+        ...['damage', 'health', 'armour'].map(k => d.enemy ? eNum(d.enemy[k]) : '–')]))),
+    el('h3', {class: 'sub'}, 'What campaign stars unlock'),
+    kbTable(row(['Campaign stars', 'Unlocks', '', 'Yours'], true),
+      ...list.map(u => row([fmt(u.stars), u.kind === 'mode' ? CAMP_MODES[u.name] : el('span', {translate: 'no'}, u.name), kinds[u.kind], u.reached ? '✓' : '–']))));
 }
 
 const opened = new Set();   // messages shown in full (by time + name), kept across refreshes

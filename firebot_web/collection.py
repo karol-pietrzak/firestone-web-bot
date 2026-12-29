@@ -560,10 +560,38 @@ def report(catalog: Catalog, owned_beasts=None, owned_artifacts=None, party: set
     return {"items": items, "heroes": ranking, "known_heroes": len(heroes), "stats": stats}
 
 
-def knowledge_view(catalog: Catalog) -> dict:
+def _own_game(store) -> dict:
+    """What the Knowledge tab marks as the player's: war machines by name, character level, gear power, map rank and
+    campaign progress. A part whose data isn't there (or is odd) is left out."""
+    from firebot_web.analytics import campaign, goals, squad
+    from firebot_web.net.socket import visual_level
+    out: dict = {"machines": {}, "level": None, "power": None, "rank": None, "campaign": {"ready": False}}
+    if store is None:
+        return out
+    parts = {
+        "machines": lambda: {m["name"]: m for m in squad.from_store(store).get("machines", [])},
+        "level": lambda: visual_level(json.dumps(store.get("CharacterLoad") or [])),
+        "power": lambda: sum(goals.item_power(g.get("r", 0), g.get("e", 0), g.get("s"))
+                             for x in store.get("SetHeroesReply") or [] if isinstance(x, dict)
+                             for h in x.get("list", []) for g in h.get("gearsRaw", [])) or None,
+        "rank": lambda: next((goals.RANKS[r["name"]][0] for r in reversed(goals.agreed(goals.load_ranks()))
+                              if r["name"] in goals.RANKS), None),
+        "campaign": lambda: campaign.outlook(store),
+    }
+    for key, read in parts.items():
+        try:
+            out[key] = read()
+        except (KeyError, TypeError, ValueError, AttributeError):
+            pass
+    return out
+
+
+def knowledge_view(catalog: Catalog, store=None) -> dict:
     """The Knowledge tab: everything the bot knows of the game, what the player owns marked, with the bonuses at
-    the owned level and rarity, and the pictures taken from the player's screens."""
-    from firebot_web.analytics import squad
+    the owned level and rarity, and the pictures taken from the player's screens. `store`: the saved game data."""
+    from firebot_web import game_facts
+    from firebot_web.analytics import campaign, goals, squad
+    mine = _own_game(store)
     data, icons = knowledge.load(), catalog.data["icons"]
     out: dict = {"source": data.get("source"), "license": data.get("license"), "built": data.get("built"),
                  "rules": {k: (data.get("rules", {}).get(k) or {}).get("wiki") for k in knowledge.KINDS}}
@@ -587,6 +615,21 @@ def knowledge_view(catalog: Catalog) -> dict:
                       "owned": n in owned, "picture": catalog.picture_url(f"hero-{n}-art")}
                      for n, h in sorted(data.get("heroes", {}).items())]
     codes = {v: k for k, v in squad.NAMES.items()}
-    out["machines"] = [{"name": n, "damage": d, "health": hp, "armor": a, "kind": kind, "code": codes.get(n)}
+    out["machines"] = [{"name": n, "damage": d, "health": hp, "armor": a, "kind": kind, "code": codes.get(n),
+                        "ability": dict(zip(("does", "pct", "count"), campaign.ABILITIES[n])),
+                        "milestone": squad.MILESTONES[n], "owned": mine["machines"].get(n)}
                        for n, (d, hp, a, kind) in sorted(squad.STATS.items())]
+    out["machine_rarities"] = [{"rarity": n, "tools": t, "level": lv} for n, t, lv in squad.RARITIES]
+    out["missions"] = game_facts.missions(mine["level"], mine["power"])
+    out["ranks"] = [{"rank": n, "name": name, "starts_at": start, "missions": count, "silver": silver,
+                     "honor_effect": effect, "reached": mine["rank"] is not None and n <= mine["rank"],
+                     "now": n == mine["rank"]}
+                    for n, (name, start, count, silver, effect) in enumerate(goals.RANK_LIST, 1)]
+    stars = mine["campaign"].get("stars")
+    rows = mine["campaign"].get("missions") or [{"difficulty": n, "stars": s, "open": False, "won": 0, "mission": 1,
+                                                 "enemy": dict(zip(("damage", "health", "armour"), campaign.enemy(n, 1)))}
+                                                for n, (_, s) in campaign.DIFFICULTIES.items()]
+    out["campaign"] = {"stars": stars, "difficulties": rows,
+                       "unlocks": [{"stars": s, "kind": k, "name": n, "reached": stars is not None and stars >= s}
+                                   for s, k, n in game_facts.CAMPAIGN_STARS]}
     return out
