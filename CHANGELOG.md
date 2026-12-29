@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.60.7 — 2026-12-29
+
+### New
+- Map missions: the bot gets the next set of missions early when that is free. When every mission is done, the map shows a button for new missions above the timer. It costs gems until the last 3 minutes, then it says "Free". The bot now comes back for that moment, presses it and starts the new missions. It never presses the button while it costs gems.
+
 ## 0.60.6 — 2026-12-29
 
 ### Fixed

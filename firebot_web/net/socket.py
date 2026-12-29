@@ -151,6 +151,8 @@ class MapState:
         # A list brought missions that weren't waiting before: the game fetches a new list by itself every
         # 6 hours (seen 2026-12-20 at 22:10), and the bot should start them then, not at its next planned visit.
         self.fresh = False
+        # When the game brings the next set of missions (unix time): each list says how many seconds are left.
+        self.refresh_at: float | None = None
         try:
             self.speed = float(json.loads(self.path.read_text())["speed"])
         except (OSError, ValueError, KeyError, TypeError):
@@ -239,6 +241,8 @@ class MapState:
         if msg.name in ("LoadMapMissionsReply", "DoMapMissionsRefreshReply", "ReloadMapMissionsReply") \
                 and msg.data and isinstance(msg.data[0], dict):
             data = msg.data[0]
+            left = msg.data[1] if len(msg.data) > 1 else None
+            self.refresh_at = msg.t + float(left) if isinstance(left, (int, float)) else None
             before = self.idle
             listed = [m for m in data.get("currentMissions", []) if isinstance(m, dict) and "T" in m]
             self.idle = {int(m["T"]): int(m.get("D", 0)) for m in listed}

@@ -45,7 +45,7 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 
 | Task | What happens |
 |---|---|
-| Map missions | Collects finished missions. Starts new ones while squads are idle, longest first (or shortest first). Remembers each mission's pin; looks under the bars and beside the missions list too. Knows what waits and runs even after a bot restart. Comes back when the first mission ends (server's end times) and as soon as the game brings fresh missions (every 6 hours). Special (Mystery) missions go first once a squad is free. Bot tab counts specials seen, taken by bot or by you, and missed; after the event that card moves to the Archive |
+| Map missions | Collects finished missions. Starts new ones while squads are idle, longest first (or shortest first). Remembers each mission's pin; looks under the bars and beside the missions list too. Knows what waits and runs even after a bot restart. Comes back when the first mission ends (server's end times) and as soon as the game brings fresh missions (every 6 hours). All done early: gets the next set with the free button (last 3 minutes), never with gems. Special (Mystery) missions go first once a squad is free. Bot tab counts specials seen, taken by bot or by you, and missed; after the event that card moves to the Archive |
 | Daily rewards | Free mystery box, daily check-in, Oracle's gift |
 | Quests | Claims finished daily and weekly quests. Nothing left to claim: stops looking until the daily reset |
 | Battle pass | Claims every reached reward, golden and free |
