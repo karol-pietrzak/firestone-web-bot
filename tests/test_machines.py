@@ -38,7 +38,7 @@ def test_heroes_get_their_machine_jewels_and_soulstones():
 def test_machines_with_crews_first_and_unknown_ones_by_number():
     ms = machines.build(store(), HEROES)["war_machines"]
     assert [m["name"] for m in ms] == ["Thunderclap", "War machine 5"]
-    assert ms[0]["rarity"] == "Uncommon" and ms[0]["blueprints"] == [55, 12] and ms[0]["xp"] == 17000
+    assert ms[0]["rarity"] == "Rare" and ms[1]["rarity"] == "Uncommon" and ms[0]["blueprints"] == [55, 12] and ms[0]["xp"] == 17000
     assert ms[0]["crew_bonus_pct"]["damage"] > 0 and ms[1]["crew"] == [] and ms[1]["crew_bonus_pct"] is None
 
 

@@ -43,8 +43,27 @@ class SnapshotStore:
     def on_message(self, msg: Message) -> None:
         # Besides the snapshot itself, what the player changes before the next one (for the crew advice):
         # the war machine crews they save, jewels and soulstones they enchant (hero, slot) and machine upgrades.
+        self._count(msg)
+        full_load = True
         if msg.incoming and msg.name in KEEP:
             name, data = msg.name, msg.data
+            if name == "CurrenciesLoadReply":
+                from firebot_web.analytics import purse
+                data, full_load = purse.merge_load(self.get(name), data)
+        elif msg.incoming and msg.name == "GetSystemMailsReply":
+            from firebot_web.analytics import purse
+            found = purse.mails(msg.data)
+            if not found:
+                return
+            name, data = "MailRewards", {**(self.get("MailRewards") or {}), **found}
+        elif not msg.incoming and msg.name == "WarmachineRarityLevelUp":
+            name, data = "RarityAsked", msg.args[:2]            # machine code, the rarity it gets
+        elif msg.incoming and msg.name == "WarmachineRarityLevelUpReply":
+            try:
+                code, rarity = (int(x) for x in self.get("RarityAsked") or [])
+            except ValueError:
+                return
+            name, data = "MachineRarities", {**(self.get("MachineRarities") or {}), str(code): rarity}
         elif not msg.incoming and msg.name == "ChangeWarMachinesFormation":
             name, data = msg.name, msg.args
         elif msg.incoming and msg.name in ("EnchantJewelReply", "EnchantSoulstoneReply"):
@@ -78,6 +97,8 @@ class SnapshotStore:
             self.messages[name] = {"t": msg.t, "data": data}
             if bases:
                 self.messages["MachineBases"] = {"t": msg.t, "data": bases}
+            if name == "CurrenciesLoadReply" and full_load:
+                self.messages.pop("Earned", None)
             if name == "SetHeroesReply":
                 self.messages.pop("JewelEnchants", None)
                 self.messages.pop("SoulstoneEnchants", None)
@@ -85,11 +106,32 @@ class SnapshotStore:
                 self.messages.pop("ChangeWarMachinesFormation", None)
                 self.messages.pop("MachineUpgrades", None)
                 self.messages.pop("MachineBlueprints", None)
-            self.updated = time.time()
-            self.path.parent.mkdir(exist_ok=True)
-            tmp = self.path.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"updated": self.updated, "messages": self.messages}))
-            tmp.replace(self.path)
+                self.messages.pop("MachineRarities", None)
+                self.messages.pop("RarityAsked", None)
+            self._write()
+
+    def _write(self) -> None:
+        self.updated = time.time()
+        self.path.parent.mkdir(exist_ok=True)
+        tmp = self.path.with_suffix(".tmp")
+        tmp.write_text(json.dumps({"updated": self.updated, "messages": self.messages}))
+        tmp.replace(self.path)
+
+    def _count(self, msg: Message) -> None:
+        """Add the tools, blueprints and dust a message gives or takes to "Earned", the change since the load."""
+        if not msg.incoming:
+            return
+        from firebot_web.analytics import purse, squad
+        got = purse.change(self, msg)
+        if not got:
+            return
+        earned = dict(self.get("Earned") or {})
+        for code, n in got.items():
+            loaded = squad.currency(self, code, counted=False) or 0
+            earned[code] = max(-loaded, earned.get(code, 0) + n)      # spent more than was counted: some gain was missed
+        with self._lock:
+            self.messages["Earned"] = {"t": msg.t, "data": earned}
+            self._write()
 
     def _measure(self, battle) -> dict | None:
         """Each war machine's base damage from a campaign battle just fought (for the crew advice), kept with

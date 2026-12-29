@@ -2,6 +2,17 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.62.0 — 2026-12-29
+
+### Improved
+- War machines, campaign: the bot no longer fights a mission your squad has no chance to win (0% on the War machines tab). It starts again by itself when your machines are strong enough.
+
+### Fixed
+- War machines: every machine's rarity was shown one step too low (a Rare machine as Uncommon), so the next upgrade had the wrong name, price and level. For example, Uncommon to Rare showed 10,000 tools instead of 51,000 and machine level 50, and Rare to Epic showed 51,000 instead of 180,000 and level 100. This is right now in Analytics, Knowledge and the Campaign advice.
+- War machines tab: tools and blueprints are counted as you earn and spend them. Before, the tab showed what you had when the game last loaded, and after the daily reset it could show nothing.
+- Jewel dust and soulstone dust are counted the same way. Before, dust you earned was missing until the next load, and some enchants were subtracted twice, so the jewel upgrades could show 0 dust.
+- The campaign win chances now use the right ability chance for each machine's rarity.
+
 ## 0.61.0 — 2026-12-29
 
 ### New

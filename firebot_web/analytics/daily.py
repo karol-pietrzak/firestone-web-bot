@@ -24,10 +24,11 @@ from datetime import date, datetime
 from pathlib import Path
 
 from firebot_web.analytics import runs as runs_mod
+from firebot_web.analytics.purse import merge_load
 from firebot_web.config import ROOT
 
 CACHE = ROOT / "data" / "daily.json"
-VERSION = 3
+VERSION = 4
 _LOCK = threading.Lock()
 
 # Currency ids in CurrenciesLoadReply whose names are known (checked against the game's screens).
@@ -95,7 +96,9 @@ def read_day(path: Path) -> dict:
             except (ValueError, KeyError, TypeError):
                 continue
             sub = reply.get("SubFunction")
-            if sub in _LOADS:
+            if sub == "CurrenciesLoadReply" and sub in loads:   # the daily one with a single currency is no load
+                loads[sub] = merge_load([loads[sub]], [_payload(reply)])[0][0]
+            elif sub in _LOADS:
                 loads[sub] = _payload(reply)
     return {"level": level, "best_stage": stage, "snapshot": snap,
             "done": dict(done), **_from_loads(loads)}

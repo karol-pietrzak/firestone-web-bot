@@ -68,19 +68,22 @@ def test_upgrades_follow_the_caps_and_costs():
     assert [squad.blueprint_cap(n) for n in (1, 5, 50, 53)] == [5, 10, 55, 55]
     assert (squad.blueprint_cost(0), squad.blueprint_cost(54)) == (100, 370)
     assert squad.milestone_pct(4) == 0 and squad.milestone_pct(5) == 30 and squad.milestone_pct(10) == 69
-    assert squad.next_rarity({"rarity": 2}) == {"name": "Rare", "tools": 51_000, "level": 50}
-    assert squad.next_rarity({"rarity": 9}) is None and squad.tools_per_claim(31) == 1000
+    # From 0 = Common: the logged upgrades from 0 to 1 cost 10,000 tools, from 1 to 2 51,000.
+    assert squad.next_rarity({"rarity": 0}) == {"name": "Uncommon", "tools": 10_000, "level": 10}
+    assert squad.next_rarity({"rarity": 1}) == {"name": "Rare", "tools": 51_000, "level": 50}
+    assert squad.next_rarity({"rarity": 2}) == {"name": "Epic", "tools": 180_000, "level": 100}
+    assert squad.next_rarity({"rarity": 8}) is None and squad.tools_per_claim(31) == 1000
 
 
 def test_upgrade_advice_names_one_step_per_machine(monkeypatch):
     owned = [{"code": 0, "level": 53, "rarity": 2, "blueprints": [55, 50, 55]},
              {"code": 4, "level": 53, "rarity": 1, "blueprints": [55, 55, 55]},
-             {"code": 9, "level": 8, "rarity": 1, "blueprints": [0, 0, 0]}]
+             {"code": 9, "level": 8, "rarity": 0, "blueprints": [0, 0, 0]}]
     monkeypatch.setattr(squad, "owned", lambda store: owned)
     ours = [dict(fighter("Goliath", 30, 400), code=0), dict(fighter("Aegis", 40, 100), code=4)]
     foes = [(20, 400, 5)]
     got = campaign.upgrades({}, ours, foes, campaign.odds(ours, foes[0])[1])
-    assert [(o["name"], o["what"], o["to"]) for o in got if o["pays"] == "tools"][0] == ("Aegis", "rarity", "Uncommon")
+    assert [(o["name"], o["what"], o["to"]) for o in got if o["pays"] == "tools"][0] == ("Aegis", "rarity", "Rare")
     prints = [o for o in got if o["pays"] == "blueprints"]
     assert [(o["name"], o["what"]) for o in prints] == [("Goliath", "health"), ("Talos", "damage")]
     assert not any(o["name"] == "Talos" and o["pays"] == "tools" for o in got)      # Uncommon needs level 10
@@ -103,3 +106,46 @@ def test_the_page_defines_each_function_once():
     page = Path("firebot_web/ui/page.html").read_text(encoding="utf-8")
     names = Counter(re.findall(r"^(?:async )?function (\w+)|^(?:const|let) (\w+) =", page, re.M))
     assert [n for n, count in names.items() if count > 1] == []
+
+
+def test_tools_and_blueprints_are_counted_between_loads(tmp_path):
+    from firebot_web.analytics.snapshot import SnapshotStore
+    from firebot_web.net.protocol import Message, parse_incoming
+    s = SnapshotStore(tmp_path / "snap.json")
+
+    def got(name, *data):
+        s.on_message(Message(2, True, name, "", list(data)))
+        return squad.currency(s, squad.TOOLS), squad.currency(s, squad.BLUEPRINTS)
+
+    machine = {"id": 77, "code": 4, "xp": 17200, "rarity": 1, "blueprintUpgradesRaw": [{"c": 0, "l": 10}]}
+    got("LoadWarfrontReply", {"warMachineList": [machine]},
+        {"easy": [str(n) for n in range(56)], "normal": [str(n) for n in range(36)], "hard": [str(n) for n in range(6)]})
+    curs = [{"c": str(c), "q": 500, "t": "Currency"} for c in range(20)]
+    load = {"curs": [*curs, {"c": "23", "q": 1000, "t": "Currency"}, {"c": "33", "q": 60_000, "t": "Currency"}]}
+    assert got("CurrenciesLoadReply", load) == (60_000, 1000)
+    assert got("CurrenciesLoadReply", {"curs": [{"c": "46", "q": 10, "t": "Currency"}]}) == (60_000, 1000)   # the daily one
+    assert got("ClaimToolsReply", 1798553470, 1000, False) == (61_000, 1000)
+    assert got("ClaimWarfrontCampaignLootReply", 1798553707, "false") == (61_000, 1138)          # 98 stars
+    assert got("QuestClaimReply", "3", "false") == (61_000, 1138)
+    assert got("QuestClaimReply", "6", "false") == (61_000, 1276)                                # daily liberation
+    assert got("OpenOraclesGiftReply", {"r": [{"SKU": "CUR034", "q": 300}, {"SKU": "CUR023", "q": 50}]}, 2) == (61_300, 1276)
+    assert got("GetMiniEventReply", {"rewards": [{"itemType": "CUR024", "quantity": 5000}]}) == (61_300, 1276)   # not won yet
+    s.on_message(parse_incoming(2, '{"ListedData":["{\\"id\\":9,\\"rewards\\":[{\\"itemType\\":\\"CUR024\\",\\"quantity\\":100}]}"],'
+                                   '"SubFunction":"GetSystemMailsReply","Function":"SystemMailReplies","Data":[]}'))
+    assert got("ClaimSystemMailReply", "9") == (61_300, 1376)
+    assert got("WarMachineBlueprintUpgradeReply", "77", "0", 1) == (61_300, 1226)                # 150 at level 10
+    assert got("WarMachineBlueprintUpgradeReply", "77", "0", 1) == (61_300, 1071)                # 155 at level 11
+    s.on_message(Message(2, False, "WarmachineRarityLevelUp", args=["4", "2"]))
+    assert got("WarmachineRarityLevelUpReply") == (10_300, 1071) and squad.owned(s)[0]["rarity"] == 2
+    assert got("CurrenciesLoadReply", load) == (60_000, 1000)                                    # a full load wins
+    # A spare jewel turns into dust, a better one gives the dust of the one it replaces; enchants cost theirs.
+    got("SetHeroesReply", {"list": [{"code": 7, "jewelsRaw": [{"s": 0, "r": 3, "e": 2}]}]})
+    got("OpenJewelChestReply", {"jewelsRaw": [{"h": 7, "s": 0, "r": 2, "q": 2}, {"h": 7, "s": 0, "r": 4, "q": 1},
+                                              {"h": 7, "s": 1, "r": 1, "q": 1}]})
+    assert s.get("Earned") == {"19": 150}
+    from firebot_web.analytics import upgrades
+    got("EnchantJewelReply", "7", "0")
+    got("EnchantJewelReply", "7", "0")
+    assert s.get("Earned") == {"19": 150 - upgrades.jewel_cost(2, 0)[0] - upgrades.jewel_cost(3, 0)[0]}
+    got("CurrenciesLoadReply", load)
+    assert s.get("Earned") is None and s.get("JewelEnchants")      # paid for in the new balance, still on the jewel

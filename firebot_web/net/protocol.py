@@ -42,6 +42,8 @@ def parse_incoming(t: float, text: str) -> Message | None:
     if not isinstance(raw, dict) or "Function" not in raw:
         return None
     data = raw.get("Data")
+    if raw.get("SubFunction") == "GetSystemMailsReply":
+        data = raw.get("ListedData") or data            # mails come in a list of their own
     data = [_decode_item(x) for x in data] if isinstance(data, list) else [data]
     return Message(t, True, raw.get("SubFunction") or raw["Function"], raw["Function"], data)
 

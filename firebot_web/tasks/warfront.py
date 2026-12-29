@@ -150,6 +150,9 @@ class WarCampaign(Task):
     a round red mark with crossed swords. Clicking it opens "<Difficulty> - Mission <n>" (n = the server's
     mission number + 1) with a Fight button. The server works the battle out at once and sends it whole
     (StartCampaignBattleReply), so the bot knows the result before the game has played it back.
+
+    A mission the squad has no chance to win (0%, analytics/campaign.py) isn't fought. In the logs of 2026-12-18 to 29
+    the bot fought 235 of those and won 2. An unknown chance is fought: the battle measures the machines.
     """
 
     name = "war_campaign"
@@ -164,9 +167,16 @@ class WarCampaign(Task):
     MAX_WINS = 10                        # missions won in one run, at most
 
     def run(self, game: Game) -> datetime:
+        from firebot_web.analytics.campaign import chance
         from firebot_web.tasks.war_crews import MISSION
         state = getattr(game.socket, "warfront", None)
         tries = max(1, int(self.settings.get("tries", 3)))
+        store = getattr(game, "snapshot", None)
+        missions = state.campaign_next() if state else None
+        if missions and all(chance(store, name, nxt + 1) == 0 for name, nxt in missions):
+            report(game, "[war_campaign] not fought, no chance to win yet: "
+                         + ", ".join(f"{name} {nxt + 1}" for name, nxt in missions))
+            return datetime.now() + self.RETRY
         game.go("warfront")
         missions = state.campaign_next() if state else None
         if not missions:
@@ -179,6 +189,9 @@ class WarCampaign(Task):
             return datetime.now() + timedelta(hours=1)
         won_total, lines = 0, []
         for dif, (name, nxt) in enumerate(missions):
+            if chance(store, name, nxt + 1) == 0:
+                lines.append(f"{name} {nxt + 1}: not fought, no chance to win yet")
+                continue
             if not self._choose(game, dif, [n for n, _ in missions]):
                 lines.append(f"{name}: could not choose it")
                 break
@@ -195,6 +208,9 @@ class WarCampaign(Task):
                     lines.append(f"{name} {nxt + 1}: won")
                     nxt += 1
                     lost, best = 0, None
+                    if chance(store, name, nxt + 1) == 0:
+                        lines.append(f"{name} {nxt + 1}: not fought, no chance to win yet")
+                        break
                 else:
                     lost += 1
                     best = left if best is None else min(best, left)

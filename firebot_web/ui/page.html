@@ -2230,8 +2230,8 @@ function showCampaign(c, m) {
   if (!c.ready) return;
   const open = c.missions.filter(x => x.open && x.mission), best = Math.max(-1, ...open.map(x => x.chance_pct ?? -1));
   $('#camp-verdict').textContent = best < 0 ? 'Your chances show once your machines have been measured in a campaign battle.'
-    : best < 1 ? 'Your squad is not strong enough for the next missions yet: the upgrades below bring them closest.'
-    : 'The bot keeps trying these missions; one with a small chance needs several tries.';
+    : best < 1 ? 'Your squad is not strong enough for the next missions yet, so the bot doesn\'t fight them: the upgrades below bring them closest.'
+    : 'The bot keeps trying the missions with a chance above 0%; a small chance needs several tries.';
   $('#camp-table').replaceChildren(row(['Mission', 'Enemy damage', 'Enemy health', 'Chance to win', 'Enemy health left'], true),
     ...open.map(x => row([el('span', {}, CAMP_MODES[x.difficulty], ` ${x.mission}`), eNum(x.enemy.damage), eNum(x.enemy.health),
       x.chance_pct == null ? '?' : `${x.chance_pct}%`, x.left_pct == null ? '?' : `${x.left_pct}%`])));
@@ -2241,7 +2241,7 @@ function showCampaign(c, m) {
     if (have >= o.cost) return 'can afford';
     return o.pays === 'tools' && m.tools_per_claim ? days(Math.ceil((o.cost - have) / m.tools_per_claim) / 4) : 'need more';
   };
-  $('#camp-have').replaceChildren(...(m.tools == null ? [] : [`You had ${fmt(m.tools)} tools and ${fmt(m.blueprints)} blueprints when the game last loaded.`, ' ',
+  $('#camp-have').replaceChildren(...(m.tools == null ? [] : [`You have ${fmt(m.tools)} tools and ${fmt(m.blueprints)} blueprints.`, ' ',
     m.tools_per_claim ? `The engineer gives ${fmt(m.tools_per_claim)} tools every 6 hours.` : '']));
   const shown = [...c.upgrades.filter(o => o.pays === 'tools').slice(0, 8), ...c.upgrades.filter(o => o.pays === 'blueprints').slice(0, 6)];
   const what = {damage: 'Damage blueprints', health: 'Health blueprints', armour: 'Armour blueprints'};
@@ -2352,7 +2352,7 @@ function kbMachines(list) {
     kbTable(row(['War machine', 'Kind', 'Damage', 'Health', 'Armor', 'Ability', 'Milestone effect', 'Yours'], true),
       ...list.map(m => row([el('b', {}, m.name), cap(m.kind), fmt(m.damage), fmt(m.health), fmt(m.armor), ABILITY[m.ability.does](m.ability.pct, m.ability.count),
         el('span', {}, el('span', {translate: 'no'}, m.milestone), m.owned ? ` +${fmt(m.owned.milestone_pct)}%` : ''),
-        m.owned ? el('span', {}, (kb.machine_rarities[m.owned.rarity - 1] || {}).rarity || '?', ' · ', `level ${m.owned.level}`) : 'Not owned']))),
+        m.owned ? el('span', {}, (kb.machine_rarities[m.owned.rarity] || {}).rarity || '?', ' · ', `level ${m.owned.level}`) : 'Not owned']))),
     el('h3', {class: 'sub'}, 'How machines grow'),
     el('ul', {class: 'help'},
       el('li', {}, 'Level: 5% more damage, health and armor each. Level 2 takes 100 experience, every later level 10 more.'),
