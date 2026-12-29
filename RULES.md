@@ -123,6 +123,9 @@ another window opens (the crystal broke), close it and go on. At most 40 presses
 1. Open the map.
 2. For each **active** mission: if it is completed, open and collect it. Otherwise open it and, if the free
    speedup is offered, use it and close the rewards popup. Close the preview.
+   Then, if the orange button above the "New missions in" timer says "Free" (no gem, the word read off it),
+   press it: the next set of missions comes at once. The game shows that button only when no mission waits or
+   runs; it costs gems (about 1 per 35 s left) until the last 3 minutes. The paid one is never pressed.
 3. Frame the map: zoom fully out and drag it to its known position (the "World of Alandria" label; when
    it is off-screen, the map is lined up with a reference picture of the framed map). A drag always
    starts on open sea (pressing a pin opens its preview); a preview left open is closed first, and
@@ -145,7 +148,7 @@ another window opens (the crystal broke), close it and go on. At most 40 presses
    - If Start gets no reply (not enough squads), close it and move on.
 5. `next_run` = the earliest end time among active missions (the server's start time plus duration when
    its mission list has arrived; otherwise read off the running list) minus the free window. If none are active, use
-   the map's own refresh timer.
+   the map's own refresh timer: with no mission waiting either, minus the free window, for the free button of step 2.
 6. The game fetches a new mission list by itself every 6 hours. When a list brings missions that weren't
    waiting before, map_missions becomes due at once, so the new missions start right away instead of at the
    next planned visit (seen 2026-12-20: the list came at 22:10, the bot had planned 22:44).

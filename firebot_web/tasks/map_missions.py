@@ -19,6 +19,7 @@ PANEL_TOP, PANEL_STEP, PANEL_MAX = 150, 100, 6     # running-mission list on the
 PREVIEW_TIME = (660, 527, 810, 555)                # "Real time" in the mission preview
 PREVIEW_START = (640, 572, 815, 628)               # green "Start mission" (never the orange paid button)
 NEW_MISSIONS = (40, 684, 275, 710)                 # "New missions in" timer, bottom left
+NEW_MISSIONS_BUTTON = (68, 598, 212, 674)          # orange, above that timer: new missions now (gems, or "Free")
 PREVIEW_SPEEDUP = (840, 500, 1018, 560)            # running mission: orange "Speed up" (gems) or "Free"
 PREVIEW_KIND = (300, 140, 590, 185)                # the preview's kind, top left: "Mystery mission", "Scout mission"
 REWARDS_POPUP = (255, 135, 1025, 485)              # "Mission Rewards" popup with a green Okay
@@ -263,6 +264,7 @@ class MapMissions(Task):
         self._read_rank(game)
         self._collect_finished(game)
         self._free_speedups(game)
+        self._free_refresh(game)
         framed = frame_map(game)
         if not framed:
             game.save_shot("map-not-framed")
@@ -318,6 +320,23 @@ class MapMissions(Task):
             click_green(game, REWARDS_POPUP, limit=1)
             if not game.back_to("map") or not reply:
                 return
+
+    @staticmethod
+    def _free_refresh(game: Game) -> None:
+        """Get the next set of missions early when that is free. With no mission waiting or running, the map shows
+        an orange button above the "New missions in" timer: it costs gems (about 1 per 35 s left), and in the
+        last 3 minutes it says "Free" (seen 2026-12-29). Only the free one is pressed."""
+        img = game.shot()
+        if v.recognise(img) != "map" or not v.is_free_orange_button(img, NEW_MISSIONS_BUTTON):
+            return
+        x1, y1, x2, y2 = NEW_MISSIONS_BUTTON
+        sent = time.time()
+        game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=2.0)
+        reply = game.wait_for_message("DoMapMissionsRefreshReply", since=sent)
+        report(game, "[map_missions] got the new missions early with the free button" if reply else
+                     f"[map_missions] the free new missions button got no reply "
+                     f"({game.save_shot('map-refresh-no-reply')})")
+        game.back_to("map")
 
     def _collect_finished(self, game: Game) -> None:
         for _ in range(PANEL_MAX):
@@ -615,6 +634,10 @@ class MapMissions(Task):
             # free (its last minutes), or when it ends if that window has already passed.
             left = timedelta(seconds=max(30.0, min(ends.values()) - time.time()))
             return after_timer(left, self.settings)
+        refresh_at = getattr(state, "refresh_at", None)
+        if ends is not None and getattr(state, "idle", None) == {} and refresh_at and refresh_at > time.time():
+            # Nothing runs and nothing waits: back when the button for new missions turns free (_free_refresh).
+            return after_timer(timedelta(seconds=refresh_at - time.time()), self.settings)
         remaining = [r for _, r in read_panel(game) if r is not None]
         img = game.shot()
         if remaining:
