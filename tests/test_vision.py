@@ -75,6 +75,9 @@ def test_map_framing():
     assert score > 0.95 and point == LABEL_HOME
     assert zoom_knob_x(framed) is None                      # fully zoomed out
     assert 950 <= zoom_knob_x(img("map_zoomed_in")) <= 1010
+    assert zoom_knob_x(img("map_slightly_zoomed")) == 899   # 8 px of zoom: the fill hides under the knob
+    for shot in ("map", "map_label_covered", "map_live", "map_pushed_up", "map_raised", "map_rank_vanquisher"):
+        assert zoom_knob_x(img(shot)) is None, shot
     assert v.match(img("map_pushed_up"), "map_label")[0] > 0.95   # still found when the map is off-centre
     assert land_centre(framed) is not None
     assert not any(p.x < 200 for p in v.find_pin_candidates(framed))   # nothing under the panel

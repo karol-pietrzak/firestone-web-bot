@@ -84,6 +84,7 @@ TEMPLATES = [
     # Map, fully zoomed out: the "World of Alandria" label, to drag the map to one known position.
     ("map_label", "map_framed.png", (170, 512, 308, 590)),
     ("map_reference", "map_framed.png", (200, 60, 1170, 660)),   # the framed map, to locate a moved one
+    ("map_zoom_knob", "map_framed.png", (877, 678, 904, 704)),   # the zoom slider's knob
     # "Restart needed" popup (after empowering, sometimes): its Refresh Now button does nothing in the
     # browser, so the bot reloads the page itself.
     ("restart_needed", "restart_needed.png", (670, 192, 915, 230)),

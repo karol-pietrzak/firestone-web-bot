@@ -50,6 +50,8 @@ grep -nE "FAILED:|connection problem|recognised at only|Traceback" "$APP/logs/bo
 - `connection problem` is a fault only if no `connected to the game` follows it.
 - `recognised at only X (it needs Y)` means a screen's reference image matches poorly. The closer X is to Y, the
   sooner the tasks that use that screen fail.
+- `ls "$APP/logs/shots" | grep map-not-framed`: one now and then is fine. On every map visit it means the map isn't
+  lined up (zoom or position), so missions stay waiting: `squads are free but missions ... still wait`.
 
 ### 4. Repo and releases
 

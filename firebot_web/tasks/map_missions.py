@@ -29,7 +29,9 @@ CLAIM_MIN_HEIGHT = 35   # a Claim is ~39 px tall; a running mission's green bar 
 # The map keeps the player's zoom and position, so missions can be off-screen or under the panel. Before
 # looking for pins the bot zooms all the way out (the whole world then fits) and drags the map to one known
 # position, found by the "World of Alandria" label. Pins keep their size at every zoom.
-ZOOM_SLIDER = (870, 672, 1062, 708)                # orange fill runs from the left end to the knob
+ZOOM_SLIDER = (862, 670, 1072, 712)                # the zoom slider's track with its knob
+ZOOM_OUT_KNOB_X = 891                              # the knob's centre when fully zoomed out
+KNOB_MIN_SCORE = 0.85
 ZOOM_MIN_X = 862                                   # knob dragged here = fully zoomed out
 LABEL_HOME = (239, 551)                            # where the label sits when the map is framed
 LAND_CENTRE = (668, 385)                           # centre of the land when framed (fallback anchor)
@@ -201,15 +203,12 @@ def land_centre(img: np.ndarray) -> tuple[int, int] | None:
 
 
 def zoom_knob_x(img: np.ndarray) -> int | None:
-    """x of the zoom slider's knob, or None when fully zoomed out (no orange fill). The +/- signs beside
-    the slider are not buttons: only dragging the knob zooms."""
-    import cv2
-
-    x1, y1, x2, y2 = ZOOM_SLIDER
-    hsv = cv2.cvtColor(img[y1:y2, x1:x2], cv2.COLOR_BGR2HSV)
-    orange = (hsv[..., 0] >= 8) & (hsv[..., 0] <= 24) & (hsv[..., 1] > 150) & (hsv[..., 2] > 170)
-    xs = np.nonzero(orange)[1]
-    return None if len(xs) < 200 else x1 + int(xs.max()) - 12
+    """x of the zoom slider's knob, or None when fully zoomed out (or no slider shows). The +/- signs beside
+    the slider are not buttons: only dragging the knob zooms. The knob itself is looked for, not the orange
+    fill left of it: a slight zoom's fill hides under the knob (seen 2026-12-29: 8 px from the end, the map 4%
+    larger, nothing on it lined up any more and two missions waited for hours)."""
+    score, (x, _) = v.match(img, "map_zoom_knob", ZOOM_SLIDER)
+    return x if score >= KNOB_MIN_SCORE and x > ZOOM_OUT_KNOB_X + 2 else None
 
 
 def frame_map(game: Game, attempts: int = 5) -> bool:
