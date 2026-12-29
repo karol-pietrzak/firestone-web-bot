@@ -90,6 +90,8 @@ class Control:
 
     def set_paused(self, paused: bool) -> None:
         self.paused = paused
+        self.ignore_player = not paused     # Resume means act now, whatever the player did in the game before
+        self.player_active = False
         if self.pause_file is not None:
             try:
                 if paused:

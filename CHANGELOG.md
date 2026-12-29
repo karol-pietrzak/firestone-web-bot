@@ -6,6 +6,7 @@ What changed in each version of Firestone Bot. Download the newest from the [rel
 
 ### Improved
 - War machines, campaign: the bot no longer fights a mission your squad has no chance to win (0% on the War machines tab). It starts again by itself when your machines are strong enough.
+- Resume: the bot starts at once, even if you have just been playing. Before, it could say "you are playing" and wait 10 minutes. It keeps going until you have left the game alone for 10 minutes; after that, playing makes it wait again.
 
 ### Fixed
 - War machines: every machine's rarity was shown one step too low (a Rare machine as Uncommon), so the next upgrade had the wrong name, price and level. For example, Uncommon to Rare showed 10,000 tools instead of 51,000 and machine level 50, and Rare to Epic showed 51,000 instead of 180,000 and level 100. This is right now in Analytics, Knowledge and the Campaign advice.
