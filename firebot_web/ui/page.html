@@ -1879,10 +1879,10 @@ function showGoals(g) {
       k.ladder ? el('div', {class: 'scroll'}, el('table', {class: 't plan'},
         row(['Rank', '', 'Squads', 'Missions on the map', 'Honor effect', 'Starts at (honor)', 'Expected'], true),
         ...k.ladder.map(x => {
-          const tr = row([String(x.rank), el('span', {translate: 'no'}, x.name || '?'), String(x.squads), x.missions ? String(x.missions) : '?',
-            x.honor_effect ? `+${fmt(x.honor_effect)}%` : '?',
+          const tr = row([String(x.rank), el('span', {translate: 'no'}, x.name || '?'), String(x.squads), x.silver ? `${x.missions} (${x.silver} silver)` : String(x.missions),
+            el('span', {translate: 'no'}, `+${x.honor_effect}%`),
             x.starts_at == null ? '' : el('span', {}, fmt(x.starts_at), ' ',
-              el('span', {class: 'mini'}, x.source === 'game' ? '(game)' : x.source === 'guide' ? '(guide)' : '(estimate)')),
+              el('span', {class: 'mini'}, x.source === 'game' ? '(game)' : '(wiki)')),
             x.reached ? (x.rank === k.rank_number ? 'now' : 'reached') : x.days != null ? days(x.days) + inDays(x.days) : '?']);
           if (x.rank === k.rank_number) tr.style.fontWeight = '600';
           if (x.reached && x.rank !== k.rank_number) tr.classList.add('later');
@@ -1890,7 +1890,7 @@ function showGoals(g) {
         }))) : '',
       el('p', {class: 'help'}, 'Each rank adds a squad, and missions pay about the same honor per squad-hour, so the expected dates assume your honor a day grows with your squads.',
         ' ', 'From rank 10, silver missions appear: double rewards for twice the squads.',
-        ' ', 'Thresholds marked game are read off the map, guide from a 2022 walkthrough, estimate on the rule that each rank needs 1,500 honor more than the one before; what the game shows replaces them as you get there.'),
+        ' ', 'Thresholds marked game are read off the map, the others come from the wiki; what the game shows replaces them as you get there.'),
       el('p', {class: 'help'}, 'Honor is what map missions pay, and it raises the rank. The honor effect × your honor raises all main attributes of your heroes',
         k.attributes_x ? ` (at ${n.name} with the honor you have: ×${k.attributes_x})` : '', '.',
         ' ', 'Read off the map when the bot last opened it; the rate is the honor you earned in the last 3 days.'));
@@ -2206,7 +2206,7 @@ function showMachines(m) {
   $('#mach-table').replaceChildren(row(['Machine', 'Kind', 'Level', 'Damage blueprints', 'Health blueprints', 'Armour blueprints', 'Strength', 'Place'], true),
     ...m.machines.map(r => row([r.best !== r.in_squad ? el('b', {}, r.name) : r.name, r.kind ? kinds[r.kind] : '?',
                                String(r.level), ...r.blueprints.map(String), strength(r), place(r)])));
-  $('#mach-note').textContent = 'Strength: damage and toughness together (toughness: health, and armour against each enemy hit), for the same crew; 100% = the strongest machine. ' +
+  $('#mach-note').textContent = 'Strength: the game\'s power rating (damage, health and armour together) with the same crew on every machine; 100% = the strongest machine. ' +
     'Measured in the campaign battles; ≈ estimated for a machine that hasn\'t fought, from its level, rarity and its damage, health and armour blueprints (5% each, wiki "War Machines"); ' +
     '≤ the most it could be when the bot doesn\'t know which machine it is (as if it had the strongest base). ' +
     'A machine is only swapped for one of the same kind, and an estimated one must be 25% stronger.' +

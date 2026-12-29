@@ -42,17 +42,34 @@ def test_titan_path_enchants_then_seals():
     assert t["reachable"] and t["power_with_seals"] == goals.item_power(7, 14, 0) + goals.item_power(1, 2, 1)
 
 
-def test_rank_ladder_known_estimated_and_dated():
+def test_rank_ladder_known_and_dated():
     reading = {"name": "Warlord", "progress": 4044, "needed": 6000, "honor": 12644, "t": 200_000.0}
     f = goals.rank_forecast([reading], [(200_000.0 - 2 * 86400, 11644.0)], None)
     ladder = {x["rank"]: x for x in f["ladder"]}
     assert ladder[1]["name"] == "Champion" and ladder[4]["missions"] == 14 and ladder[6]["starts_at"] == 8600
-    assert ladder[3]["starts_at"] is None                            # passed: no guess shown
+    assert (ladder[3]["starts_at"], ladder[3]["source"]) == (1100, "wiki")
+    assert (ladder[10]["name"], ladder[10]["starts_at"], ladder[10]["missions"], ladder[10]["silver"],
+            ladder[10]["honor_effect"]) == ("Supreme Commander", 40600, 26, 1, "2M")
     assert (ladder[7]["starts_at"], ladder[7]["source"]) == (14600, "game")
     assert (ladder[8]["starts_at"], ladder[8]["source"]) == (22100, "game")      # read off the map at Vanquisher
     assert (ladder[9]["name"], ladder[9]["starts_at"], ladder[9]["source"]) == ("Conqueror", 31100, "game")
     assert ladder[7]["days"] < ladder[8]["days"] < ladder[9]["days"] < ladder[10]["days"]
     assert ladder[8]["per_day"] > ladder[7]["per_day"]               # one more squad working towards it
+
+
+def test_all_forty_ranks():
+    assert len(goals.RANK_LIST) == 40 and goals.RANKS["Primordial Sentinel"][:3] == (40, 40, 26)
+    starts, effects = [r[1] for r in goals.RANK_LIST], [v[3] for v in goals.RANKS.values()]
+    assert starts == sorted(starts) and effects == sorted(effects)       # a misread row would break the order
+    assert goals.big_number("250k") == 250_000 and goals.big_number("16B") == 16e9
+    assert goals.big_number("2.56aa") == 2.56e15 and goals.big_number("15.9al") == 15.9e48
+    assert goals.known_rank_name("Suprerne Commander") == "Supreme Commander"
+
+
+def test_the_last_rank_has_no_next_one():
+    reading = {"name": "Primordial Sentinel", "progress": 10, "needed": 1, "honor": 4_380_610, "t": 1000.0}
+    f = goals.rank_forecast([reading], [], None)
+    assert f["next"] is None and len(f["ladder"]) == 40
 
 
 def test_misread_rank_numbers_are_left_out():

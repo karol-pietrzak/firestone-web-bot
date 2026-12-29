@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.60.9 — 2026-12-29
+
+### Improved
+- Analytics → Goal: next map rank: the table is complete. All 40 ranks now have their name, honor needed, missions, silver missions and honor effect, from the wiki. Before, ranks 3 to 5 had no honor, and the ranks after Conqueror had question marks and guesses.
+- War machines tab → Machines: a machine's strength is now the game's own power rating, which adds up damage, health and armour.
+
 ## 0.60.8 — 2026-12-29
 
 ### Improved

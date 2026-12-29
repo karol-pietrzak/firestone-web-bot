@@ -229,8 +229,8 @@ Off by default: then it runs only when asked (the Analytics tab's "Apply best cr
    xp (100 engineer xp per machine level; 600 xp for level 2, 50 more per level), upgrades since the load counted.
    A machine with a crew and a free seat gets one more hero; an empty machine stays empty.
    With "Choose the machines too" (off by default): a squad machine is first swapped for a stronger owned one
-   of the same kind (damage, healer, tank). Strength: sqrt(damage x toughness), toughness = health / (enemy
-   attack - armour). Damage and health are measured per crew point in the battles; for a machine that hasn't
+   of the same kind (damage, healer, tank). Strength: the game's power rating, (10 x damage)^0.7 +
+   health^0.7 + (10 x armour)^0.7, with the squad's average crew. Damage and health are measured per crew point in the battles; for a machine that hasn't
    fought (and for every armour but Goliath's), the wiki's base x 1.05 per level, blueprint level of that stat
    and rarity level, scaled by the measured machines (median). An estimate must be 25% stronger, a measured one 2%. A machine the bot can't
    name is never swapped. The incoming machine is crewed like the others.
