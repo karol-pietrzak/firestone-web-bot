@@ -35,6 +35,14 @@ def hero(name: str, data: dict | None = None) -> dict | None:
     return (data or load()).get("heroes", {}).get(name)
 
 
+def heroes_like(fields: dict, data: dict | None = None) -> list[str]:
+    """Names of the heroes whose class, attack style, specialization and resource are these (lower case, as the
+    hero window shows them). A resource left unread matches any."""
+    keys = ("class", "attack_style", "specialization", "resource")
+    return [n for n, h in (data or load()).get("heroes", {}).items()
+            if all(not fields.get(k) or str(h.get(k, "")).lower() == str(fields[k]).lower() for k in keys)]
+
+
 def rarity_name(kind: str, r: int, data: dict | None = None) -> str | None:
     rules = (data or load()).get("rules", {}).get(kind, {})
     names, first = rules.get("rarities", []), rules.get("first_rarity", 1)

@@ -29,8 +29,12 @@ from __future__ import annotations
 import math
 
 HERO_NAMES = {0: "Boris", 1: "Solaine", 2: "Talia", 3: "Burt", 4: "Benedictus", 5: "Muriel", 6: "Blaze",
-              7: "Luana", 8: "Valerius", 9: "Astrid", 10: "Ina", 11: "Fini", 21: "Leo", 24: "Cirilo",
-              28: "Rickie", 39: "Yamanoth"}   # 28, 39: matched by their gear in the Hall of heroes, 2026-12-03
+              7: "Luana", 8: "Valerius", 9: "Astrid", 10: "Ina", 11: "Fini", 12: "Asmondai", 13: "Danysa",
+              14: "Iseris", 15: "Belien", 16: "Sely", 17: "Randal", 18: "Molly", 21: "Leo", 24: "Cirilo",
+              25: "Vilon", 28: "Rickie", 39: "Yamanoth", 40: "Kramatak"}
+# 28, 39: matched by their gear in the Hall of heroes, 2026-12-03. 12-17, 25, 40: matched by gear by the
+# collection task (2026-12-12..19). 18: Molly, her gear in the game's data against her hero window, 2026-12-29.
+# Heroes not owned yet have no known code: the collection task learns it (by name, or by the window's labels).
 RARITY = {0: "None", 1: "Common", 2: "Uncommon", 3: "Rare", 4: "Epic", 5: "Legendary", 6: "Mythic", 7: "Titan",
           8: "Angel", 9: "Celestial"}
 

@@ -824,6 +824,28 @@ class DailyClaims:
         claimed = getattr(self, attr)
         return claimed is not None and claimed < last_daily_reset(now)
 
+    def replay(self, log_dir: Path) -> None:
+        """Catch up from the message logs of today and yesterday: the game loads the Oracle's data only now and then,
+        so after a restart of the bot (seen 2026-12-28 at 06:35) it didn't know the gift was waiting at the 10:00
+        reset, skipped it, and the gift waited until you took it yourself."""
+        names = (*self.SOURCES, "LoadScarabGameReply", "ScarabGameDailyPharaohTokenClaimReply")
+        today = date.today()
+        for day in (date.fromordinal(today.toordinal() - 1), today):
+            try:
+                with (log_dir / f"ws-{day.isoformat()}.jsonl").open(errors="replace") as f:
+                    for line in f:
+                        if '"dir": "in"' not in line or not any(n in line for n in names):
+                            continue
+                        try:
+                            row = json.loads(line)
+                            msg = parse_incoming(row["t"], row["data"])
+                        except (ValueError, KeyError, TypeError):
+                            continue
+                        if msg is not None:
+                            self.on_message(msg)
+            except OSError:
+                continue
+
 
 class GameSocket:
     def __init__(self, session):
@@ -845,6 +867,7 @@ class GameSocket:
         self.mail = MailState()
         self.warfront = WarfrontState(LOG_DIR)
         self.daily = DailyClaims()
+        self.daily.replay(LOG_DIR)
         self.pickaxes = PickaxeState()
         self.expeditions = ExpeditionState(LOG_DIR)
         self.quests = QuestState()

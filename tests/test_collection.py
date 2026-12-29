@@ -194,13 +194,13 @@ def test_the_last_unmatched_hero_takes_the_last_code(monkeypatch, tmp_path):
     monkeypatch.setattr(c, "CATALOG_DIR", tmp_path)
     task = Collection({"enabled": True})
     base = {"class": "warlock", "attack_style": "spellcaster", "specialization": "damage", "resource": "mana"}
-    task.catalog.put_hero({"name": "Danysa", "code": 13, **base})
-    task.catalog.put_hero({"name": "Iseris", **base})
-    snapshot = SimpleNamespace(get=lambda name: [{"list": [{"code": 13}, {"code": 14}, {"code": 0}]}])
+    task.catalog.put_hero({"name": "Layla", "code": 19, **base})
+    task.catalog.put_hero({"name": "Joe", **base})
+    snapshot = SimpleNamespace(get=lambda name: [{"list": [{"code": 19}, {"code": 20}, {"code": 0}]}])
     game = SimpleNamespace(snapshot=snapshot,
-                           socket=SimpleNamespace(collection=SimpleNamespace(beasts=None, artifacts=None, heroes={13, 14})))
+                           socket=SimpleNamespace(collection=SimpleNamespace(beasts=None, artifacts=None, heroes={19, 20})))
     task._pair_last(game)
-    assert task.catalog.data["heroes"]["Iseris"]["code"] == 14            # code 0 is Boris (built-in)
+    assert task.catalog.data["heroes"]["Joe"]["code"] == 20               # code 0 is Boris (built-in)
 
 
 def test_hero_window_resource_and_junk_names(tmp_path):
@@ -287,3 +287,21 @@ def test_knowledge_view_marks_what_is_owned(tmp_path):
     health = next(b for b in claw["bonuses"] if b["title"] == "Attribute health")
     assert (health["base"], health["now"]) == ("1,400%", "122,580%")
     assert next(m for m in view["machines"] if m["name"] == "Aegis")["code"] == 4
+
+
+def test_hero_with_an_unreadable_name_known_by_its_labels(tmp_path):
+    # Molly (2026-12-29): her name stays unread, but Engineer · Ranged · Damage · Energy leaves only her once
+    # Fini and Cirilo are read.
+    shot = img("hero_molly")
+    task = Collection({"enabled": True})
+    task._catalog = c.Catalog(tmp_path)
+    assert task._by_fields(shot) is None                     # Fini, Cirilo and Molly all fit
+    for name in ("Fini", "Cirilo"):
+        task._catalog.data["heroes"][name] = {"code": 0}
+    hero = task._by_fields(shot)
+    assert hero["name"] == "Molly" and hero["class"] == "engineer"
+
+
+def test_owned_hero_codes_have_names():
+    from firebot_web.analytics.model import hero_name
+    assert [hero_name(code) for code in (12, 17, 18, 25, 40)] == ["Asmondai", "Randal", "Molly", "Vilon", "Kramatak"]
