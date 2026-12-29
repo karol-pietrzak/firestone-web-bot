@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.60.5 — 2026-12-29
+
+### Fixed
+- The Special map missions card on the Bot tab no longer says the bot checks the map every 5 minutes. Since 0.53.4 those missions come with each fresh set of missions, need one free squad and wait until taken, and the card now says so.
+
 ## 0.60.4 — 2026-12-28
 
 ### Fixed

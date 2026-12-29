@@ -847,7 +847,7 @@
  "Forecast": "Прогноз",
  "Trend of the last {0} runs: about {1} stages a day": "Тренд останніх {0} забігів: близько {1} етапів на день",
  "Trend of the last {0} runs": "Тренд останніх {0} забігів",
- "During some events (World Domination) a short special mission with a gift pin appears on the map at random moments. While the event runs the bot looks at the map every 5 minutes and takes them.": "Під час деяких івентів (World Domination) на мапі у випадкові моменти з'являється коротка спеціальна місія з позначкою-подарунком. Поки івент триває, бот зазирає на мапу кожні 5 хвилин і бере її.",
+ "During some events (World Domination) a special \"Mystery mission\" with a gift pin comes with the fresh set of map missions. It needs one free squad and stays until taken; the bot starts it before any other mission.": "Під час деяких івентів (World Domination) разом зі свіжим набором місій на мапі приходить спеціальна місія «Mystery mission» з позначкою-подарунком. Їй потрібен один вільний загін, і вона чекає, доки її візьмуть; бот запускає її раніше за інші місії.",
  "Last one appeared {0}.": "Остання з'явилася {0}.",
  "Special map missions": "Спеціальні місії на мапі",
  "The event ended {0}.": "Івент закінчився {0}.",
