@@ -126,7 +126,8 @@ another window opens (the crystal broke), close it and go on. At most 40 presses
    Then, if the orange button above the "New missions in" timer says "Free" (no gem, the word read off it),
    press it: the next set of missions comes at once. The game shows that button only when no mission waits or
    runs; it costs gems (about 1 per 35 s left) until the last 3 minutes. The paid one is never pressed.
-3. Frame the map: zoom fully out and drag it to its known position (the "World of Alandria" label; when
+3. Frame the map: zoom fully out (until the slider's knob is at its left end; even a slight zoom hides the
+   known places) and drag it to its known position (the "World of Alandria" label; when
    it is off-screen, the map is lined up with a reference picture of the framed map). A drag always
    starts on open sea (pressing a pin opens its preview); a preview left open is closed first, and
    nothing is looked for while one is open.

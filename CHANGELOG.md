@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.62.3 — 2026-12-29
+
+### Fixed
+- Map missions: some missions could stay waiting with squads free after you zoomed the map in just a little. The bot took the map for fully zoomed out, so it couldn't find the places it had learned. It now notices the smallest zoom and zooms out first.
+
 ## 0.62.2 — 2026-12-29
 
 ### Improved
