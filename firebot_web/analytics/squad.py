@@ -9,6 +9,12 @@ Goliath and Cloudfist gave the same factor, Thunderclap 18% less. So a machine t
 estimated, and it takes a squad place only when its estimate beats the machine it replaces by a clear margin;
 once it has fought, its measured strength counts, and the choice is made again.
 
+Health and armour follow the same formula, each with its own blueprints (checked 2026-12-29 on the machines' health
+and the enemy hits they took in the logged battles: one factor fits all five machines within 10%, with 4 to 55
+blueprint levels). They count too: in a hard battle the enemies hit one machine until it falls, then the next, and a
+fallen machine deals no more damage. So a machine's strength is sqrt(damage x toughness), toughness = health /
+(enemy attack - armour), the same measure the crew advice uses for the squad (crews.py).
+
 A machine swaps only for one of the same kind (damage for damage, healer for healer, tank for tank): the squad
 keeps its shape, and the tank stays in front. A machine whose name (so kind and base) the bot doesn't know is
 shown as unknown and never swapped; the most it could deal (as if it had the strongest base) is still shown, so a
@@ -17,6 +23,7 @@ machine far behind is seen to be behind whatever it is. The game's codes for the
 
 from __future__ import annotations
 
+import math
 import statistics
 
 from firebot_web.analytics import crews as crew_model
@@ -33,6 +40,7 @@ STATS = {
 }
 # The game's code for each machine, as far as it is known (crews.MACHINE_NAMES).
 NAMES = crew_model.MACHINE_NAMES
+DAMAGE, HEALTH, ARMOUR = crew_model.DAMAGE, crew_model.HEALTH, crew_model.ARMOUR   # also the blueprints' types
 # Machines whose name isn't known but whose kind is seen in the battles (none at the moment).
 KINDS: dict[int, str] = {}
 SQUAD_SIZE = 5
@@ -46,6 +54,7 @@ def owned(store) -> list[dict]:
     machines = next((x["warMachineList"] for x in warfront or [] if isinstance(x, dict) and "warMachineList" in x),
                     None) or []
     ups = {str(k): int(v) for k, v in (store.get("MachineUpgrades") or {}).items()}
+    new_blueprints = store.get("MachineBlueprints") or {}
     out = []
     for m in machines:
         try:
@@ -54,6 +63,8 @@ def owned(store) -> list[dict]:
             continue
         xp = float(m.get("xp") or 0) + 100 * ups.get(str(m.get("id")), 0)
         blueprints = {int(b.get("c", 0)): int(b.get("l", 0)) for b in m.get("blueprintUpgradesRaw") or []}
+        for kind, count in (new_blueprints.get(str(m.get("id"))) or {}).items():
+            blueprints[int(kind)] = blueprints.get(int(kind), 0) + count
         out.append({"code": code, "level": crew_model.machine_level(xp), "rarity": int(m.get("rarity") or 0),
                     "blueprints": [blueprints.get(i, 0) for i in range(3)]})
     return sorted(out, key=lambda m: m["code"])
@@ -64,26 +75,35 @@ def kind_of(code: int) -> str | None:
     return STATS[name][3] if name in STATS else KINDS.get(code)
 
 
-def estimate(machine: dict) -> float | None:
-    """The machine's damage before the common factor: its base x 1.05 per level, damage blueprint level and
-    rarity level. None when its name, so its base, isn't known."""
+def growth(machine: dict, stat: int = DAMAGE) -> float:
+    """5% more for each level, blueprint level of this stat and rarity level."""
+    return 1.05 ** (machine["level"] - 1 + machine["blueprints"][stat] + machine["rarity"])
+
+
+def estimate(machine: dict, stat: int = DAMAGE) -> float | None:
+    """The machine's damage (or health, armour) before the common factor: its base x its growth. None when its
+    name, so its base, isn't known."""
     name = NAMES.get(machine["code"])
     if name not in STATS:
         return None
-    return STATS[name][0] * 1.05 ** (machine["level"] - 1 + machine["blueprints"][0] + machine["rarity"])
+    return STATS[name][stat] * growth(machine, stat)
 
 
 def ceiling(machine: dict) -> float:
     """The most a machine whose name isn't known could deal: as if it had the strongest base of all machines."""
-    return max(v[0] for v in STATS.values()) * 1.05 ** (machine["level"] - 1 + machine["blueprints"][0] +
-                                                        machine["rarity"])
+    return max(v[0] for v in STATS.values()) * growth(machine)
+
+
+def _factor(machines: list[dict], measured: dict[int, float], stat: int) -> float | None:
+    """What the formula leaves out: the median of measured / estimate over the machines that have both."""
+    ratios = [measured[m["code"]] / e for m in machines if m["code"] in measured and (e := estimate(m, stat))]
+    return statistics.median(ratios) if ratios else None
 
 
 def strengths(machines: list[dict], bases: dict[int, float]) -> dict[int, tuple[float, str]]:
     """{code: (damage per crew point, "measured" or "estimated")}; machines neither measured nor estimable are left
     out. The estimate's factor is the median of measured / estimate over the machines that have both."""
-    ratios = [bases[m["code"]] / e for m in machines if m["code"] in bases and (e := estimate(m))]
-    factor = statistics.median(ratios) if ratios else None
+    factor = _factor(machines, bases, DAMAGE)
     out = {}
     for m in machines:
         if m["code"] in bases:
@@ -97,9 +117,56 @@ def strengths(machines: list[dict], bases: dict[int, float]) -> dict[int, tuple[
     return out
 
 
-def choose(machines: list[dict], squad: list[int], bases: dict[int, float]) -> dict:
+def overall(machines: list[dict], bases: dict[int, float], health: dict[int, float] | None = None,
+            armour: float = 0.0) -> dict[int, tuple[float, str]]:
+    """{code: (sqrt(damage x toughness), how its damage is known)}. `health`: measured per crew point, estimated
+    for the others. `armour`: the armour of a machine with an average crew as a share of the enemy attack, per
+    point of its estimate (armour_share); 0 leaves armour out."""
+    health = health or {}
+    factor = _factor(machines, health, HEALTH) or 1.0
+    out = {}
+    for m in machines:
+        code = m["code"]
+        damage = strengths(machines, bases).get(code)
+        if damage is None:
+            continue
+
+        def toughness(base_health: float, base_armour: float) -> float:
+            # Never less than 1% of the attack gets through, as in crews.toughness_of.
+            return base_health / max(1 - armour * base_armour * growth(m, ARMOUR), 0.01)
+        if damage[1] == "at most":
+            # Its best case: the kind of machine that would make it strongest.
+            top = max(v[DAMAGE] for v in STATS.values())
+            best = max(v[DAMAGE] / top * toughness(factor * v[HEALTH] * growth(m, HEALTH), v[ARMOUR])
+                       for v in STATS.values())
+            out[code] = (math.sqrt(damage[0] * best), damage[1])
+            continue
+        stats = STATS.get(NAMES.get(code))
+        if stats is None:
+            # Measured damage of a machine without a name: its health and armour are a middling machine's.
+            stats = tuple(statistics.median(v[i] for v in STATS.values()) for i in range(3))
+        hp = health.get(code) or factor * stats[HEALTH] * growth(m, HEALTH)
+        out[code] = (math.sqrt(damage[0] * toughness(hp, stats[ARMOUR])), damage[1])
+    return out
+
+
+def armour_share(machines: list[dict], heroes: list[dict], formation: dict[int, list[int]],
+                 battle: list | None) -> float:
+    """What one point of a machine's armour estimate takes off an enemy hit (as a share of the enemy's attack) with
+    the squad's average crew. From Goliath, whose armour the latest battle shows; 0 without Goliath."""
+    goliath = next((m for m in machines if m["code"] == crew_model.GOLIATH), None)
+    if goliath is None or not formation.get(crew_model.GOLIATH):
+        return 0.0
+    bonus = crew_model.hero_bonuses(heroes)
+    attack, base, _ = crew_model.armour_model(bonus, formation[crew_model.GOLIATH], battle)
+    crew = statistics.mean(crew_model._crew_sum(bonus, c, ARMOUR) for c in formation.values() if c)
+    return base * crew / attack / (estimate(goliath, ARMOUR) or math.inf)
+
+
+def choose(machines: list[dict], squad: list[int], bases: dict[int, float],
+           health: dict[int, float] | None = None, armour: float = 0.0) -> dict:
     """The swaps that make the squad stronger: [(machine out, machine in)], and a row per owned machine."""
-    power = strengths(machines, bases)
+    power = overall(machines, bases, health, armour)
     swaps: list[tuple[int, int]] = []
     now = list(squad)
     bench = [m["code"] for m in machines if m["code"] not in squad]
@@ -138,8 +205,12 @@ def from_store(store) -> dict:
         return {"ready": False, "reason": "No war machine data yet. Use 'Refresh data' (the game reloads once)."}
     measured = store.get("MachineBases") or {}
     bases = {int(c): b for c, b in measured.get("bases", {}).items()}
+    health = {int(c): h for c, h in measured.get("health", {}).items()}
     squad = sorted(formation[0])
-    result = choose(machines, squad, bases)
+    got = crew_model.inputs(store)
+    battle = [crew_model._decode(x) for x in store.get("StartCampaignBattleReply") or []]
+    armour = armour_share(machines, got[0], got[1], battle or None) if got else 0.0
+    result = choose(machines, squad, bases, health, armour)
     unknown = [r["name"] for r in result["machines"] if r["kind"] is None]
     return {"ready": True, **result, "unknown": unknown,
             "swap_names": [(crew_model.MACHINE_NAMES.get(a, f"War machine {a}"),

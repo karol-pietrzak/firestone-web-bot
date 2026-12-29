@@ -2189,7 +2189,7 @@ async function savePriority(text) {
   loadAnalytics();
 }
 
-// Which machines belong in the squad: measured strength, or estimated from level, damage blueprints and rarity.
+// Which machines belong in the squad: strength from damage, health and armour, measured or estimated.
 function showMachines(m) {
   if (!m.ready) { $('#mach-verdict').textContent = m.reason; $('#mach-table').replaceChildren(); $('#mach-note').textContent = ''; return; }
   const on = (config.tasks || {}).war_machine_crews || {};
@@ -2203,11 +2203,11 @@ function showMachines(m) {
   const strength = r => r.strength_pct === null ? '?' : r.source === 'measured' ? r.strength_pct + '%'
     : r.source === 'estimated' ? `≈${r.strength_pct}%` : `≤${r.strength_pct}%`;
   const place = r => r.in_squad && r.best ? 'in the squad' : r.in_squad ? 'swap out' : r.best ? 'swap in' : 'bench';
-  $('#mach-table').replaceChildren(row(['Machine', 'Kind', 'Level', 'Damage blueprints', 'Strength', 'Place'], true),
+  $('#mach-table').replaceChildren(row(['Machine', 'Kind', 'Level', 'Damage blueprints', 'Health blueprints', 'Armour blueprints', 'Strength', 'Place'], true),
     ...m.machines.map(r => row([r.best !== r.in_squad ? el('b', {}, r.name) : r.name, r.kind ? kinds[r.kind] : '?',
-                               String(r.level), String(r.blueprints[0]), strength(r), place(r)])));
-  $('#mach-note').textContent = 'Strength: damage per crew point, 100% = the strongest measured machine. ' +
-    'Measured in the campaign battles; ≈ estimated for a machine that hasn\'t fought, from its level, damage blueprints and rarity (5% each, wiki "War Machines"); ' +
+                               String(r.level), ...r.blueprints.map(String), strength(r), place(r)])));
+  $('#mach-note').textContent = 'Strength: damage and toughness together (toughness: health, and armour against each enemy hit), for the same crew; 100% = the strongest machine. ' +
+    'Measured in the campaign battles; ≈ estimated for a machine that hasn\'t fought, from its level, rarity and its damage, health and armour blueprints (5% each, wiki "War Machines"); ' +
     '≤ the most it could be when the bot doesn\'t know which machine it is (as if it had the strongest base). ' +
     'A machine is only swapped for one of the same kind, and an estimated one must be 25% stronger.' +
     (m.unknown.length ? ' Not known yet: ' + m.unknown.join(', ') + '.' : '');

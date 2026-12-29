@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.60.8 — 2026-12-29
+
+### Improved
+- War machines tab → Machines: health and armour blueprints are shown next to the damage ones, and they count. A machine's strength is now its damage and its toughness (health and armour) together. Before, only damage counted, so a tougher machine looked no better than a fragile one. The advice on which machines to use, and the swaps when "Choose the machines too" is on, follow the new strength.
+- Blueprints you upgrade show in the table at once, without refreshing the data.
+
 ## 0.60.7 — 2026-12-29
 
 ### New

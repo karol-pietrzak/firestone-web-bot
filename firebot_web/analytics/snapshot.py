@@ -62,6 +62,15 @@ class SnapshotStore:
                 return
             name, data = "MachineUpgrades", dict(self.get("MachineUpgrades") or {})
             data[machine] = data.get(machine, 0) + count
+        elif msg.incoming and msg.name == "WarMachineBlueprintUpgradeReply":
+            # Blueprints upgraded since the load: [machine id, type (0 damage, 1 health, 2 armour), levels].
+            try:
+                machine, kind, count = str(int(msg.data[0])), str(int(msg.data[1])), int(msg.data[2])
+            except (TypeError, ValueError, IndexError):
+                return
+            name = "MachineBlueprints"
+            data = {k: dict(v) for k, v in (self.get(name) or {}).items()}
+            data.setdefault(machine, {})[kind] = data.get(machine, {}).get(kind, 0) + count
         else:
             return
         bases = self._measure(data) if name == "StartCampaignBattleReply" else None
@@ -75,6 +84,7 @@ class SnapshotStore:
             if name == "LoadWarfrontReply":
                 self.messages.pop("ChangeWarMachinesFormation", None)
                 self.messages.pop("MachineUpgrades", None)
+                self.messages.pop("MachineBlueprints", None)
             self.updated = time.time()
             self.path.parent.mkdir(exist_ok=True)
             tmp = self.path.with_suffix(".tmp")

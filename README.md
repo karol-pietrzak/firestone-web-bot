@@ -185,9 +185,9 @@ jewel enchants, and "can afford" as the game's green Enchant button shows it.
 (worked out from the machines' experience). New seat gets filled on every crewed machine.
 
 ![Machines: every owned war machine, its kind, level, blueprints, strength and place](docs/screenshots/machines.png)
-**War machines → Machines**: every owned machine: kind (damage, healer, tank), level, damage blueprints,
-strength, squad or not. Strength measured in campaign battles. Machine that hasn't fought: estimated from level,
-damage blueprints and rarity (wiki's 5% each and base damage); unnamed one shows its maximum. Swaps only within
+**War machines → Machines**: every owned machine: kind (damage, healer, tank), level, damage, health
+and armour blueprints, strength, squad or not. Strength: damage and toughness (health, armour) together, measured in
+campaign battles. Machine that hasn't fought: estimated from level, all three blueprints and rarity (wiki's 5% each and base damage); unnamed one shows its maximum. Swaps only within
 a kind; an estimated machine must be 25% stronger. Settings → War machines → *Choose the machines too* allows
 swaps (off by default).
 
