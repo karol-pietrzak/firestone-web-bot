@@ -626,7 +626,7 @@
     <p class="help" id="camp-have"></p>
     <div class="scroll"><table class="t" id="camp-up"></table></div>
     <p class="help explain">The bot works each battle out with the game's own rules: the enemies' damage, health and armour are known for every mission, and your machines' come from your battles. Enemy health left: how much the enemy keeps on average; an upgrade's effect is how much less it would keep in these missions.
-      A rarity adds 5% to every machine and 5% more to its own. Blueprints are shown 5 levels at a time, because every 5 levels raise the machine's milestone effect, which works in the main game too. The bot doesn't spend tools or blueprints: you choose.</p></section>
+      A rarity adds 5% to every machine and 5% more to its own, so it helps even from a machine on the bench, which doesn't fight itself; the effect shown is with your squad as it is now. Blueprints on a bench machine don't help the battles. Blueprints are shown 5 levels at a time, because every 5 levels raise the machine's milestone effect, which works in the main game too. The bot doesn't spend tools or blueprints: you choose.</p></section>
   <section class="card"><div class="connrow"><h2 style="flex:1;margin:0">War machine crews</h2>
       <button id="crew-apply" hidden>Apply best crews now</button></div>
     <p class="help" id="crew-verdict" style="margin-top:10px"></p>
@@ -2236,6 +2236,7 @@ function showCampaign(c, m) {
     ...open.map(x => row([el('span', {}, CAMP_MODES[x.difficulty], ` ${x.mission}`), eNum(x.enemy.damage), eNum(x.enemy.health),
       x.chance_pct == null ? '?' : `${x.chance_pct}%`, x.left_pct == null ? '?' : `${x.left_pct}%`])));
   const wait = o => {
+    if (o.needs_level) return `at machine level ${o.needs_level} (now ${o.level})`;
     const have = m[o.pays];
     if (have == null) return '';
     if (have >= o.cost) return 'can afford';
@@ -2243,10 +2244,10 @@ function showCampaign(c, m) {
   };
   $('#camp-have').replaceChildren(...(m.tools == null ? [] : [`You have ${fmt(m.tools)} tools and ${fmt(m.blueprints)} blueprints.`, ' ',
     m.tools_per_claim ? `The engineer gives ${fmt(m.tools_per_claim)} tools every 6 hours.` : '']));
-  const shown = [...c.upgrades.filter(o => o.pays === 'tools').slice(0, 8), ...c.upgrades.filter(o => o.pays === 'blueprints').slice(0, 6)];
+  const shown = [...c.upgrades.filter(o => o.pays === 'tools'), ...c.upgrades.filter(o => o.pays === 'blueprints')];
   const what = {damage: 'Damage blueprints', health: 'Health blueprints', armour: 'Armour blueprints'};
   $('#camp-up').replaceChildren(row(['Machine', 'Upgrade', 'Cost', 'Enemy health left', 'Milestone effect', 'When'], true),
-    ...shown.map(o => row([el('b', {}, o.name),
+    ...shown.map(o => row([el('span', {}, el('b', {}, o.name), o.in_squad ? '' : ' ', o.in_squad ? '' : el('span', {class: 'help'}, 'on the bench')),
       o.what === 'rarity' ? el('span', {class: 'gearcell r' + (RARITY_CLASS[o.to] || 0)}, o.to) : el('span', {}, what[o.what], ` ${o.from} → ${o.to}`),
       o.pays === 'tools' ? `${fmt(o.cost)} tools` : `${fmt(o.cost)} blueprints`, o.gain_pct ? `−${o.gain_pct}%` : '–',
       o.milestone ? el('span', {}, el('span', {translate: 'no'}, o.milestone), ` +${fmt(o.milestone_from)}% → +${fmt(o.milestone_to)}%`) : '–', wait(o)])));
