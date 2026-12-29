@@ -164,23 +164,35 @@ def attacks_in_battle(battle: list) -> tuple[dict[int, float], float] | None:
 
 
 def measure_bases(heroes: list[dict], formation: dict[int, list[int]], battle: list) -> dict | None:
-    """Each machine's base damage (its hit / its crew's damage sum) from a battle fought with this formation."""
+    """Each machine's base damage (its hit / its crew's damage sum) and base health (its full health / its crew's
+    health sum) from a battle fought with this formation."""
     seen = attacks_in_battle(battle)
     if not seen:
         return None
     hits, enemy_hp = seen
     bonus = hero_bonuses(heroes)
     bases = {code: hit / _crew_sum(bonus, formation.get(code, []), DAMAGE) for code, hit in hits.items() if hit > 0}
-    return {"bases": {str(c): b for c, b in bases.items()}, "enemy_hp": enemy_hp} if bases else None
+    health = {m["code"]: _num(m.get("HT")) / _crew_sum(bonus, formation.get(m["code"], []), HEALTH)
+              for m in battle[0]["warMachineList"]}
+    if not bases and not any(health.values()):
+        return None
+    out = {"bases": {str(c): b for c, b in bases.items()}, "enemy_hp": enemy_hp}
+    if any(health.values()):
+        out["health"] = {str(c): h for c, h in health.items() if h > 0}
+    return out
 
 
 def merge_bases(old: dict | None, new: dict | None) -> dict | None:
     """Only battles against the weakest enemies count: against strong ones a hit is less their armour (a
     3.4-billion-health mission showed Golden horned at a tenth of its damage). A machine that didn't hit in the new
-    battle (the enemies fell first) keeps its old base."""
-    if not new or new["enemy_hp"] > LOW_HP:
+    battle (the enemies fell first) keeps its old base. The machines' own health shows in every battle."""
+    if not new:
         return old
-    return {"bases": {**(old or {}).get("bases", {}), **new["bases"]}, "enemy_hp": new["enemy_hp"]}
+    health = {**(old or {}).get("health", {}), **new.get("health", {})}
+    if new["enemy_hp"] > LOW_HP:
+        return {**(old or {"bases": {}, "enemy_hp": new["enemy_hp"]}), "health": health} if health else old
+    out = {"bases": {**(old or {}).get("bases", {}), **new["bases"]}, "enemy_hp": new["enemy_hp"]}
+    return {**out, "health": health} if health else out
 
 
 JOBS = ("damage", "toughness")   # a machine's job: deal damage, or last (health, and armour against each hit)
