@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.62.1 — 2026-12-29
+
+### Fixed
+- War machines tab, campaign: a mission you had just won could still show as the next one until the game loaded again.
+
 ## 0.62.0 — 2026-12-29
 
 ### Improved

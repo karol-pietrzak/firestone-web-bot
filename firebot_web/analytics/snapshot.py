@@ -93,8 +93,11 @@ class SnapshotStore:
         else:
             return
         bases = self._measure(data) if name == "StartCampaignBattleReply" else None
+        won = self._campaign_win(data) if name == "StartCampaignBattleReply" else None
         with self._lock:
             self.messages[name] = {"t": msg.t, "data": data}
+            if won:
+                self.messages["CampaignWins"] = {"t": msg.t, "data": won}
             if bases:
                 self.messages["MachineBases"] = {"t": msg.t, "data": bases}
             if name == "CurrenciesLoadReply" and full_load:
@@ -107,6 +110,7 @@ class SnapshotStore:
                 self.messages.pop("MachineUpgrades", None)
                 self.messages.pop("MachineBlueprints", None)
                 self.messages.pop("MachineRarities", None)
+                self.messages.pop("CampaignWins", None)
                 self.messages.pop("RarityAsked", None)
             self._write()
 
@@ -132,6 +136,18 @@ class SnapshotStore:
         with self._lock:
             self.messages["Earned"] = {"t": msg.t, "data": earned}
             self._write()
+
+    def _campaign_win(self, battle) -> dict | None:
+        """The missions won in each difficulty (its number -> how many) after a campaign battle just won."""
+        from firebot_web.analytics.battles import outcome
+        try:
+            dif, count = str(int(battle[3]["dif"])), int(battle[3]["lvl"]) + 1
+            if not outcome(battle)[0]:
+                return None
+        except (KeyError, IndexError, TypeError, ValueError):      # a daily mission has no "lvl"
+            return None
+        wins = dict(self.get("CampaignWins") or {})
+        return {**wins, dif: max(count, wins.get(dif, 0))}
 
     def _measure(self, battle) -> dict | None:
         """Each war machine's base damage from a campaign battle just fought (for the crew advice), kept with

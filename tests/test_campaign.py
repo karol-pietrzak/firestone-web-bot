@@ -149,3 +149,23 @@ def test_tools_and_blueprints_are_counted_between_loads(tmp_path):
     assert s.get("Earned") == {"19": 150 - upgrades.jewel_cost(2, 0)[0] - upgrades.jewel_cost(3, 0)[0]}
     got("CurrenciesLoadReply", load)
     assert s.get("Earned") is None and s.get("JewelEnchants")      # paid for in the new balance, still on the jewel
+
+
+def test_every_win_since_the_load_counts(tmp_path):
+    from firebot_web.analytics.snapshot import SnapshotStore
+    from firebot_web.net.protocol import Message
+    s = SnapshotStore(tmp_path / "snap.json")
+    s.on_message(Message(1, True, "LoadWarfrontReply", "", [{"formationList": []}, {"easy": ["0"], "normal": [], "hard": []}]))
+
+    def fight(dif, lvl, won):
+        side = {"warMachineList": [{"slot": 0, "HT": "10e+0"}]}
+        log = {"battleLogEntries": [{"A": int(won), "SA": 0, "ST": 0, "D": "10e+0", "H": "0e+0"}]}
+        s.on_message(Message(2, True, "StartCampaignBattleReply", "", [side, side, log, {"lvl": str(lvl), "dif": str(dif)}]))
+
+    fight(0, 1, True)
+    fight(0, 2, True)
+    fight(2, 0, True)
+    fight(2, 1, False)
+    assert campaign.progress(s) == [("easy", 3), ("normal", 0), ("hard", 1)]
+    s.on_message(Message(3, True, "LoadWarfrontReply", "", [{}, {"easy": ["0", "1", "2"], "normal": [], "hard": ["0"]}]))
+    assert s.get("CampaignWins") is None and campaign.progress(s)[0] == ("easy", 3)

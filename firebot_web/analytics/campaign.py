@@ -125,13 +125,16 @@ def chance(store, name: str, mission: int) -> int | None:
 
 
 def progress(store) -> list[tuple[str, int]] | None:
-    """(difficulty, missions won) in the game's order, with the latest battle counted; None before the campaign loads."""
+    """(difficulty, missions won) in the game's order, with the battles won since the load counted; None before the campaign loads."""
     warfront = store.get("LoadWarfrontReply") or []
     won = next((x for x in warfront if isinstance(x, dict) and set(x) & set(DIFFICULTIES)), None)
     if won is None:
         return None
     out = [[str(name), 1 + max((int(m) for m in done if str(m).isdigit()), default=-1)]
            for name, done in won.items() if isinstance(done, list)]
+    for dif, count in (store.get("CampaignWins") or {}).items():       # won since the load (snapshot.py)
+        if int(dif) < len(out):
+            out[int(dif)][1] = max(out[int(dif)][1], count)
     last = [crews._decode(x) for x in store.get("StartCampaignBattleReply") or []]
     info = last[3] if len(last) > 3 and isinstance(last[3], dict) else {}
     try:
