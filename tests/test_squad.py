@@ -53,13 +53,17 @@ def test_an_estimate_needs_a_clear_margin(names):
     assert squad.choose(owned, [0, 2], bases)["swaps"] == [(2, 3)]
 
 
+def test_strength_is_the_games_power_rating(names):
+    assert squad.rating(100, 5000, 20) == pytest.approx(1000 ** 0.7 + 5000 ** 0.7 + 200 ** 0.7)
+    m = dict(machine(2, level=1, rarity=0), blueprints=[0, 10, 20])
+    power = squad.overall([m], {2: 2100.0}, {2: 6000.0}, armour=3.0, crew=(2.0, 3.0, 4.0))[2][0]
+    assert power == pytest.approx(squad.rating(4200, 18000, 3 * 100 * 1.05 ** 20 * 4))
+
+
 def test_health_and_armour_blueprints_count(names):
-    plain, healthy, armoured = machine(2), dict(machine(2), blueprints=[55, 20, 0]), dict(machine(2), blueprints=[55, 0, 20])
     bases = {2: 1000.0}
-    power = [squad.overall([m], bases, armour=3e-6)[2][0] for m in (plain, healthy, armoured)]
-    assert power[1] == pytest.approx(power[0] * 1.05 ** 10)       # the square root of 20 levels of health
-    assert power[2] > power[0]
-    assert squad.overall([armoured], bases)[2][0] == squad.overall([plain], bases)[2][0]    # armour not known: left out
+    power = [squad.overall([dict(machine(2), blueprints=b)], bases)[2][0] for b in ([55, 0, 0], [55, 20, 0], [55, 0, 20])]
+    assert power[1] > power[0] and power[2] > power[0]
 
 
 def test_a_tougher_machine_of_equal_damage_takes_the_place(names):
@@ -74,8 +78,8 @@ def test_measured_health_wins_over_the_estimate(names):
     owned = [machine(0), machine(2)]
     bases = {0: 1.0, 2: 1.0}
     health = {0: 100.0, 2: 400.0}
-    power = squad.overall(owned, bases, health)
-    assert power[2][0] == pytest.approx(2 * power[0][0])
+    power = squad.overall(owned, bases, health, armour=1e-9)
+    assert power[2][0] == pytest.approx(squad.rating(1, 400, 0), rel=1e-3)
 
 
 def test_blueprints_upgraded_since_the_load_are_added(tmp_path):

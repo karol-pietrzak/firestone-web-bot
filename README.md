@@ -186,7 +186,7 @@ jewel enchants, and "can afford" as the game's green Enchant button shows it.
 
 ![Machines: every owned war machine, its kind, level, blueprints, strength and place](docs/screenshots/machines.png)
 **War machines → Machines**: every owned machine: kind (damage, healer, tank), level, damage, health
-and armour blueprints, strength, squad or not. Strength: damage and toughness (health, armour) together, measured in
+and armour blueprints, strength, squad or not. Strength: the game's power rating (all three stats), measured in
 campaign battles. Machine that hasn't fought: estimated from level, all three blueprints and rarity (wiki's 5% each and base damage); unnamed one shows its maximum. Swaps only within
 a kind; an estimated machine must be 25% stronger. Settings → War machines → *Choose the machines too* allows
 swaps (off by default).
@@ -198,8 +198,8 @@ seal.
 
 ![Goal: next map rank: honor still needed, honor a day, and every rank with its squads, missions and expected date](docs/screenshots/goal-rank.png)
 **Analytics → Goal: next map rank**: when the next map rank comes: honor missing, honor a day, what the rank
-brings. Every known rank with its expected date as squads grow. Squads, missions and honor effect from the
-game's Rank List; start honor read off the map once reached; ranks further on marked as estimates.
+brings. Every rank so far and the next four, with expected dates as squads grow. Squads, missions (silver ones
+too), honor effect and start honor from the wiki; start honor read off the map once reached.
 
 ![Where your buffs come from: hero damage, gold and firestones split into their sources](docs/screenshots/buffs.png)
 **Analytics → Where your buffs come from**: the game's own totals (hero damage, gold, firestones found, firestone

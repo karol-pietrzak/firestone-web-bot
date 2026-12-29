@@ -11,9 +11,8 @@ once it has fought, its measured strength counts, and the choice is made again.
 
 Health and armour follow the same formula, each with its own blueprints (checked 2026-12-29 on the machines' health
 and the enemy hits they took in the logged battles: one factor fits all five machines within 10%, with 4 to 55
-blueprint levels). They count too: in a hard battle the enemies hit one machine until it falls, then the next, and a
-fallen machine deals no more damage. So a machine's strength is sqrt(damage x toughness), toughness = health /
-(enemy attack - armour), the same measure the crew advice uses for the squad (crews.py).
+blueprint levels). A machine's strength is the game's own power rating (wiki "War Machines", Power, 2026-12-29):
+(10 x damage)^0.7 + health^0.7 + (10 x armour)^0.7, here with the same crew on every machine (the squad's average).
 
 A machine swaps only for one of the same kind (damage for damage, healer for healer, tank for tank): the squad
 keeps its shape, and the tank stays in front. A machine whose name (so kind and base) the bot doesn't know is
@@ -23,7 +22,6 @@ machine far behind is seen to be behind whatever it is. The game's codes for the
 
 from __future__ import annotations
 
-import math
 import statistics
 
 from firebot_web.analytics import crews as crew_model
@@ -117,56 +115,67 @@ def strengths(machines: list[dict], bases: dict[int, float]) -> dict[int, tuple[
     return out
 
 
+def rating(damage: float, health: float, armour: float) -> float:
+    """The game's power rating of a machine (wiki "War Machines", Power)."""
+    return (10 * damage) ** 0.7 + health ** 0.7 + (10 * armour) ** 0.7
+
+
 def overall(machines: list[dict], bases: dict[int, float], health: dict[int, float] | None = None,
-            armour: float = 0.0) -> dict[int, tuple[float, str]]:
-    """{code: (sqrt(damage x toughness), how its damage is known)}. `health`: measured per crew point, estimated
-    for the others. `armour`: the armour of a machine with an average crew as a share of the enemy attack, per
-    point of its estimate (armour_share); 0 leaves armour out."""
+            armour: float | None = None, crew: tuple[float, float, float] = (1.0, 1.0, 1.0)
+            ) -> dict[int, tuple[float, str]]:
+    """{code: (power rating with this crew, how its damage is known)}. `health`: measured per crew point, estimated
+    for the others. `armour`: Goliath's measured armour / its estimate (armour_factor), used for every machine.
+    `crew`: the crew's (damage, health, armour) sums. A stat never measured takes the damage's factor."""
     health = health or {}
-    factor = _factor(machines, health, HEALTH) or 1.0
+    damage_factor = _factor(machines, bases, DAMAGE) or 1.0
+    factors = (damage_factor, _factor(machines, health, HEALTH) or damage_factor, armour or damage_factor)
+    damages = strengths(machines, bases)
     out = {}
     for m in machines:
         code = m["code"]
-        damage = strengths(machines, bases).get(code)
-        if damage is None:
+        if code not in damages:
             continue
+        damage, how = damages[code]
 
-        def toughness(base_health: float, base_armour: float) -> float:
-            # Never less than 1% of the attack gets through, as in crews.toughness_of.
-            return base_health / max(1 - armour * base_armour * growth(m, ARMOUR), 0.01)
-        if damage[1] == "at most":
-            # Its best case: the kind of machine that would make it strongest.
-            top = max(v[DAMAGE] for v in STATS.values())
-            best = max(v[DAMAGE] / top * toughness(factor * v[HEALTH] * growth(m, HEALTH), v[ARMOUR])
-                       for v in STATS.values())
-            out[code] = (math.sqrt(damage[0] * best), damage[1])
-            continue
+        def power(stats) -> float:
+            hp = health.get(code) or factors[HEALTH] * stats[HEALTH] * growth(m, HEALTH)
+            return rating(damage * crew[DAMAGE], hp * crew[HEALTH],
+                          factors[ARMOUR] * stats[ARMOUR] * growth(m, ARMOUR) * crew[ARMOUR])
         stats = STATS.get(NAMES.get(code))
-        if stats is None:
-            # Measured damage of a machine without a name: its health and armour are a middling machine's.
-            stats = tuple(statistics.median(v[i] for v in STATS.values()) for i in range(3))
-        hp = health.get(code) or factor * stats[HEALTH] * growth(m, HEALTH)
-        out[code] = (math.sqrt(damage[0] * toughness(hp, stats[ARMOUR])), damage[1])
+        if stats is not None:
+            out[code] = (power(stats), how)
+        elif how == "at most":
+            out[code] = (power([max(v[i] for v in STATS.values()) for i in range(3)]), how)
+        else:      # measured damage of a machine without a name: its health and armour are a middling machine's
+            out[code] = (power([statistics.median(v[i] for v in STATS.values()) for i in range(3)]), how)
     return out
 
 
-def armour_share(machines: list[dict], heroes: list[dict], formation: dict[int, list[int]],
-                 battle: list | None) -> float:
-    """What one point of a machine's armour estimate takes off an enemy hit (as a share of the enemy's attack) with
-    the squad's average crew. From Goliath, whose armour the latest battle shows; 0 without Goliath."""
+def armour_factor(machines: list[dict], heroes: list[dict], formation: dict[int, list[int]],
+                  battle: list | None) -> float | None:
+    """Goliath's armour in the latest battle (without its crew) / its estimate; None when no battle shows it."""
     goliath = next((m for m in machines if m["code"] == crew_model.GOLIATH), None)
-    if goliath is None or not formation.get(crew_model.GOLIATH):
-        return 0.0
+    if goliath is None or not battle or crew_model.armour_in_battle(battle) is None:
+        return None
+    _, base, _ = crew_model.armour_model(crew_model.hero_bonuses(heroes), formation.get(crew_model.GOLIATH, []), battle)
+    return base / e if (e := estimate(goliath, ARMOUR)) else None
+
+
+def average_crew(heroes: list[dict], formation: dict[int, list[int]]) -> tuple[float, float, float]:
+    """The (damage, health, armour) sums of the squad's average crew."""
     bonus = crew_model.hero_bonuses(heroes)
-    attack, base, _ = crew_model.armour_model(bonus, formation[crew_model.GOLIATH], battle)
-    crew = statistics.mean(crew_model._crew_sum(bonus, c, ARMOUR) for c in formation.values() if c)
-    return base * crew / attack / (estimate(goliath, ARMOUR) or math.inf)
+    crews = [c for c in formation.values() if c]
+    if not crews:
+        return 1.0, 1.0, 1.0
+    return tuple(statistics.mean(crew_model._crew_sum(bonus, c, stat) for c in crews)
+                 for stat in (DAMAGE, HEALTH, ARMOUR))
 
 
 def choose(machines: list[dict], squad: list[int], bases: dict[int, float],
-           health: dict[int, float] | None = None, armour: float = 0.0) -> dict:
+           health: dict[int, float] | None = None, armour: float | None = None,
+           crew: tuple[float, float, float] = (1.0, 1.0, 1.0)) -> dict:
     """The swaps that make the squad stronger: [(machine out, machine in)], and a row per owned machine."""
-    power = overall(machines, bases, health, armour)
+    power = overall(machines, bases, health, armour, crew)
     swaps: list[tuple[int, int]] = []
     now = list(squad)
     bench = [m["code"] for m in machines if m["code"] not in squad]
@@ -205,12 +214,15 @@ def from_store(store) -> dict:
         return {"ready": False, "reason": "No war machine data yet. Use 'Refresh data' (the game reloads once)."}
     measured = store.get("MachineBases") or {}
     bases = {int(c): b for c, b in measured.get("bases", {}).items()}
-    health = {int(c): h for c, h in measured.get("health", {}).items()}
     squad = sorted(formation[0])
     got = crew_model.inputs(store)
     battle = [crew_model._decode(x) for x in store.get("StartCampaignBattleReply") or []]
-    armour = armour_share(machines, got[0], got[1], battle or None) if got else 0.0
-    result = choose(machines, squad, bases, health, armour)
+    # The latest battle's health until one is measured as it is fought (battles before 0.60.8).
+    seen = measured.get("health") or (crew_model.battle_measurement(store, battle) or {}).get("health", {})
+    health = {int(c): h for c, h in seen.items()}
+    armour = armour_factor(machines, got[0], got[1], battle) if got else None
+    crew = average_crew(*got) if got else (1.0, 1.0, 1.0)
+    result = choose(machines, squad, bases, health, armour, crew)
     unknown = [r["name"] for r in result["machines"] if r["kind"] is None]
     return {"ready": True, **result, "unknown": unknown,
             "swap_names": [(crew_model.MACHINE_NAMES.get(a, f"War machine {a}"),

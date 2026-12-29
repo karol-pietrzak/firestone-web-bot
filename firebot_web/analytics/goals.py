@@ -15,7 +15,7 @@ Read off the game's own screens on 2026-12-13:
   honor effect +400%; Warlord 6, 20, +2,000%; Hero 7, 22, +10,000%. The honor effect x total honor raises all
   main attributes of the heroes. Ranks 1-4: Champion 1, 5, +1%; Lieutenant 2, 8, +5%; Centurion 3, 10, +20%;
   Commander 4, 14, +100%; Vanquisher 8, 24, +50,000% (2026-12-18). Hero started at 14,600 honor and needs
-  7,500 (read 2026-12-16), as the +1,500 a rank estimate said. Honor per mission ~ squads x duration (scout 30 min: 1, war 2 h: 4, dragon 4 h: 16).
+  7,500 (read 2026-12-16), as the +1,500 a rank estimate said. Honor per mission = squads x duration / 30 min (wiki "Map": scout 30 min: 1, war 2 h: 4, dragon 4 h with 2 squads: 16).
 """
 
 from __future__ import annotations
@@ -34,24 +34,68 @@ TIER_FACTOR = {1: 1.0, 2: 1.5, 3: 2.5}
 RANK_FILE = ROOT / "data" / "map_rank.json"
 HONOR = "4"
 VOID_CRYSTALS = "1"
-# Map ranks: name -> (rank, squads, missions, honor effect %), as the game's Rank List shows them (ranks 1-7,
-# read 2026-12-13; it lists ranks up to the next one: rank 8 read 2026-12-18 as Hero, rank 9 read 2026-12-28 as Vanquisher). Squads = the rank's number
-# throughout.
-RANKS = {"Champion": (1, 1, 5, 1), "Lieutenant": (2, 2, 8, 5), "Centurion": (3, 3, 10, 20),
-         "Commander": (4, 4, 14, 100), "General": (5, 5, 16, 400), "Warlord": (6, 6, 20, 2000),
-         "Hero": (7, 7, 22, 10000), "Vanquisher": (8, 8, 24, 50000), "Conqueror": (9, 9, 26, 250000)}
-# Ranks above, from a 2022 walkthrough (kosgames.com, "Firestone Idle RPG: Walkthrough & Achievements Guide"):
-# silver missions (double rewards, twice the squads) from rank 10. Names, missions and honor effects of ranks 10+
-# aren't known: the Rank List shows them once the rank before is reached.
-LATER_RANKS: dict[int, str] = {}
-# Total honor at which a rank starts: rank 2 at 200 (the same walkthrough), 6 at 8,600 and 7 at 14,600 (read off the
-# map: Warlord 4,044 / 6,000 with 12,644 honor), 8 at 22,100 and 9 at 31,100 (Vanquisher 925 / 9,000 with 23,025
-# honor, 2026-12-28; the walkthrough said 31,100 too). Between them, and above: each rank
-# needs 1,500 honor more than the one before (6 -> 7: 6,000; 8 -> 9: 9,000), an estimate. A threshold read off
-# the map replaces these (learned_starts).
-KNOWN_STARTS = {1: (0, "game"), 2: (200, "guide"), 6: (8600, "game"), 7: (14600, "game"), 8: (22100, "game"),
-                9: (31100, "game")}
-STEP_GROWTH = 1500
+# The 40 map ranks (wiki "Map", List of ranks, 2026-12-29): title, total honor at which it starts, missions on the map,
+# how many of those are silver (double rewards, twice the squads), honor effect in % as the game writes it. Squads =
+# the rank's number. Ranks 1-9 are the same as in the game's Rank List, and the starts of 6-9 as read off the map.
+RANK_LIST = [
+    ("Champion", 0, 5, 0, "1"),
+    ("Lieutenant", 200, 8, 0, "5"),
+    ("Centurion", 1_100, 10, 0, "20"),
+    ("Commander", 2_600, 14, 0, "100"),
+    ("General", 5_100, 16, 0, "400"),
+    ("Warlord", 8_600, 20, 0, "2k"),
+    ("Hero", 14_600, 22, 0, "10k"),
+    ("Vanquisher", 22_100, 24, 0, "50k"),
+    ("Conqueror", 31_100, 26, 0, "250k"),
+    ("Supreme Commander", 40_600, 26, 1, "2M"),
+    ("Prince", 50_600, 26, 2, "40M"),
+    ("King", 61_100, 26, 3, "800M"),
+    ("Emperor", 72_100, 26, 4, "16B"),
+    ("Ethereal Ruler", 83_600, 26, 5, "320B"),
+    ("Divine Lord", 95_600, 26, 6, "6.4T"),
+    ("Dragon Master", 108_100, 26, 7, "128T"),
+    ("Titan King", 121_100, 26, 8, "2.56aa"),
+    ("Mythic Hero", 134_600, 26, 9, "51.2aa"),
+    ("Phoenix Rider", 148_600, 26, 10, "1.0ab"),
+    ("Guardian of Olympus", 163_100, 26, 11, "30.0ab"),
+    ("Astral Warrior", 178_100, 26, 12, "900ab"),
+    ("Celestial Knight", 193_600, 26, 13, "27.0ac"),
+    ("Cosmic Defender", 209_600, 26, 14, "810ac"),
+    ("Gatekeeper of Asgard", 226_100, 26, 15, "24.3ad"),
+    ("Demigod", 243_100, 26, 16, "729ad"),
+    ("Angel Protector", 260_600, 26, 17, "21.8ae"),
+    ("Archangel Lieutenant", 278_600, 26, 18, "1.0af"),
+    ("Lord of Aether", 297_100, 26, 19, "30.0af"),
+    ("Stardrake Rider", 316_100, 26, 20, "900.0af"),
+    ("Celestial Warlord", 335_600, 26, 21, "27.0ag"),
+    ("Nebula Chieftain", 395_500, 26, 21, "810ag"),
+    ("Galactic Overlord", 504_600, 26, 21, "24.3ah"),
+    ("Eclipse Sovereign", 674_100, 26, 21, "729ah"),
+    ("Starforged Paladin", 913_600, 26, 21, "21.9ai"),
+    ("Elysium Commander", 1_233_100, 26, 22, "656ai"),
+    ("Quantum Ruler", 1_642_600, 26, 22, "19.7aj"),
+    ("Infinite Guardian", 2_152_100, 26, 22, "590aj"),
+    ("Void Emperor", 2_771_600, 26, 22, "17.7ak"),
+    ("Universe Architect", 3_511_100, 26, 22, "531ak"),
+    ("Primordial Sentinel", 4_380_600, 26, 23, "15.9al"),
+]
+
+
+def big_number(text: str) -> float:
+    """A number as the game writes it: "250k", "16B", "2.56aa" (after T come aa = 10^15, ab = 10^18, ...)."""
+    digits = text.rstrip("abcdefghijklmnopqrstuvwxyzMBT")
+    unit = text[len(digits):]
+    if len(unit) == 2:
+        power = 15 + 3 * (26 * (ord(unit[0]) - 97) + ord(unit[1]) - 97)
+    else:
+        power = {"": 0, "k": 3, "M": 6, "B": 9, "T": 12}[unit]
+    return float(f"{digits}e{power}")
+
+
+# name -> (rank, squads, missions, honor effect %)
+RANKS = {name: (n, n, missions, big_number(effect)) for n, (name, _, missions, _, effect) in enumerate(RANK_LIST, 1)}
+# Where each rank starts, checked against the map for 6-9. What the map shows replaces these (learned_starts).
+KNOWN_STARTS = {n: (row[1], "game" if 6 <= n <= 9 else "wiki") for n, row in enumerate(RANK_LIST, 1)}
 SEAL_NAMES = {5: "legendary seal", 6: "mythic seal", 7: "titan seal", 8: "angel seal", 9: "celestial seal"}
 
 
@@ -157,7 +201,7 @@ def known_rank_name(name: str) -> str:
     "Vanguisher" for Vanquisher). A name nothing like a known rank, a new one, is kept as read."""
     import difflib
 
-    match = difflib.get_close_matches(name, [*RANKS, *LATER_RANKS.values()], n=1, cutoff=0.8)
+    match = difflib.get_close_matches(name, list(RANKS), n=1, cutoff=0.8)
     return match[0] if match else name
 
 
@@ -232,23 +276,9 @@ def learned_starts(readings: list[dict]) -> dict[int, tuple[int, str]]:
     return out
 
 
-def rank_starts(readings: list[dict], up_to: int = 12) -> dict[int, tuple[int, str]]:
-    """Total honor at which each rank starts, with where it comes from: game, guide or estimate."""
-    starts = dict(KNOWN_STARTS)
-    starts.update(learned_starts(readings))
-    for n in range(2, up_to + 1):
-        if n in starts:
-            continue
-        below = max(k for k in starts if k < n)
-        above = min((k for k in starts if k > n), default=None)
-        step_below = starts[below][0] - starts[below - 1][0] if below - 1 in starts else None
-        if above is not None and above - below == 2 and n - below == 1:
-            # one gap between two knowns: split it into two steps 1,500 apart
-            gap = starts[above][0] - starts[below][0]
-            starts[n] = (round(starts[below][0] + (gap - STEP_GROWTH) / 2), "estimate")
-        elif step_below:
-            starts[n] = (starts[below][0] + step_below + STEP_GROWTH, "estimate")
-    return dict(sorted(starts.items()))
+def rank_starts(readings: list[dict]) -> dict[int, tuple[int, str]]:
+    """Total honor at which each rank starts, with where it comes from: read off the map (game) or the wiki."""
+    return dict(sorted((KNOWN_STARTS | learned_starts(readings)).items()))
 
 
 def rank_forecast(readings: list[dict], honor_history: list[tuple[float, float]], honor_now: int | None,
@@ -279,18 +309,14 @@ def rank_forecast(readings: list[dict], honor_history: list[tuple[float, float]]
     if now and nxt:     # the honor effect x your honor raises all main attributes
         out["attributes_x"] = round((1 + honor * nxt[3] / 100) / (1 + honor * now[3] / 100), 2)
     if number:
-        starts = rank_starts(readings, number + ranks_ahead)
-        starts[number + 1] = (next_at, "game")
+        starts = rank_starts(readings)
+        if number < len(RANK_LIST):
+            starts[number + 1] = (next_at, "game")
         ladder, days, at, squads = [], 0.0, honor, number
-        names = {v[0]: k for k, v in RANKS.items()} | LATER_RANKS
-        for n in range(1, number + ranks_ahead + 1):
-            info = next((v for v in RANKS.values() if v[0] == n), None)
-            row = {"rank": n, "name": names.get(n), "squads": n, "missions": info[2] if info else None,
-                   "honor_effect": info[3] if info else None, "starts_at": starts.get(n, (None, None))[0],
-                   "source": starts.get(n, (None, None))[1], "reached": n <= number}
-            if row["reached"] and row["source"] == "estimate":
-                row["starts_at"] = row["source"] = None      # passed already: a guess would only mislead
-            if n > number and row["starts_at"] is not None and rate:
+        for n, (name, _, missions, silver, effect) in enumerate(RANK_LIST[:number + ranks_ahead], 1):
+            row = {"rank": n, "name": name, "squads": n, "missions": missions, "silver": silver,
+                   "honor_effect": effect, "starts_at": starts[n][0], "source": starts[n][1], "reached": n <= number}
+            if n > number and rate:
                 days += max(0, row["starts_at"] - at) / (rate * squads / number)
                 at, squads = row["starts_at"], n
                 row["days"] = round(days, 1)
