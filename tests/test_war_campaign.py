@@ -144,3 +144,22 @@ def test_never_fights_a_mission_it_did_not_expect():
     game = FakeGame([("easy", 50)], [True])
     WarCampaign({"enabled": True}).run(game)
     assert game.fights == 0 and game.shots == ["war-campaign-other-mission"]
+
+
+def test_a_mission_without_a_chance_is_not_fought(monkeypatch):
+    from firebot_web.analytics import campaign
+    chances = {"easy": 0, "normal": None}
+    monkeypatch.setattr(campaign, "chance", lambda store, name, mission: chances[name])
+    game = FakeGame([("easy", 43)], [True])
+    WarCampaign({"enabled": True}).run(game)
+    assert game.fights == 0 and game.went == []              # nothing to fight: the campaign isn't opened
+    assert "not fought, no chance to win yet: easy 44" in game.said[-1]
+    chances["easy"] = 1
+    game = FakeGame([("easy", 43)], [False])
+    WarCampaign({"enabled": True, "tries": 1}).run(game)
+    assert game.fights == 1
+
+
+def test_the_chance_is_unknown_without_measured_machines():
+    from firebot_web.analytics import campaign
+    assert campaign.chance(None, "easy", 1) is None and campaign.chance({}, "easy", 1) is None

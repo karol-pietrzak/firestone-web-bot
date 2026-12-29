@@ -31,7 +31,7 @@ curl -s -m 5 http://127.0.0.1:8787/api/status | python3 -m json.tool | head -60
 Compare the `next` times in `/api/status` with the clock.
 
 - A task that is `due` but not running is normal while `player_active` or `paused` is true, or while another
-  task runs (`war_campaign` can take 10 minutes).
+  task runs (`war_campaign` can take 10 minutes; `not fought, no chance to win yet` is normal).
 - A task overdue for several minutes with none of those reasons is a problem.
 - Held tasks (`held` in `$APP/data/schedule.json`) do not run until the user releases them, so their old
   `next_run` is not a fault. List them.

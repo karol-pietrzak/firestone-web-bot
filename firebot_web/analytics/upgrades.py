@@ -241,19 +241,19 @@ def jewel_plan(heroes: list[dict], formation: dict[int, list[int]], dust: int, b
 
 
 def plans(store, heroes: list[dict], party: list[int], currencies: dict, jobs: dict | None = None) -> dict:
-    """The jewel and soulstone plans for the report, with the dust left after the enchants since the load."""
+    """The jewel and soulstone plans for the report, with the dust the player has now (see purse.py)."""
     out = {}
-    soul_heroes, soul_done = _with_enchants(heroes, "soulstonesRaw", store.get("SoulstoneEnchants"))
-    soul_dust = max(0, currencies.get(SOULSTONE_DUST, 0) - sum(soulstone_cost(e, s)[0] for _, s, e in soul_done
-                                                               if s in SOULSTONE_SLOTS))
+    earned = store.get("Earned") or {}
+    soul_heroes, _ = _with_enchants(heroes, "soulstonesRaw", store.get("SoulstoneEnchants"))
+    soul_dust = max(0, currencies.get(SOULSTONE_DUST, 0) + earned.get(SOULSTONE_DUST, 0))
     out["soulstones_plan"] = soulstone_plan(soul_heroes, party, soul_dust)
     for focus in ("damage", "gold"):
         out[f"soulstones_plan_{focus}"] = soulstone_plan(soul_heroes, party, soul_dust, focus=focus)
     out["soulstones_currency"] = soul_dust
     formation = crew_model.formation_of(store)
     if formation:
-        jewel_heroes, jewel_done = _with_enchants(heroes, "jewelsRaw", store.get("JewelEnchants"))
-        jewel_dust = max(0, currencies.get(JEWEL_DUST, 0) - sum(jewel_cost(e, s)[0] for _, s, e in jewel_done))
+        jewel_heroes, _ = _with_enchants(heroes, "jewelsRaw", store.get("JewelEnchants"))
+        jewel_dust = max(0, currencies.get(JEWEL_DUST, 0) + earned.get(JEWEL_DUST, 0))
         battle = [crew_model._decode(x) for x in store.get("StartCampaignBattleReply") or []]
         jewels = jewel_plan(jewel_heroes, formation[0], jewel_dust, battle or None, jobs=jobs)
         out["jewels_plan"] = jewels["steps"]

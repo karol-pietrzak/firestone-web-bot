@@ -87,7 +87,8 @@ SECTIONS: list[Section] = [
               help="Lost battles in a row before the bot leaves that difficulty until the next visit."),
     ],
             help="Needs level 50. Every 3 hours tries the next campaign mission of each difficulty (easy, normal, "
-                 "hard, and any new one); after a win it goes on to the following mission. Battles cost nothing."),
+                 "hard, and any new one); after a win it goes on to the following mission. A mission with a 0% chance "
+                 "to win (War machines tab) is not fought. Battles cost nothing."),
     Section("tasks.war_machine_crews", "War machines: adjust crews", [
         _enabled(False),
         Field("machine_order", "Machine priority", "text", "",

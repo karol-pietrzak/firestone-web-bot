@@ -9,7 +9,7 @@ A battle (read off the same logs): 20 rounds at most. Each round the player's ma
 one, then the enemy's. A machine attacks the first enemy still standing: damage - armour. A healer also heals the first
 of its own for 200% of its damage. Then its ability may fire: 25%, +3% for each rarity above Common (wiki "War
 Machines"; 29% of 13,000 attacks in the logs, mostly Uncommon machines). With the squad of 2026-12-29 this leaves the
-enemy 48%, 54% and 35% of its health on average in Easy 57, Normal 37 and Hard 6; the real battles left 47%, 52%, 27%.
+enemy 39%, 48% and 24% of its health on average in Easy 57, Normal 37 and Hard 6; the real battles left 47%, 52%, 27%.
 """
 
 from __future__ import annotations
@@ -58,7 +58,7 @@ def fighters(store) -> list[dict] | None:
         damage, health, armour = (known[code][s] * crews._crew_sum(bonus, lineup[code], s)
                                   for s in (DAMAGE, HEALTH, ARMOUR))
         out.append({"code": code, "name": name, "damage": damage, "health": health, "armour": armour,
-                    "healer": squad.STATS[name][3] == "healer", "chance": 0.25 + 0.03 * max(0, rarity.get(code, 1) - 1)})
+                    "healer": squad.STATS[name][3] == "healer", "chance": 0.25 + 0.03 * rarity.get(code, 0)})
     return out or None
 
 
@@ -114,6 +114,14 @@ def odds(ours: list[dict], foe: tuple[float, float, float], battles: int = 200) 
     rng = random.Random(1)
     results = [battle(ours, foe, rng) for _ in range(battles)]
     return sum(won for won, _ in results) / battles, sum(left for _, left in results) / battles
+
+
+def chance(store, name: str, mission: int) -> int | None:
+    """The squad's chance to win a mission, in whole %, as the page shows it; None when it can't be worked out."""
+    ours = fighters(store) if store is not None else None
+    if not ours or name.lower() not in DIFFICULTIES:
+        return None
+    return round(100 * odds(ours, enemy(name.lower(), mission))[0])
 
 
 def progress(store) -> list[tuple[str, int]] | None:

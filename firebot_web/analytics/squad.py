@@ -52,7 +52,8 @@ SQUAD_SIZE = 5
 ESTIMATE_MARGIN = 0.25   # an unmeasured machine takes a place only when estimated 25% stronger
 MEASURED_MARGIN = 0.02   # a measured one when 2% stronger, so equal machines don't swap back and forth
 
-# Rarity -> tools it costs, machine level it needs (wiki "War Machines", Rarity). A machine's rarity is its place, from 1.
+# Rarity -> tools it costs, machine level it needs (wiki "War Machines", Rarity). A machine's rarity is its place, from 0
+# (gear counts from 1): in the logs a machine going from 0 to 1 cost 10,000 tools, and from 1 to 2 51,000, three times.
 RARITIES = [("Common", 0, 1), ("Uncommon", 10_000, 10), ("Rare", 51_000, 50), ("Epic", 180_000, 100),
             ("Legendary", 220_000, 160), ("Mythic", 280_000, 230), ("Titan", 300_000, 310), ("Angel", 310_000, 400),
             ("Celestial", 320_000, 500)]
@@ -86,6 +87,7 @@ def owned(store) -> list[dict]:
                     None) or []
     ups = {str(k): int(v) for k, v in (store.get("MachineUpgrades") or {}).items()}
     new_blueprints = store.get("MachineBlueprints") or {}
+    new_rarities = store.get("MachineRarities") or {}
     out = []
     for m in machines:
         try:
@@ -96,7 +98,7 @@ def owned(store) -> list[dict]:
         blueprints = {int(b.get("c", 0)): int(b.get("l", 0)) for b in m.get("blueprintUpgradesRaw") or []}
         for kind, count in (new_blueprints.get(str(m.get("id"))) or {}).items():
             blueprints[int(kind)] = blueprints.get(int(kind), 0) + count
-        out.append({"code": code, "level": crew_model.machine_level(xp), "rarity": int(m.get("rarity") or 0),
+        out.append({"code": code, "level": crew_model.machine_level(xp), "rarity": int(new_rarities.get(str(code), m.get("rarity") or 0)),
                     "blueprints": [blueprints.get(i, 0) for i in range(3)]})
     return sorted(out, key=lambda m: m["code"])
 
@@ -264,19 +266,20 @@ def measured_stats(store) -> dict[int, tuple[float, float, float]]:
 
 def next_rarity(machine: dict) -> dict | None:
     """What the machine's next rarity takes: {"name", "tools", "level"}; None at the highest."""
-    if not 1 <= machine["rarity"] < len(RARITIES):
+    if not 0 <= machine["rarity"] < len(RARITIES) - 1:
         return None
-    name, tools, level = RARITIES[machine["rarity"]]
+    name, tools, level = RARITIES[machine["rarity"] + 1]
     return {"name": name, "tools": tools, "level": level}
 
 
-def currency(store, code: str) -> int | None:
-    """How much of a currency the player had when the game last loaded."""
+def currency(store, code: str, counted: bool = True) -> int | None:
+    """How much of a currency the player has: what the game last loaded, and what came and went since (only
+    the ones purse.py counts; not with `counted` False)."""
     for part in store.get("CurrenciesLoadReply") or []:
         part = crew_model._decode(part)
         for c in part.get("curs", []) if isinstance(part, dict) else []:
             if c.get("c") == code and c.get("t", "Currency") == "Currency":
-                return c.get("q")
+                return max(0, int(c.get("q") or 0) + (int((store.get("Earned") or {}).get(code, 0)) if counted else 0))
     return None
 
 

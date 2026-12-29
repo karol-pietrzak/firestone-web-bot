@@ -74,7 +74,8 @@ def build(store, heroes: list[dict]) -> dict:
         crew = crews.get(code, [])
         machines.append({
             "code": code, "name": _machine_name(code),
-            "rarity": RARITY.get(m.get("rarity"), str(m.get("rarity"))) if m.get("rarity") is not None else None,
+            # A machine's rarity counts from 0 = Common, gear's from 1 (see squad.RARITIES).
+            "rarity": RARITY.get(int(m["rarity"]) + 1, str(m["rarity"])) if m.get("rarity") is not None else None,
             "r": m.get("rarity"), "xp": m.get("xp"),
             "level": crew_model.machine_level(float(m["xp"])) if m.get("xp") is not None else None,
             "blueprints": [b.get("l", 0) for b in sorted(m.get("blueprintUpgradesRaw") or [], key=lambda b: b.get("c", 0))],

@@ -211,7 +211,8 @@ On by default, every 3 hours. Battles cost nothing.
    StartCampaignBattle), plus the battles won since (StartCampaignBattleReply [3] {"lvl", "dif"}). Kept from the
    message logs of today and yesterday across a restart of the bot. Unknown: open the campaign and wait for it,
    else try again in an hour.
-2. For each difficulty in the server's order: choose it on the campaign map with the arrows beside its name
+2. A mission whose chance to win is 0% (worked out below, as the page shows it) is not fought; when that is all of them
+   the campaign isn't opened. An unknown chance is fought. For each other difficulty in the server's order: choose it on the campaign map with the arrows beside its name
    (read at the top). The map opens centred on that difficulty's current mission: click it.
 3. The mission window's title must read "<Difficulty> - Mission <next + 1>"; otherwise screenshot
    `war-campaign-other-mission` and leave that difficulty. Never fight another mission.
@@ -224,7 +225,8 @@ On by default, every 3 hours. Battles cost nothing.
 
 The page also works battles out (`analytics/campaign.py`): the enemies follow the wiki's formula (exact in 20 logged
 missions), the squad's numbers come from its battles. It shows the chance to win each next mission and the upgrades
-that help most. Advice only: it changes neither what is fought nor what is spent.
+that help most. A 0% chance stops the bot from fighting that mission; tools and blueprints are only advice, never spent.
+Tools, blueprints, jewel dust and soulstone dust are counted between game loads (`analytics/purse.py`).
 
 ### War machine crews (map -> campaign -> Battle formation)
 Off by default: then it runs only when asked (the Analytics tab's "Apply best crews now"). On: every hour.

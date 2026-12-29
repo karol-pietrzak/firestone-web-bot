@@ -356,6 +356,19 @@ def test_waits_while_playing_until_resume_now(setup):
     assert not s.control.ignore_player
 
 
+def test_resume_after_a_pause_does_not_wait_for_the_player(setup):
+    s = setup(game=_playing_game(30), task_list=[FakeTask("a")])
+    s.control.set_paused(True)
+    s.step()
+    assert s.tasks[0].runs == 0
+    s.control.set_paused(False)
+    s.step()
+    assert not s.control.player_active and s.tasks[0].runs == 1
+    s.game.socket.last_player_action -= 3600          # stopped playing: the next session waits again
+    s.step()
+    assert not s.control.ignore_player
+
+
 def test_wait_while_playing_can_be_switched_off(setup):
     s = setup(game=_playing_game(30), task_list=[FakeTask("a")])
     s.settings.update({"bot": {"wait_while_playing": False}})
