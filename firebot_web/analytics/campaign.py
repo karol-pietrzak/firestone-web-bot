@@ -164,19 +164,24 @@ def _upgraded(ours: list[dict], code: int, stat: str | None) -> list[dict]:
 
 def upgrades(store, ours: list[dict], foes: list, now: float) -> list[dict]:
     """What the owned machines can take next, best first: each one's next rarity (tools) and 5 more blueprint levels of
-    the kind that helps most (the cheapest if none does), as far as its level allows. `gain_pct`: how much less of the enemy's health is left in the squad's
-    next missions (`now`: today). 5 blueprint levels of any kind also raise the machine's milestone effect a step."""
+    the kind that helps most (the cheapest if none does). `needs_level`: the machine level a step waits for, None when
+    the machine has it; those steps come last, and only for a machine with nothing to take now. `gain_pct`: how much
+    less of the enemy's health is left in the squad's next missions (`now`: today). A machine on the bench doesn't
+    fight: its rarity still adds 5% to every machine, its blueprints add nothing. 5 blueprint levels of any kind also raise the machine's milestone effect a step."""
     in_squad = {m["code"] for m in ours}
     out = []
     for m in squad.owned(store):
         code, options = m["code"], []
         rarity = squad.next_rarity(m)
-        if rarity and m["level"] >= rarity["level"]:
-            options.append({"what": "rarity", "to": rarity["name"], "cost": rarity["tools"], "pays": "tools"})
+        if rarity:
+            options.append({"what": "rarity", "to": rarity["name"], "cost": rarity["tools"], "pays": "tools",
+                            "needs_level": rarity["level"] if m["level"] < rarity["level"] else None})
         for i, stat in enumerate(("damage", "health", "armour")):
             level, total = m["blueprints"][i], sum(m["blueprints"])
-            if level + 5 <= squad.blueprint_cap(m["level"]):
+            needs = -(-level // 5) * 5                       # the machine level whose cap allows level + 5
+            if level + 5 <= squad.blueprint_cap(needs):
                 options.append({"what": stat, "from": level, "to": level + 5, "pays": "blueprints",
+                                "needs_level": needs if m["level"] < needs else None,
                                 "cost": sum(squad.blueprint_cost(level + n) for n in range(5)),
                                 "milestone": squad.MILESTONES.get(squad.NAMES.get(code)),
                                 "milestone_from": squad.milestone_pct(total),
@@ -186,9 +191,9 @@ def upgrades(store, ours: list[dict], foes: list, now: float) -> list[dict]:
             if o["what"] == "rarity" or code in in_squad:       # a rarity helps every machine, blueprints only their own
                 better = _upgraded(ours, code, None if o["what"] == "rarity" else o["what"])
                 gain = now - sum(odds(better, foe)[1] for foe in foes) / len(foes)
-            out.append({"code": code, "name": squad.NAMES.get(code, f"War machine {code}"), "in_squad": code in in_squad,
+            out.append({"code": code, "name": squad.NAMES.get(code, f"War machine {code}"), "in_squad": code in in_squad, "level": m["level"],
                         **o, "gain_pct": round(max(0.0, 100 * gain), 1)})
-    out.sort(key=lambda o: (o["pays"] != "tools", -o["gain_pct"] / o["cost"], o["cost"]))
+    out.sort(key=lambda o: (o["pays"] != "tools", o["needs_level"] is not None, -o["gain_pct"] / o["cost"], o["cost"]))
     best: dict = {}
     for o in out:
         best.setdefault((o["code"], o["pays"]), o)

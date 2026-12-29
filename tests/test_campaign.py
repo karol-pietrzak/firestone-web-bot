@@ -84,10 +84,12 @@ def test_upgrade_advice_names_one_step_per_machine(monkeypatch):
     foes = [(20, 400, 5)]
     got = campaign.upgrades({}, ours, foes, campaign.odds(ours, foes[0])[1])
     assert [(o["name"], o["what"], o["to"]) for o in got if o["pays"] == "tools"][0] == ("Aegis", "rarity", "Rare")
-    prints = [o for o in got if o["pays"] == "blueprints"]
+    prints = [o for o in got if o["pays"] == "blueprints" and not o["needs_level"]]
     assert [(o["name"], o["what"]) for o in prints] == [("Goliath", "health"), ("Talos", "damage")]
-    assert not any(o["name"] == "Talos" and o["pays"] == "tools" for o in got)      # Uncommon needs level 10
-    assert all(o["gain_pct"] >= 0 for o in got) and prints[1]["cost"] == 550
+    waiting = [(o["name"], o["what"], o["to"], o["needs_level"]) for o in got if o["needs_level"]]
+    assert waiting == [("Talos", "rarity", "Uncommon", 10), ("Goliath", "rarity", "Epic", 100),
+                       ("Aegis", "damage", 60, 55)]
+    assert all(o["gain_pct"] >= 0 for o in got)
 
 
 def test_facts_agree_with_each_other():

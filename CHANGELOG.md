@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.62.2 — 2026-12-29
+
+### Improved
+- War machines tab, upgrades that help most: every machine is listed. Steps that wait for a higher machine level come last and say which level they need, for example Goliath to Epic at level 100. Machines outside your squad are marked "on the bench".
+
 ## 0.62.1 — 2026-12-29
 
 ### Fixed
