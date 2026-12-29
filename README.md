@@ -38,7 +38,8 @@ your account should upgrade next.
 
 **Play whenever you like.** When you use the game yourself the bot waits, and carries on once you've left the
 game alone for 10 minutes. **Pause** stops it at once, even in the middle of a task, and stays paused across
-restarts. Closing the app stops the bot; Chrome and the game keep running.
+restarts. Closing the app stops the bot; Chrome and the game keep running. If the game's Chrome window gets
+closed, the bot opens the game again by itself.
 
 ## What it does
 
@@ -49,7 +50,7 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 
 | Task | What happens |
 |---|---|
-| Map missions | Collects finished missions; starts new ones longest-first (or shortest-first) while squads are idle, remembering where each mission's pin is and looking under the bars too. Comes back when the first mission ends (by the server's own end times) and as soon as the game brings a fresh set of missions (every 6 hours). Special (Mystery) missions, which come with a fresh set, go first once a squad is free; the Bot tab counts how many appeared, were taken by the bot or by you, and were missed (once the event ends, that card moves into the Archive at the bottom of the Bot tab) |
+| Map missions | Collects finished missions; starts new ones longest-first (or shortest-first) while squads are idle, remembering where each mission's pin is and looking under the bars and beside the missions list too. After a restart of the bot it still knows which missions wait and run. Comes back when the first mission ends (by the server's own end times) and as soon as the game brings a fresh set of missions (every 6 hours). Special (Mystery) missions, which come with a fresh set, go first once a squad is free; the Bot tab counts how many appeared, were taken by the bot or by you, and were missed (once the event ends, that card moves into the Archive at the bottom of the Bot tab) |
 | Daily rewards | Free mystery box, daily check-in and the Oracle's gift |
 | Quests | Claims finished daily and weekly quests; once the game lists none left to claim, it stops looking until the next daily reset |
 | Battle pass | Claims every reached battle pass reward, golden and free |
@@ -66,7 +67,7 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 | Firestone research | Claims finished research and keeps both slots busy: your priorities first (unlocking a locked one on the way), then left to right; moves on to the next tree when one has nothing left |
 | Alchemist | Starts experiments with the resources you choose, only when you can afford them; uses the free speed-up in an experiment's last minutes (off by default) |
 | Oracle rituals | Claims and starts rituals |
-| Guardian training | Trains the chosen guardian with the free Train button |
+| Guardian training | Trains the chosen guardian with the free Train button, back when the game's own timer ends (an event that shortens it included) |
 | Guardian: Ankaa early in a run | Below a stage you set (1300) makes Ankaa the active guardian (area attack clears waves), from it on the guardian with the most damage; each new guardian is upgraded to max |
 
 **Guild**
@@ -165,17 +166,17 @@ Settings and logs are kept in `~/Library/Application Support/FirestoneBot` (macO
 | **Bot**, in dark mode: the 3-hour timeline, and the queue that can be reordered by dragging | **Help**: getting started, and a privacy-safe problem report |
 
 ![Next upgrades: what to enchant next and the next ten enchants in order](docs/screenshots/next-upgrades.png)
-**Analytics → Day by day**: how the account grew each of the last 7 days: level, best stage, runs and firestones,
-hero damage and gold against the day before, honor, void crystals, jewel, soulstone and strange dust, beasts,
-artifacts, guardians and war machines, and how many enchants, trainings and upgrades were made. All of it comes
-from the game's own messages the bot already keeps; the materials are what the game sent at its last load that day. **Choose what to show** keeps only the stats you want, and **Days as rows** turns the table round.
-Every card in Analytics, War machines and Help folds away by its title.
-
 **Analytics → Next upgrades**: what to enchant next, in large print, and the next enchants in the order that
 gains the most per crystal or dust, each with the item's effect before and after, its cost and running totals
 that show how far what you have reaches (the dashed line). Gear and soulstones count progress: party damage
 (every item is its own multiplier, so an enchant that doubles an item's effect doubles the damage) and gold, on
 par: ×2 gold counts as much as ×2 damage. A filter above the plan ranks by damage only or gold only.
+
+**Analytics → Day by day**: how the account grew each of the last 7 days: level, best stage, runs and firestones,
+hero damage and gold against the day before, honor, void crystals, jewel, soulstone and strange dust, beasts,
+artifacts, guardians and war machines, and how many enchants, trainings and upgrades were made. All of it comes
+from the game's own messages the bot already keeps; the materials are what the game sent at its last load that day. **Choose what to show** keeps only the stats you want, and **Days as rows** turns the table round.
+Every card in Analytics, War machines and Help folds away by its title.
 
 ![Machine priority: the machines in order, each with its measured strength and its job](docs/screenshots/machine-priority.png)
 **War machines → Machine priority**: put the machines in the order you want with the arrows and give each a job,
@@ -205,7 +206,9 @@ earn, then which maxed items to seal.
 
 ![Goal: next map rank: honor still needed, honor a day, and every rank with its squads, missions and expected date](docs/screenshots/goal-rank.png)
 **Analytics → Goal: next map rank**: when your next map rank comes (honor still needed, honor a day, what the
-rank brings), with every rank known and the date each is expected as your squads grow.
+rank brings), with every rank known and the date each is expected as your squads grow. Each rank's squads,
+missions and honor effect come from the game's Rank List, and the honor where it starts from the map once you
+reach it; ranks further on are marked as estimates.
 
 ![Team: each party hero's share of party damage and gear](docs/screenshots/team.png)
 **Analytics → Team**: each hero's share of party damage, and every gear piece
