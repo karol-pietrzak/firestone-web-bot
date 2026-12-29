@@ -847,7 +847,7 @@
  "Forecast": "pIq ghot",
  "Trend of the last {0} runs: about {1} stages a day": "Qeb {0} Qav ghot: {1} patlh jaj Hoch",
  "Trend of the last {0} runs": "Qeb {0} Qav ghot",
- "During some events (World Domination) a short special mission with a gift pin appears on the map at random moments. While the event runs the bot looks at the map every 5 minutes and takes them.": "World Domination lopDaq, Qu' le' ngaj tu'lu' pu'jInDaq. lop taHvIS, 5 tup Hoch pu'jIn legh bot 'ej Qu' tlhap.",
+ "During some events (World Domination) a special \"Mystery mission\" with a gift pin comes with the fresh set of map missions. It needs one free squad and stays until taken; the bot starts it before any other mission.": "World Domination lopDaq, Qu' chu' pu'jInDaq ghoSDI', \"Mystery mission\" Qu' le' ghoS. wa' ghom tlhab poQ 'ej tlhapDI' ram; latlh Qu' nIteb bot.",
  "Last one appeared {0}.": "Qav Qu' {0} narghta'.",
  "Special map missions": "pu'jIn Qu' le'",
  "The event ended {0}.": "{0} rInta' lop.",

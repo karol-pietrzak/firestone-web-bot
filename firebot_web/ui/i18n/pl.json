@@ -847,7 +847,7 @@
  "Forecast": "Prognoza",
  "Trend of the last {0} runs: about {1} stages a day": "Trend ostatnich {0} biegów: około {1} etapów dziennie",
  "Trend of the last {0} runs": "Trend ostatnich {0} biegów",
- "During some events (World Domination) a short special mission with a gift pin appears on the map at random moments. While the event runs the bot looks at the map every 5 minutes and takes them.": "Podczas niektórych eventów (World Domination) na mapie w losowych momentach pojawia się krótka misja specjalna z pinezką-prezentem. Póki event trwa, bot zagląda na mapę co 5 minut i ją bierze.",
+ "During some events (World Domination) a special \"Mystery mission\" with a gift pin comes with the fresh set of map missions. It needs one free squad and stays until taken; the bot starts it before any other mission.": "Podczas niektórych eventów (World Domination) ze świeżym zestawem misji na mapie przychodzi misja specjalna „Mystery mission” z pinezką-prezentem. Potrzebuje jednego wolnego oddziału i czeka, aż ktoś ją weźmie; bot uruchamia ją przed innymi misjami.",
  "Last one appeared {0}.": "Ostatnia pojawiła się {0}.",
  "Special map missions": "Misje specjalne na mapie",
  "The event ended {0}.": "Event skończył się {0}.",

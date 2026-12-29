@@ -53,7 +53,8 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 | Open chests | Every hour opens everything in the bag's Chests tab: gear, jewel, celestial chests, mystery boxes, Oracle's gifts, Pharaoh's vaults. Equips better gear from gear chests |
 | Engineer tools | Claims tools when ready |
 | Tavern: beer for game tokens | Trades beer for Tavern game tokens when there is enough |
-| Scarab's game | Claims the daily free Pharaoh's token (never paid offers), spins with your coins |
+| Scarab's game: free token | Claims the daily free Pharaoh's token in its market (never paid offers) |
+| Scarab's game: play the coins | Every 3 hours spins while there are coins for a spin |
 
 **Town, library and guardians**
 
@@ -63,7 +64,7 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 | Alchemist | Starts experiments with resources you choose, only when affordable. Optional free speed-up in an experiment's last minutes (off by default) |
 | Oracle rituals | Claims and starts rituals |
 | Guardian training | Trains the chosen guardian with the free Train button. Comes back when the game's timer ends, event-shortened timers included |
-| Guardian: Ankaa early in a run | Below a stage you set (1300): Ankaa active (area attack clears waves). From it on: guardian with most damage. Each new guardian upgraded to max |
+| Guardian: Ankaa early in a run | Early in a run: Ankaa active (area attack clears waves). Keeps her while the run climbs as fast with her as with your other guardians (learned from the game's saves); option off: switch at a fixed stage (1300). Then: guardian with most damage, or one you pick. Each new guardian upgraded to max |
 
 **Guild**
 
@@ -110,9 +111,12 @@ after a game reload.
   empowerment): end, length, best stage, stages per hour, firestones, versus the run before, level, experience.
   10 newest first (**Show all** for more). Click a row: what was done, buffs, milestones, peak gold, chest
   contents, lasting buffs and their change. Same summary goes to the log after each empowerment.
-- **Analytics:** what to enchant next, goals (Titan map missions, next map rank), buff sources, team cards, gear
-  changes, day-by-day growth, heroes to develop, beasts and artifacts. Follows the game's saves live
-  (**Refresh data** reloads the game for the rest).
+- **Analytics:** your account, day by day, next upgrades, goals (Titan map missions, next map rank), where your
+  buffs come from, team and bench, war machines, recent gear changes, every enchant ranked, items waiting for a
+  seal, heroes to develop, bonuses by stat, your beasts and artifacts, how it's calculated. Follows the game's
+  saves live (**Refresh data** reloads the game for the rest).
+- **Knowledge:** every beast, ancient artifact, hero and war machine the bot knows (community wiki). Search,
+  *only what I own*.
 - **War machines:** **machine priority** (order and a job each: Damage or Sustain), crews now versus best crews
   for your jewels (**Apply best crews now**), next jewel enchants per machine (**Enchant now**).
 - **Settings:** each task on or off, with its options. Saves as you go (switches and lists at once, numbers on
@@ -150,12 +154,17 @@ Settings and logs live in `~/Library/Application Support/FirestoneBot` (macOS) o
 | ![Dark mode](docs/screenshots/bot-dark.png) | ![Help tab: getting started and problem reports](docs/screenshots/help.png) |
 | **Bot**, dark mode: 3-hour timeline, queue reordered by dragging | **Help**: getting started, privacy-safe problem report |
 
+![Your account: void crystals, gold, temple firestones, max stage, empowerments, leader and party](docs/screenshots/account.png)
+**Analytics → Your account**: void crystals, gold, temple firestones, max stage, empowerments, leader, party, and
+when the data was read. **Refresh data** reloads the game once (bot presses Play, claims the offline reward).
+
 ![Next upgrades: what to enchant next and the next ten enchants in order](docs/screenshots/next-upgrades.png)
 **Analytics → Next upgrades**: what to enchant next, in large print. Then the next enchants, most gain per
 crystal or dust first: item effect before and after, cost, running totals (dashed line = how far you can go).
 Gear and soulstones count party damage (each item its own multiplier: doubling an item's effect doubles damage)
 and gold, on par: ×2 gold = ×2 damage. Filter above ranks by damage only or gold only.
 
+![Day by day: the account's growth over the last days](docs/screenshots/daily.png)
 **Analytics → Day by day**: account growth over the last 7 days. Level, best stage, runs, firestones, hero damage
 and gold versus the day before, honor, void crystals, jewel, soulstone and strange dust, beasts, artifacts,
 guardians, war machines, and counts of enchants, trainings and upgrades. All from the game's messages the bot
@@ -175,6 +184,7 @@ jewel enchants, and "can afford" as the game's green Enchant button shows it.
 **Apply best crews now** puts them on. A machine seats 4 heroes, 5 from engineer level 30, 6 from level 60
 (worked out from the machines' experience). New seat gets filled on every crewed machine.
 
+![Machines: every owned war machine, its kind, level, blueprints, strength and place](docs/screenshots/machines.png)
 **War machines → Machines**: every owned machine: kind (damage, healer, tank), level, damage blueprints,
 strength, squad or not. Strength measured in campaign battles. Machine that hasn't fought: estimated from level,
 damage blueprints and rarity (wiki's 5% each and base damage); unnamed one shows its maximum. Swaps only within
@@ -191,26 +201,45 @@ seal.
 brings. Every known rank with its expected date as squads grow. Squads, missions and honor effect from the
 game's Rank List; start honor read off the map once reached; ranks further on marked as estimates.
 
+![Where your buffs come from: hero damage, gold and firestones split into their sources](docs/screenshots/buffs.png)
+**Analytics → Where your buffs come from**: the game's own totals (hero damage, gold, firestones found, firestone
+effect) from its latest stat summary, split by source (damage: wrists, talos,
+all-heroes soulstones; gold: rings, gold soulstones; plus everything else the game sums without saying). Each part's share counted in powers of ten (items multiply). Open a part for its items, hero by hero.
+
 ![Team: each party hero's share of party damage and gear](docs/screenshots/team.png)
 **Analytics → Team**: each hero's share of party damage. Every gear piece with picture, enchant level and what
 the next enchant adds. Round badge and "Legendary seal" mark a sealed slot: raises the item by itself at enchant
 6 (9 for mythic). Below the gear: hero's war machine and the bonus they give it, jewels, soulstones.
-**Analytics → War machines** lists every machine: rarity, experience, blueprint levels, crew.
+**Analytics → War machines** lists every machine: rarity, experience, blueprint levels, crew and crew bonus.
+**Bench**: the same gear tiles for heroes outside the party.
+
+**Analytics → Recent gear changes**: enchants, seals and better chest items since the game last loaded, newest
+first, with what each did.
+
+![Every enchant, ranked: each item's next enchant by progress per void crystal](docs/screenshots/every-enchant.png)
+**Analytics → Every enchant, ranked**: each item's next enchant on its own, ranked by progress per void crystal
+(party damage; gold counted as the damage it buys). **Items waiting for a seal**: items enchanted far enough for
+the next rarity whose slot has no seal yet (epic → legendary from enchant 6, legendary → mythic from 9), with
+what the seal would give.
 
 ![Heroes to develop: heroes ranked by the beast and artifact bonuses that boost them](docs/screenshots/heroes-to-develop.png)
 **Analytics → Heroes to develop**: heroes ranked by how many of your beast and artifact bonuses boost them (by
 specialization, resource, class or attack style). Each boosted stat's total, with the beasts and artifacts
 behind it (pictures and values). Party heroes marked.
 
-**Knowledge**: everything the bot knows before reading the game (all beasts, ancient artifacts, heroes, war
-machines, from the community wiki). Searchable. Yours marked with level, rarity, today's bonuses and picture.
-
-**Analytics → Bonuses by stat**: all beast and artifact bonuses summed by stat: which heroes they help (or all
-heroes and the account) and where they come from.
+![Bonuses by stat: every beast and artifact bonus combined by stat, who it helps and where it comes from](docs/screenshots/bonuses-by-stat.png)
+**Analytics → Bonuses by stat**: every beast and artifact bonus combined by stat, the game's way: percentages
+multiply (+100% and +100% make +300%); huge totals show as ×5.3T. Which heroes each stat helps (faces), or every
+hero and the account, and the beasts and artifacts behind it (pictures, biggest first).
 
 ![Your beasts and artifacts with their bonuses](docs/screenshots/beasts-artifacts.png)
-**Analytics → Your beasts and artifacts**: rarity, level, bonuses as the game shows them. Bonuses for some
-heroes only in bold, with those heroes.
+**Analytics → Your beasts and artifacts**: rarity, level and bonuses, worked out from the built-in game knowledge
+and the game's own data (no misread names or values). Bonuses for some heroes only in bold, with those heroes.
+
+![Knowledge: every beast, artifact, hero and war machine the bot knows, with what you own](docs/screenshots/knowledge.png)
+**Knowledge**: everything the bot knows before reading the game: all beasts, ancient artifacts, heroes and war
+machines, from the community wiki. Tabs per kind with counts owned, search, *only what I own*. Yours show level,
+rarity, today's bonuses and picture.
 
 ![Runs: the best stage per run, and one row per run](docs/screenshots/runs.png)
 **Runs**: best stage per run as a chart with forecast. How each run went (length, best stage, speed, firestones,
