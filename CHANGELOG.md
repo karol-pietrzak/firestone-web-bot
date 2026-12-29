@@ -2,6 +2,20 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.61.0 — 2026-12-29
+
+### New
+- Knowledge tab: three new sections from the community wiki. Map missions (duration, squads, rewards, honor and what unlocks each kind), Map ranks (all 40) and Campaign (how strong the enemies are in your next mission of each difficulty, and what campaign stars unlock). What you have reached is marked.
+- Knowledge → War machines: each machine's ability and milestone effect, your level and rarity, how machines grow, and what each rarity costs.
+- War machines tab → Campaign: your chance to win the next mission of each difficulty, and the upgrades that would help most, with their cost and when you can afford them. The bot works the battles out with the game's own rules. It only advises: it spends no tools or blueprints.
+
+### Improved
+- War machines tab → Machines: blueprints show the highest level they can have now, for example 40/55.
+- Analytics → the gear power goal moves on by itself: after Titan missions come Shadow, then Sacred missions.
+
+### Fixed
+- Analytics → War machines is back. The card with every machine's rarity, blueprints and crew had been hidden since 0.56.0. It now shows each machine's level too.
+
 ## 0.60.9 — 2026-12-29
 
 ### Improved

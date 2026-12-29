@@ -111,14 +111,14 @@ after a game reload.
   empowerment): end, length, best stage, stages per hour, firestones, versus the run before, level, experience.
   10 newest first (**Show all** for more). Click a row: what was done, buffs, milestones, peak gold, chest
   contents, lasting buffs and their change. Same summary goes to the log after each empowerment.
-- **Analytics:** your account, day by day, next upgrades, goals (Titan map missions, next map rank), where your
+- **Analytics:** your account, day by day, next upgrades, goals (next kind of map mission, next map rank), where your
   buffs come from, team and bench, war machines, recent gear changes, every enchant ranked, items waiting for a
   seal, heroes to develop, bonuses by stat, your beasts and artifacts, how it's calculated. Follows the game's
   saves live (**Refresh data** reloads the game for the rest).
-- **Knowledge:** every beast, ancient artifact, hero and war machine the bot knows (community wiki). Search,
-  *only what I own*.
+- **Knowledge:** every beast, ancient artifact, hero, war machine, map mission, map rank and campaign unlock the
+  bot knows (community wiki). Search, *only what I own*.
 - **War machines:** **machine priority** (order and a job each: Damage or Sustain), crews now versus best crews
-  for your jewels (**Apply best crews now**), next jewel enchants per machine (**Enchant now**).
+  for your jewels (**Apply best crews now**), chance to win the next campaign missions, upgrades that help most, next jewel enchants per machine (**Enchant now**).
 - **Settings:** each task on or off, with its options. Saves as you go (switches and lists at once, numbers on
   leaving the box). One tab per group (general, missions and timers, daily and free rewards, war machines, run
   and heroes), each showing how many tasks are on. **General**: language, number format, update checks, "Wait
@@ -237,8 +237,8 @@ hero and the account, and the beasts and artifacts behind it (pictures, biggest 
 and the game's own data (no misread names or values). Bonuses for some heroes only in bold, with those heroes.
 
 ![Knowledge: every beast, artifact, hero and war machine the bot knows, with what you own](docs/screenshots/knowledge.png)
-**Knowledge**: everything the bot knows before reading the game: all beasts, ancient artifacts, heroes and war
-machines, from the community wiki. Tabs per kind with counts owned, search, *only what I own*. Yours show level,
+**Knowledge**: everything the bot knows before reading the game: all beasts, ancient artifacts, heroes, war
+machines, map missions, map ranks and the campaign, from the community wiki. Tabs per kind with counts owned, search, *only what I own*. Yours show level,
 rarity, today's bonuses and picture.
 
 ![Runs: the best stage per run, and one row per run](docs/screenshots/runs.png)

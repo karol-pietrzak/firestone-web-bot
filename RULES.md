@@ -222,6 +222,10 @@ On by default, every 3 hours. Battles cost nothing.
    losses in a row, then the next difficulty. Report each result, with the smallest share of the enemy's
    health left after the losses.
 
+The page also works battles out (`analytics/campaign.py`): the enemies follow the wiki's formula (exact in 20 logged
+missions), the squad's numbers come from its battles. It shows the chance to win each next mission and the upgrades
+that help most. Advice only: it changes neither what is fought nor what is spent.
+
 ### War machine crews (map -> campaign -> Battle formation)
 Off by default: then it runs only when asked (the Analytics tab's "Apply best crews now"). On: every hour.
 1. Nothing to do unless the crew advice (Analytics) has better crews.

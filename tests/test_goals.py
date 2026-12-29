@@ -92,3 +92,14 @@ def test_reads_the_vanquisher_rank_and_snaps_misread_names():
     assert goals.known_rank_name("Vanguisher") == "Vanquisher"
     assert goals.known_rank_name("Warl0rd") == "Warlord"
     assert goals.known_rank_name("Overlord Supreme") == "Overlord Supreme"   # a new rank: kept as read
+
+
+def test_the_gear_power_goal_moves_on_to_the_next_mission_kind():
+    def heroes(level):
+        return [{"code": 1, "gearsRaw": [{"s": 0, "r": 7, "e": level}]}]
+    low = goals.titan_path(heroes(1), crystals=0, per_day=None)
+    assert (low["mission"], low["target"]) == ("Titan", 5e9)
+    power = goals.item_power(9, 18, 0)
+    high = goals.titan_path([{"code": n, "gearsRaw": [{"s": 0, "r": 9, "e": 18}]} for n in range(1, 40)], 0, None)
+    expected = next((m for m in (("Titan", 5e9), ("Shadow", 6e10), ("Sacred", 7e11)) if m[1] > 39 * power), ("Sacred", 7e11))
+    assert (high["mission"], high["target"]) == expected and expected[0] != "Titan"

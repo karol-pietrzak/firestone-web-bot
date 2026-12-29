@@ -36,6 +36,13 @@ STATS = {
     "Earthshatterer": (510, 10500, 270, "tank"), "Fortress": (460, 11000, 300, "tank"),
     "Goliath": (430, 12000, 280, "tank"),
 }
+# What each machine's milestone effect raises in the main game (same list).
+_FIRESTONE, _GOLD, _ALL = "Firestone Finder", "Raining Gold", "All Attributes"
+MILESTONES = {
+    "Aegis": _ALL, "Sentinel": _ALL, "Earthshatterer": _ALL, "Fortress": _ALL,
+    "FireCracker": _GOLD, "Talos": _GOLD, "Curator": _GOLD, "Hunter": _GOLD, "Goliath": _GOLD,
+    "Cloudfist": _FIRESTONE, "Harvester": _FIRESTONE, "Judgement": _FIRESTONE, "Thunderclap": _FIRESTONE,
+}
 # The game's code for each machine, as far as it is known (crews.MACHINE_NAMES).
 NAMES = crew_model.MACHINE_NAMES
 DAMAGE, HEALTH, ARMOUR = crew_model.DAMAGE, crew_model.HEALTH, crew_model.ARMOUR   # also the blueprints' types
@@ -44,6 +51,32 @@ KINDS: dict[int, str] = {}
 SQUAD_SIZE = 5
 ESTIMATE_MARGIN = 0.25   # an unmeasured machine takes a place only when estimated 25% stronger
 MEASURED_MARGIN = 0.02   # a measured one when 2% stronger, so equal machines don't swap back and forth
+
+# Rarity -> tools it costs, machine level it needs (wiki "War Machines", Rarity). A machine's rarity is its place, from 1.
+RARITIES = [("Common", 0, 1), ("Uncommon", 10_000, 10), ("Rare", 51_000, 50), ("Epic", 180_000, 100),
+            ("Legendary", 220_000, 160), ("Mythic", 280_000, 230), ("Titan", 300_000, 310), ("Angel", 310_000, 400),
+            ("Celestial", 320_000, 500)]
+BLUEPRINTS, TOOLS = "23", "33"   # currency codes, seen in the logs: they fall by what the upgrades cost
+
+
+def blueprint_cost(level: int) -> int:
+    """Blueprints for the level after `level`: 100 for the first, 5 more each (the logged upgrades agree)."""
+    return 100 + 5 * level
+
+
+def blueprint_cap(machine_level: int) -> int:
+    """The highest blueprint level of each kind: 5, and 5 more for every 5 machine levels."""
+    return 5 + 5 * (machine_level // 5)
+
+
+def milestone_pct(blueprints: int) -> float:
+    """The machine's milestone effect in %: x1.3 for every 5 blueprint levels of all kinds together."""
+    return round(100 * (1.3 ** (blueprints // 5) - 1), 1)
+
+
+def tools_per_claim(engineer: int) -> int:
+    """Tools the engineer gives every 6 hours (wiki "Engineer")."""
+    return 225 + 25 * engineer
 
 
 def owned(store) -> list[dict]:
@@ -120,12 +153,11 @@ def rating(damage: float, health: float, armour: float) -> float:
     return (10 * damage) ** 0.7 + health ** 0.7 + (10 * armour) ** 0.7
 
 
-def overall(machines: list[dict], bases: dict[int, float], health: dict[int, float] | None = None,
-            armour: float | None = None, crew: tuple[float, float, float] = (1.0, 1.0, 1.0)
-            ) -> dict[int, tuple[float, str]]:
-    """{code: (power rating with this crew, how its damage is known)}. `health`: measured per crew point, estimated
-    for the others. `armour`: Goliath's measured armour / its estimate (armour_factor), used for every machine.
-    `crew`: the crew's (damage, health, armour) sums. A stat never measured takes the damage's factor."""
+def stats(machines: list[dict], bases: dict[int, float], health: dict[int, float] | None = None,
+          armour: float | None = None) -> dict[int, tuple[tuple[float, float, float], str]]:
+    """{code: ((damage, health, armour) per crew point, how its damage is known)}. `health`: measured per crew
+    point, estimated for the others. `armour`: Goliath's measured armour / its estimate (armour_factor), used for
+    every machine. A stat never measured takes the damage's factor."""
     health = health or {}
     damage_factor = _factor(machines, bases, DAMAGE) or 1.0
     factors = (damage_factor, _factor(machines, health, HEALTH) or damage_factor, armour or damage_factor)
@@ -136,19 +168,23 @@ def overall(machines: list[dict], bases: dict[int, float], health: dict[int, flo
         if code not in damages:
             continue
         damage, how = damages[code]
-
-        def power(stats) -> float:
-            hp = health.get(code) or factors[HEALTH] * stats[HEALTH] * growth(m, HEALTH)
-            return rating(damage * crew[DAMAGE], hp * crew[HEALTH],
-                          factors[ARMOUR] * stats[ARMOUR] * growth(m, ARMOUR) * crew[ARMOUR])
-        stats = STATS.get(NAMES.get(code))
-        if stats is not None:
-            out[code] = (power(stats), how)
-        elif how == "at most":
-            out[code] = (power([max(v[i] for v in STATS.values()) for i in range(3)]), how)
-        else:      # measured damage of a machine without a name: its health and armour are a middling machine's
-            out[code] = (power([statistics.median(v[i] for v in STATS.values()) for i in range(3)]), how)
+        base = STATS.get(NAMES.get(code))
+        if base is None and how == "at most":
+            base = [max(v[i] for v in STATS.values()) for i in range(3)]
+        elif base is None:   # measured damage of a machine without a name: its health and armour are a middling machine's
+            base = [statistics.median(v[i] for v in STATS.values()) for i in range(3)]
+        hp = health.get(code) or factors[HEALTH] * base[HEALTH] * growth(m, HEALTH)
+        out[code] = ((damage, hp, factors[ARMOUR] * base[ARMOUR] * growth(m, ARMOUR)), how)
     return out
+
+
+def overall(machines: list[dict], bases: dict[int, float], health: dict[int, float] | None = None,
+            armour: float | None = None, crew: tuple[float, float, float] = (1.0, 1.0, 1.0)
+            ) -> dict[int, tuple[float, str]]:
+    """{code: (power rating with this crew, how its damage is known)}. `crew`: the crew's (damage, health, armour)
+    sums; the rest as in stats()."""
+    return {code: (rating(*(v * c for v, c in zip(values, crew))), how)
+            for code, (values, how) in stats(machines, bases, health, armour).items()}
 
 
 def armour_factor(machines: list[dict], heroes: list[dict], formation: dict[int, list[int]],
@@ -206,24 +242,64 @@ def choose(machines: list[dict], squad: list[int], bases: dict[int, float],
     return {"swaps": swaps, "squad": now, "machines": rows}
 
 
+def _measured(store, machines: list[dict]) -> tuple[dict[int, float], dict[int, float], float | None]:
+    """What the battles showed: (damage per crew point, health per crew point, the armour's factor)."""
+    measured = store.get("MachineBases") or {}
+    bases = {int(c): b for c, b in measured.get("bases", {}).items()}
+    battle = [crew_model._decode(x) for x in store.get("StartCampaignBattleReply") or []]
+    # The latest battle's health until one is measured as it is fought (battles before 0.60.8).
+    seen = measured.get("health") or (crew_model.battle_measurement(store, battle) or {}).get("health", {})
+    got = crew_model.inputs(store)
+    return bases, {int(c): h for c, h in seen.items()}, armour_factor(machines, got[0], got[1], battle) if got else None
+
+
+def measured_stats(store) -> dict[int, tuple[float, float, float]]:
+    """{code: (damage, health, armour) per crew point} of the machines whose damage a battle showed."""
+    machines = owned(store)
+    bases, health, armour = _measured(store, machines)
+    if armour is None:
+        return {}
+    return {code: values for code, (values, how) in stats(machines, bases, health, armour).items() if how == "measured"}
+
+
+def next_rarity(machine: dict) -> dict | None:
+    """What the machine's next rarity takes: {"name", "tools", "level"}; None at the highest."""
+    if not 1 <= machine["rarity"] < len(RARITIES):
+        return None
+    name, tools, level = RARITIES[machine["rarity"]]
+    return {"name": name, "tools": tools, "level": level}
+
+
+def currency(store, code: str) -> int | None:
+    """How much of a currency the player had when the game last loaded."""
+    for part in store.get("CurrenciesLoadReply") or []:
+        part = crew_model._decode(part)
+        for c in part.get("curs", []) if isinstance(part, dict) else []:
+            if c.get("c") == code and c.get("t", "Currency") == "Currency":
+                return c.get("q")
+    return None
+
+
 def from_store(store) -> dict:
     """The machine advice from the saved game data; {"ready": False, ...} without war machine data."""
     formation = crew_model.formation_of(store)
     machines = owned(store)
     if not formation or not machines:
         return {"ready": False, "reason": "No war machine data yet. Use 'Refresh data' (the game reloads once)."}
-    measured = store.get("MachineBases") or {}
-    bases = {int(c): b for c, b in measured.get("bases", {}).items()}
+    bases, health, armour = _measured(store, machines)
     squad = sorted(formation[0])
     got = crew_model.inputs(store)
-    battle = [crew_model._decode(x) for x in store.get("StartCampaignBattleReply") or []]
-    # The latest battle's health until one is measured as it is fought (battles before 0.60.8).
-    seen = measured.get("health") or (crew_model.battle_measurement(store, battle) or {}).get("health", {})
-    health = {int(c): h for c, h in seen.items()}
-    armour = armour_factor(machines, got[0], got[1], battle) if got else None
     crew = average_crew(*got) if got else (1.0, 1.0, 1.0)
     result = choose(machines, squad, bases, health, armour, crew)
+    by_code = {m["code"]: m for m in machines}
+    for row in result["machines"]:
+        m = by_code[row["code"]]
+        row["cap"], row["next_rarity"] = blueprint_cap(m["level"]), next_rarity(m)
+        row["milestone_pct"] = milestone_pct(sum(m["blueprints"]))
+    blueprints, tools = currency(store, BLUEPRINTS), currency(store, TOOLS)
+    engineer = crew_model.engineer_of(store)
     unknown = [r["name"] for r in result["machines"] if r["kind"] is None]
     return {"ready": True, **result, "unknown": unknown,
+            "blueprints": blueprints, "tools": tools, "tools_per_claim": tools_per_claim(engineer) if engineer else None,
             "swap_names": [(crew_model.MACHINE_NAMES.get(a, f"War machine {a}"),
                             crew_model.MACHINE_NAMES.get(b, f"War machine {b}")) for a, b in result["swaps"]]}

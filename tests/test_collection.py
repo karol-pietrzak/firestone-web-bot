@@ -287,6 +287,15 @@ def test_knowledge_view_marks_what_is_owned(tmp_path):
     health = next(b for b in claw["bonuses"] if b["title"] == "Attribute health")
     assert (health["base"], health["now"]) == ("1,400%", "122,580%")
     assert next(m for m in view["machines"] if m["name"] == "Aegis")["code"] == 4
+    assert len(view["ranks"]) == 40 and len(view["missions"]) == 10 and view["campaign"]["stars"] is None
+    assert all(m["owned"] is None for m in view["machines"]) and not any(r["reached"] for r in view["ranks"])
+    data = {"LoadWarfrontReply": [{"warMachineList": [{"code": 4, "xp": 17200, "rarity": 1}], "formationList": [
+                {"code": 4, "warMachineHeroCodes": [], "spotIndex": 0}]}, {"easy": [str(n) for n in range(6)]}],
+            "CharacterLoad": [{"visualLevel": 130}]}
+    view = c.knowledge_view(cat, data)
+    assert next(m for m in view["machines"] if m["name"] == "Aegis")["owned"]["level"] == 50
+    assert {m["name"]: m["unlocked"] for m in view["missions"]}["Dragon"] is True
+    assert [u["name"] for u in view["campaign"]["unlocks"] if u["reached"]] == ["Stormrock"]
 
 
 def test_hero_with_an_unreadable_name_known_by_its_labels(tmp_path):
