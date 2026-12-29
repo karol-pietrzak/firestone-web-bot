@@ -187,13 +187,24 @@ class Collection(Task):
             return None
         return {int(g["s"]): int(g.get("r", 0)) for g in hero.get("gearsRaw", []) if isinstance(g, dict) and "s" in g}
 
+    def _by_fields(self, img) -> dict | None:
+        """A hero whose name can't be read (seen 2026-12-29: Molly's, new at level 12) by its window's four labels:
+        the one hero of the game knowledge with them that the bot hasn't read yet."""
+        from firebot_web import knowledge
+        fields = {k: c.read_plain(img, r) for k, r in c.HERO_FIELDS.items()}
+        if not all(v for k, v in fields.items() if k != "resource"):
+            return None
+        left = [n for n in knowledge.heroes_like(fields) if n not in self.catalog.data["heroes"]]
+        return c.read_hero(img, set(left), name=left[0]) if len(left) == 1 else None
+
     def _read_heroes(self, game: Game, count: int) -> None:
         game.go("profile")
         game.click(c.PROFILE_FIRST_HERO, wait=1.5)
         seen: set[str] = set()
         codes: set[int] = set()
         from firebot_web.analytics.model import HERO_NAMES
-        known = set(HERO_NAMES.values()) | set(self.catalog.data["heroes"])
+        from firebot_web import knowledge
+        known = set(HERO_NAMES.values()) | set(self.catalog.data["heroes"]) | set(knowledge.load().get("heroes", {}))
         for _ in range(count + 2):
             img = game.shot()
             if game.screen() != "hero":
@@ -204,6 +215,8 @@ class Collection(Task):
             if hero is None:                         # a name Tesseract can't read: the hero's picture says who
                 by_picture = self.catalog.hero_by_picture(c.art(img, c.HERO_ART))
                 hero = c.read_hero(img, known, name=by_picture) if by_picture else None
+            if hero is None:
+                hero = self._by_fields(img)
             if hero is None:
                 game.save_shot("collection-hero-unread", img)
             elif hero["name"] in seen:

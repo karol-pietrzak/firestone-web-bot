@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.60.6 — 2026-12-29
+
+### Fixed
+- The Oracle's daily gift is claimed after the bot restarts too. The game sends the Oracle's data only now and then, so after a restart the bot didn't know the gift was waiting. On 12-28 it skipped the gift, and you took it yourself at 11:15. The bot now reads the last claims from its message logs.
+- Molly gets her name. The bot couldn't read her name in her hero window, so she showed as "Hero 18", for example in the war machine crews. Every hero you own now has a built-in game code. A new hero whose name can't be read is recognised by class, attack style, specialization and resource, the four labels in the hero window, matched against the game knowledge.
+
 ## 0.60.5 — 2026-12-29
 
 ### Fixed
