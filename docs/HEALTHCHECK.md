@@ -49,7 +49,8 @@ grep -nE "FAILED:|connection problem|recognised at only|Traceback" "$APP/logs/bo
   names a screenshot in `$APP/logs/shots`; open it when the reason is unclear.
 - `connection problem` is a fault only if no `connected to the game` follows it.
 - `recognised at only X (it needs Y)` means a screen's reference image matches poorly. The closer X is to Y, the
-  sooner the tasks that use that screen fail.
+  sooner the tasks that use that screen fail. Below 0.86, treat it as a fault to fix now: compare the screenshot
+  with the reference image, which may hold something that changes (a level number did; fixed in 0.62.4).
 - `ls "$APP/logs/shots" | grep map-not-framed`: one now and then is fine. On every map visit it means the map isn't
   lined up (zoom or position), so missions stay waiting: `squads are free but missions ... still wait`.
 
@@ -82,11 +83,10 @@ the known ones below, and say what was not checked.
 
 ## Known findings
 
-Last updated 2026-12-29 (v0.60.6).
+Last updated 2026-12-30 (v0.62.4).
 
 | Since | Finding | Meaning |
 |---|---|---|
-| 2026-12-28 | `warfront` screen recognised at 0.851, needs 0.85 (3 times) | `war_campaign` may start failing; the reference image needs a refresh |
 | 2026-12-28 | `library` screen recognised at 0.876-0.878, needs 0.85 | More room than `warfront`; watch for a drop |
 | 2026-12-28 | One failure each of `tavern_beer`, `level_xp` (a screen did not open) and `war_campaign` (game larger than the browser window) | Isolated so far; a repeat of the same one needs a look |
 | 2026-12-19 | Leftover `playwright/driver/node` process without a parent | Harmless |

@@ -53,7 +53,7 @@ SCREEN_ORDER = [
 ]
 MATCH_THRESHOLD = 0.85
 # Other looks of a screen's anchor, any of which recognises it.
-ALTERNATES = {"main": ("main_alt",)}
+ALTERNATES = {"main": ("main_alt",), "warfront": ("warfront_alt",)}
 # A screen recognised below this is still recognised, but its anchor is close to failing (the main screen
 # drifted from 0.98 to 0.846 on 2026-12-10 and the bot got "lost"): such matches are kept for a warning.
 WEAK_SCORE = 0.88
