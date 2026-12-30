@@ -61,6 +61,14 @@ def test_close_button_prefers_popup():
     assert v.find_close_button(img("back3")) is None
 
 
+def test_warfront_recognised_at_any_campaign_level():
+    # The reference picture once held the level's number: at level 20 the screen was lost (2026-12-30).
+    for shot in ("warfront", "warfront_level20"):
+        assert v.recognise(img(shot)) == "warfront"
+        assert max(v.match(img(shot), f"screen_{n}")[0] for n in ("warfront", "warfront_alt")) > 0.95
+    assert v.recognise(img("wm_daily")) == "wm_daily"          # the popup over it, with the words dimmed
+
+
 def test_pin_candidates_cover_idle_missions():
     pins = v.find_pin_candidates(img("map"))
     for x, y in [(387, 382), (581, 306), (543, 244), (440, 509), (613, 408), (705, 539), (820, 200)]:

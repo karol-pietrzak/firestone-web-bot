@@ -212,7 +212,13 @@
  "screen_warfront": [
   72,
   30,
-  278,
+  246,
+  58
+ ],
+ "screen_warfront_alt": [
+  69,
+  30,
+  243,
   58
  ],
  "screen_wm_crew": [

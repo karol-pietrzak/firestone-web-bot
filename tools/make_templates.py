@@ -33,7 +33,10 @@ TEMPLATES = [
     ("hall_enchant_tab", "hall_of_heroes.png", (845, 85, 885, 125)),
     ("screen_town", "after_close.png", (525, 2, 755, 36)),        # "Town - Irongard" banner
     ("screen_map", "map.png", (1105, 664, 1265, 706)),            # "Rank List" button
-    ("screen_warfront", "warfront.png", (72, 30, 278, 58)),       # "Campaign level"
+    # "Campaign level", never its number: with it, the screen was lost at level 20 (2026-12-30). The words move
+    # with the number's width, so there are two cuts: at level 13 and at level 20.
+    ("screen_warfront", "warfront.png", (72, 30, 246, 58)),
+    ("screen_warfront_alt", "warfront_level20.png", (69, 30, 243, 58)),
     ("screen_mission_preview", "mission_preview.png", (540, 377, 740, 402)),  # "Mission Rewards"
     ("screen_library", "library.png", (1150, 268, 1266, 490)),    # Meteorite / Firestone side panel
     ("screen_meteorite", "meteorite.png", (1150, 268, 1266, 490)),  # same panel, Meteorite tab selected

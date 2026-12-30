@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.62.4 — 2026-12-30
+
+### Fixed
+- Warfront: from campaign level 20 the bot no longer recognised the campaign screen, so the daily liberation and dungeon missions and the campaign loot failed ("Screen 'warfront' did not open"). The campaign level no longer matters.
+
 ## 0.62.3 — 2026-12-29
 
 ### Fixed
