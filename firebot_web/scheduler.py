@@ -56,6 +56,7 @@ class Control:
     snapshot: object = None           # analytics data store (set by the runner)
     run_now: set[str] = field(default_factory=set)
     queue_edits: list = field(default_factory=list)   # (task, action, value) from the queue view
+    upgrades: list = field(default_factory=list)      # single upgrades asked for (analytics/enchants.py: orders)
     status: dict = field(default_factory=dict)
     log: deque = field(default_factory=lambda: deque(maxlen=200))
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -111,6 +112,17 @@ class Control:
     def request_run(self, name: str) -> None:
         with self.lock:
             self.run_now.add(name)
+
+    def request_upgrade(self, order: dict) -> None:
+        """Upgrade one item (analytics/enchants.py). It stays listed until it is made or fails."""
+        with self.lock:
+            if order not in self.upgrades:
+                self.upgrades.append(order)
+
+    def upgrade_done(self, order: dict) -> None:
+        with self.lock:
+            if order in self.upgrades:
+                self.upgrades.remove(order)
 
     def request_edit(self, name: str, action: str, value=None) -> None:
         """A change to the queue: at (ISO time), delay (minutes), before / after (another task), hold, release."""
@@ -417,24 +429,38 @@ class Scheduler:
     def run_filler_now(self, filler) -> None:
         """"Run now" for a filler (upgrades, skills): one round straight away, even when it is switched off
         for the gaps between tasks, and without waiting for its interval."""
-        self.control.say(f"running {filler.name} (requested)")
-        self.current = filler.name
+        self._run_requested(filler.name, getattr(filler, "run_now", filler.tick))
+
+    def run_upgrade(self, order: dict) -> None:
+        """One upgrade asked for on the page, by the task that upgrades that kind of item, even when the task is
+        switched off. Its own schedule stays as it is. Paused midway: the order waits for Resume."""
+        task = next((t for t in self.tasks if getattr(t, "upgrades", None) == order["kind"]), None)
+        if task is None or not self._level_allows(task) or \
+                self._run_requested(task.name, lambda game: task.upgrade(game, order)):
+            self.control.upgrade_done(order)
+
+    def _run_requested(self, name: str, action) -> bool:
+        """Do `action(game)` at once. False when Pause stopped it."""
+        self.control.say(f"running {name} (requested)")
+        self.current = name
         self.publish()
         self._busy(True)
         self._acting = True
         try:
             self.game.home()
-            getattr(filler, "run_now", filler.tick)(self.game)
-            self.control.say(f"{filler.name} done")
+            action(self.game)
+            self.control.say(f"{name} done")
         except Paused:
-            self.control.say(f"{filler.name} stopped: paused")
+            self.control.say(f"{name} stopped: paused")
+            return False
         except Exception as e:
-            self.control.say(f"{filler.name} FAILED: {e}")
+            self.control.say(f"{name} FAILED: {e}")
         finally:
             self._acting = False
             self.current = None
             self._busy(False)
             self.publish()
+        return True
 
     def stuck_for(self) -> float:
         """Seconds the run has been on the same stage (0 while that isn't known yet)."""
@@ -573,9 +599,12 @@ class Scheduler:
             self._watch_crystals()
             self.game.sleep(1)
             return
-        if forced or forced_fillers:
+        orders = list(self.control.upgrades)
+        if forced or forced_fillers or orders:
             # "Run now" is an explicit request: it runs even while the player is active.
             self._refresh_level()
+            for order in orders:
+                self.run_upgrade(order)
             for task in forced:
                 # A task meant to run on request (the crews button) runs even while switched off.
                 if self.is_allowed(task) or (getattr(task, "manual", False) and self._level_allows(task)):
@@ -621,7 +650,8 @@ class Scheduler:
 
         end = time.time() + seconds
         while time.time() < end:
-            if self.control.refresh_requested or self.control.paused or self.control.run_now or self.control.queue_edits:
+            if self.control.refresh_requested or self.control.paused or self.control.run_now \
+                    or self.control.queue_edits or self.control.upgrades:
                 return
             if self.due() is not None:
                 return

@@ -269,6 +269,9 @@ Off by default: then it runs only when asked (the War machines tab's "Enchant no
    dust waits for the best enchant rather than going to a lesser one.
 4. Each enchant must come back from the server (EnchantJewelReply, same hero and jewel) before the next one;
    anything else stops the run with a screenshot. At most "Enchants per visit" per run.
+5. "Upgrade now" beside a jewel makes that one enchant with the same checks, whatever the plan's order, and only
+   if the jewel still has the level it had when asked. Paused: it waits for Resume. This is the pattern for upgrades
+   on request of any kind: an order (`analytics/enchants.py`) goes to the task whose `upgrades` names its kind.
 
 ### Engineer tools (town)
 Claim the tools. `next_run` = the engineer timer.

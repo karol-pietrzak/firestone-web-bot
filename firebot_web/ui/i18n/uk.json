@@ -999,5 +999,11 @@
  "{0}% damage to 3 random enemies": "{0}% шкоди 3 випадковим ворогам",
  "{0}% damage to every enemy": "{0}% шкоди кожному ворогові",
  "{0}% damage to the enemy it attacks": "{0}% шкоди ворогові, якого атакує",
- "{0}% damage to the last 2 enemies": "{0}% шкоди 2 останнім ворогам"
+ "{0}% damage to the last 2 enemies": "{0}% шкоди 2 останнім ворогам",
+ "Asked": "Замовлено",
+ "Upgrade now": "Покращити зараз",
+ "Upgrade now makes that one enchant, even out of order.": "Покращити зараз робить лише це одне зачарування, навіть поза чергою.",
+ "enchanted as asked: {0}'s {1} {2}->{3}": "зачаровано на замовлення: {0}, {1} {2}->{3}",
+ "nothing enchanted: that jewel's level has changed since you asked": "нічого не зачаровано: рівень цієї коштовності змінився після замовлення",
+ "nothing enchanted: the bot doesn't know this hero's name yet": "нічого не зачаровано: бот ще не знає імені цього героя"
 }

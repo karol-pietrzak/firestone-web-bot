@@ -57,6 +57,7 @@ class EnchantJewels(Task):
     name = "enchant_jewels"
     min_level = 50
     manual = True                      # the War machines tab's button runs it even while it is switched off
+    upgrades = "jewels"                # the page's "Upgrade now" orders this task makes (analytics/enchants.py)
     EVERY = timedelta(hours=3)
     # Settings of other sections this task reads (the scheduler copies them in): the machines' jobs.
     borrows = {"machine_order": ("tasks.war_machine_crews", "machine_order")}
@@ -95,6 +96,29 @@ class EnchantJewels(Task):
         if done:
             report(game, f"[jewels] enchanted {len(done)}: {'; '.join(done)}")
         return later
+
+    def upgrade(self, game: Game, order: dict) -> bool:
+        """Make the one enchant asked for (analytics/enchants.py), whatever the plan would do first."""
+        from firebot_web.analytics import enchants
+        step = enchants.next_step(game.snapshot, "jewels", order["hero"], order["slot"])
+        if step is None or step["from"] != order["from"]:
+            report(game, "[jewels] nothing enchanted: that jewel's level has changed since you asked")
+            return False
+        if not step["hero"]:
+            report(game, "[jewels] nothing enchanted: the bot doesn't know this hero's name yet")
+            return False
+        try:
+            self._open(game)
+            done = self._enchant(game, step)
+        except JewelError as e:
+            report(game, f"[jewels] stopped: {e} ({game.save_shot('jewels')})")
+            return False
+        finally:
+            game.home()
+        if done:
+            report(game, f"[jewels] enchanted as asked: {step['hero']}'s {step['slot'].lower()} "
+                         f"{step['from']}->{step['to']}")
+        return done
 
     # --- the screens ----------------------------------------------------------------------------------------
 

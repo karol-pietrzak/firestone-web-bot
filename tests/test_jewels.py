@@ -114,3 +114,36 @@ def test_a_hero_not_in_the_hall_stops_the_run():
     game = run([[step(0, 6, 1920, hero="Nobody", code=99)]], [])
     assert not [c for c in game.clicks if c[0] == 1177]
     assert any("Nobody not found" in line for line in game.lines)
+
+
+def store(level=6, rarity=4, made=0):
+    data = {"SetHeroesReply": [{"list": [{"code": 5, "jewelsRaw": [{"s": 0, "r": rarity, "e": level}]}]}],
+            "JewelEnchants": [[5, 0]] * made,
+            "CurrenciesLoadReply": [{"curs": [{"c": "19", "t": "Currency", "q": 2000}]}]}
+    return SimpleNamespace(get=data.get)
+
+
+def upgrade(snapshot, replies, level=6):
+    task, game = j.EnchantJewels({"enabled": False}), FakeGame(replies)
+    game.snapshot = snapshot
+    task.plan = lambda game: 1 / 0                            # the plan has no say in an upgrade asked for
+    return task.upgrade(game, {"kind": "jewels", "hero": 5, "slot": 0, "from": level}), game
+
+
+def test_the_next_step_of_one_jewel():
+    from firebot_web.analytics import enchants
+    step = enchants.next_step(store(level=5, made=1), "jewels", 5, 0)      # one enchant since the heroes loaded
+    assert (step["hero"], step["from"], step["cost"], step["have"]) == ("Muriel", 6, 1920, 2000)
+    assert enchants.next_step(store(level=8), "jewels", 5, 0) is None      # its rarity's highest level
+    assert enchants.next_step(store(), "jewels", 5, 3) is None             # no such jewel
+
+
+def test_upgrade_now_makes_that_one_enchant_only():
+    done, game = upgrade(store(), [[5, 0, 7], [5, 0, 8]])
+    assert done and [c for c in game.clicks if c[0] == 1177] == [(1177, 219)]
+    assert any("enchanted as asked" in line for line in game.lines)
+
+
+def test_upgrade_now_does_nothing_when_the_level_has_changed():
+    done, game = upgrade(store(level=6), [[5, 0, 7]], level=5)
+    assert not done and game.clicks == []
