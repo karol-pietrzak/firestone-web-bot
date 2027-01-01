@@ -39,6 +39,6 @@ def test_unlisted_pages_are_built_but_linked_from_nowhere(tmp_path):
 def test_markdown_tables_lists_and_escapes():
     title, body = build.markdown("# A & B\n\n| # | Who |\n|---:|---|\n| 1 | <x> |\n| | **All** |\n\n- one\n  more\n- two")
     assert title == "A & B" and "<h1>A &amp; B</h1>" in body
-    assert '<td class="num">1</td><td>&lt;x&gt;</td>' in body
-    assert '<td class="num"></td><td><strong>All</strong></td>' in body
+    assert '<td class="amount">1</td><td>&lt;x&gt;</td>' in body
+    assert '<td class="amount"></td><td><strong>All</strong></td>' in body
     assert "<li>one more</li><li>two</li>" in body

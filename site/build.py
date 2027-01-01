@@ -54,7 +54,7 @@ def _inline(text: str) -> str:
 def _table(lines: list[str]) -> str:
     """A Markdown table; a column whose rule ends in ":" is right-aligned (numbers)."""
     rows = [[c.strip() for c in line.strip().strip("|").split("|")] for line in lines]
-    css = [' class="num"' if c.endswith(":") else "" for c in rows[1]]
+    css = [' class="amount"' if c.endswith(":") else "" for c in rows[1]]
 
     def row(cells: list[str], tag: str) -> str:
         return "<tr>" + "".join(f"<{tag}{k}>{_inline(c)}</{tag}>" for c, k in zip(cells, css)) + "</tr>"
