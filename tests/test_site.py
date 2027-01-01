@@ -22,3 +22,23 @@ def test_the_build_fills_every_placeholder(tmp_path):
         assert "{{" not in text and "/Users/" not in text
         for src in build._IMG.findall(text):
             assert (page.parent / src).resolve().exists(), src
+
+
+def test_unlisted_pages_are_built_but_linked_from_nowhere(tmp_path):
+    out = tmp_path / "out"
+    build.build(out)
+    names = [p.stem for p in (ROOT / "site/src/unlisted").glob("*.md")]
+    for name in names:
+        text = (out / name / "index.html").read_text(encoding="utf-8")
+        assert "noindex" in text and "{{" not in text
+        for other in out.rglob("*"):
+            if other.suffix in (".html", ".js", ".css") and other.parent.name != name:
+                assert name not in other.read_text(encoding="utf-8"), other
+
+
+def test_markdown_tables_lists_and_escapes():
+    title, body = build.markdown("# A & B\n\n| # | Who |\n|---:|---|\n| 1 | <x> |\n| | **All** |\n\n- one\n  more\n- two")
+    assert title == "A & B" and "<h1>A &amp; B</h1>" in body
+    assert '<td class="num">1</td><td>&lt;x&gt;</td>' in body
+    assert '<td class="num"></td><td><strong>All</strong></td>' in body
+    assert "<li>one more</li><li>two</li>" in body
