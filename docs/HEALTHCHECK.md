@@ -51,6 +51,12 @@ grep -nE "FAILED:|connection problem|recognised at only|Traceback" "$APP/logs/bo
 - `recognised at only X (it needs Y)` means a screen's reference image matches poorly. The closer X is to Y, the
   sooner the tasks that use that screen fail. Below 0.86, treat it as a fault to fix now: compare the screenshot
   with the reference image, which may hold something that changes (a level number did; fixed in 0.62.4).
+  Open the screenshot even when the score is steady, and check it shows the screen that is named: until 0.62.5 a
+  steady `library` 0.878 was the Meteorite tab taken for the Firestone one, and research stood still.
+- `firestone_research` that ends within about 10 seconds with its next run 5 minutes later, several times in a row,
+  means it finds nothing to do on the screen it is on.
+- A task `running` far longer than usual (research takes under a minute) is a fault even with no error line: look at
+  the time of its last `running` line.
 - `[jewels] stopped:` means no enchant was made. Open its screenshot: a tab the bot doesn't open (Hero rarity) means
   the player was clicking at the same time. In `ws-<day>.jsonl`, `"bot": true` only says that a task was running
   then, so the player's own clicks during a task carry it too.
@@ -86,13 +92,11 @@ the known ones below, and say what was not checked.
 
 ## Known findings
 
-Last updated 2026-12-31 (v0.62.4).
+Last updated 2027-01-01 (v0.62.5).
 
 | Since | Finding | Meaning |
 |---|---|---|
-| 2026-12-28 | `library` screen recognised at 0.876-0.878, needs 0.85 | More room than `warfront`; watch for a drop |
 | 2026-12-28 | One failure each of `tavern_beer`, `level_xp` (a screen did not open) and `war_campaign` (game larger than the browser window) | Isolated so far; a repeat of the same one needs a look |
-| 2026-12-30 | `meteorite` screen recognised at 0.851, once | Not a weak reference: the screenshot is the library's Firestone tab, darkened by a window over it. Look again if it repeats |
 | 2026-12-31 | One failure of `alchemist` (screen did not open, the town was still shown) | Worked at its next runs; a repeat needs a look |
 | 2026-12-31 | Research: a free slot took a lower priority because one scan of the tree missed the top one's card | Seen once, lasts until that research ends (about 1.5 hours); no screenshot is kept |
 

@@ -7,6 +7,12 @@ What changed in each version of Firestone Bot. Download the newest from the [rel
 ### Added
 - War machines tab, Jewel upgrades: an "Upgrade now" button beside "can afford". It enchants that one jewel, even when another comes first in the list, and nothing else. It works with the automatic enchanting switched off too.
 
+## 0.62.5 — 2027-01-01
+
+### Fixed
+- Firestone research: when the library opened on the Meteorite tab, the bot could take it for the Firestone tab, find nothing to do and leave, so research waited until you switched the tab yourself. It now sees which tab is open and switches to Firestone.
+- Firestone research: if the connection dropped just as a research started, the bot kept trying other researches for minutes although both slots were busy. It now stops and looks again 5 minutes later.
+
 ## 0.62.4 — 2026-12-30
 
 ### Fixed

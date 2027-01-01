@@ -1005,5 +1005,6 @@
  "Upgrade now makes that one enchant, even out of order.": "Mejorar ahora hace solo ese encantamiento, aunque no sea el siguiente.",
  "enchanted as asked: {0}'s {1} {2}->{3}": "encantado como pediste: {0}, {1} {2}->{3}",
  "nothing enchanted: that jewel's level has changed since you asked": "no se encantó nada: el nivel de esa joya cambió desde que lo pediste",
- "nothing enchanted: the bot doesn't know this hero's name yet": "no se encantó nada: el bot aún no conoce el nombre de este héroe"
+ "nothing enchanted: the bot doesn't know this hero's name yet": "no se encantó nada: el bot aún no conoce el nombre de este héroe",
+ "the game didn't confirm a start: looking again in 5 minutes ({0})": "el juego no confirmó un inicio: vuelvo a mirar en 5 minutos ({0})"
 }
