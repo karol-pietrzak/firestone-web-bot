@@ -289,7 +289,8 @@ turns itself off.
 
 ### Firestone research (library)
 The library has several trees (Tree I, II, III … switched by the arrows at the top); each is wider than
-the screen and scrolls sideways. A talent is locked (grey) until the one before it in the tree reaches a
+the screen and scrolls sideways. The library reopens on the tab used last; the gold ring around a tab's icon says
+which one is open, and on Meteorite the bot presses Firestone first. A talent is locked (grey) until the one before it in the tree reaches a
 level (see the wiki's unlock needs); maxed talents are light blue, running ones gold, researchable ones deep blue with a level bar.
 1. Claim finished research in every slot; use the free speedup on any slot that offers it.
 2. While a research slot is empty (both slots are kept busy):
@@ -308,6 +309,8 @@ level (see the wiki's unlock needs); maxed talents are light blue, running ones 
    2. Otherwise, or when no ranked card is researchable: scroll the tree shown to its left end, then step
       right to its end; take the first researchable talent (left to right, top to bottom) whose preview
       offers the free green Research.
+      A start the game doesn't confirm within 8 s may have worked all the same: try no other card, look again in
+      5 minutes.
    3. If the tree has none, go back to Tree I and try each tree in turn. A tree not unlocked yet answers
       "You need to complete tree … first": close it and stop.
    4. If nothing could be started (everything locked, maxed or running), stop.

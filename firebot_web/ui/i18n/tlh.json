@@ -999,5 +999,6 @@
  "{0}% damage to 3 random enemies": "wej jaghmeyvaD {0}% QIH",
  "{0}% damage to every enemy": "Hoch jaghvaD {0}% QIH",
  "{0}% damage to the enemy it attacks": "jagh HIvbogh {0}% QIH",
- "{0}% damage to the last 2 enemies": "cha' jaghmey QavvaD {0}% QIH"
+ "{0}% damage to the last 2 enemies": "cha' jaghmey QavvaD {0}% QIH",
+ "the game didn't confirm a start: looking again in 5 minutes ({0})": "taghpu' 'e' 'olbe' Quj: 5 tup qaSDI' nejqa' ({0})"
 }

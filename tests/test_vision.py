@@ -498,3 +498,13 @@ def test_void_crystals_read_off_the_hall_of_heroes():
     assert v.read_void_crystals(cv2.imread(str(F / "hall_of_heroes_gear.png"))) == 2860
     assert v.read_void_crystals(cv2.imread(str(F / "main_bells.png"))) is None
     assert v.read_void_crystals(cv2.imread(str(F / "alchemist_free.png"))) is None
+
+
+@pytest.mark.parametrize("shot,screen", [
+    ("research_meteorite_tree4", "meteorite"),     # its panel scored 0.878 as the Firestone tab
+    ("research_meteorite", "meteorite"), ("library", "library"), ("research_tree2", "library"),
+    ("research_tree2_scrolled", "library"), ("research_claim", "library"), ("research_free", "library"),
+    ("research_fading_in", None),                  # the Firestone tab, still dark: wait, it is not Meteorite
+])
+def test_library_tabs_are_told_apart_by_the_selected_ring(shot, screen):
+    assert v.recognise(img(shot)) == screen
