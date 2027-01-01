@@ -1000,5 +1000,11 @@
  "{0}% damage to every enemy": "Hoch jaghvaD {0}% QIH",
  "{0}% damage to the enemy it attacks": "jagh HIvbogh {0}% QIH",
  "{0}% damage to the last 2 enemies": "cha' jaghmey QavvaD {0}% QIH",
+ "Asked": "tlhobpu'",
+ "Upgrade now": "DaH Dub",
+ "Upgrade now makes that one enchant, even out of order.": "Upgrade now: wa' jewel neH Dub, mIw buSbe'.",
+ "enchanted as asked: {0}'s {1} {2}->{3}": "tlhobpu'bogh Dubpu': {0} {1} {2}->{3}",
+ "nothing enchanted: that jewel's level has changed since you asked": "pagh Dubpu': tlhobpu'DI' choHpu' jewel patlh",
+ "nothing enchanted: the bot doesn't know this hero's name yet": "pagh Dubpu': Sub pong Sovbe' bot",
  "the game didn't confirm a start: looking again in 5 minutes ({0})": "taghpu' 'e' 'olbe' Quj: 5 tup qaSDI' nejqa' ({0})"
 }

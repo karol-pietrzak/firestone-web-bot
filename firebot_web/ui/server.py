@@ -7,6 +7,7 @@
   GET  /api/status       task table, level, paused, recent log lines
   POST /api/pause        POST /api/resume
   POST /api/run/<task>   run a task as soon as possible
+  POST /api/upgrade      {kind, hero, slot, from}: make this one upgrade (analytics/enchants.py)
   POST /api/queue        {name, action: at|delay|before|after|hold|release, value}: change when a task runs
   POST /api/open-game    open the bot's Chrome on the game page
   GET  /api/prefs        what the reader picked on the page     POST /api/prefs  {key: value}: keep some of it
@@ -188,6 +189,7 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                     report["crews"] = crews.from_store(store, priority)
                 except Exception as e:   # advice only: the rest of the report still shows
                     report["crews"] = {"ready": False, "reason": f"Could not work out the crews: {e}"}
+                report["upgrades_asked"] = list(control.upgrades)
                 self._json(report)
             else:
                 self._json({"error": "not found"}, 404)
@@ -281,6 +283,17 @@ def make_handler(settings: Settings, control: Control, updater: Updater | None =
                     return
                 control.request_edit(name, action, edit.get("value"))
                 self._json({"queued": [name, action]})
+            elif self.path == "/api/upgrade":
+                from firebot_web.analytics import enchants
+                try:
+                    order = enchants.order(json.loads(body or b"{}"))
+                except ValueError:
+                    order = None
+                if order is None:
+                    self._json({"error": "expected {kind, hero, slot, from}"}, 400)
+                    return
+                control.request_upgrade(order)
+                self._json({"asked": order})
             elif self.path.startswith("/api/run/"):
                 name = self.path.removeprefix("/api/run/")
                 control.request_run(name)

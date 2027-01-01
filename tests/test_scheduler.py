@@ -551,3 +551,32 @@ def test_no_second_reload_on_the_same_stage(setup, monkeypatch):
     g.socket.stage += 1
     s2._watch_progress()
     assert g.reloads == 2
+
+
+def test_an_upgrade_asked_for_goes_to_its_task_even_switched_off(setup):
+    from firebot_web.game import Paused
+    s = setup()
+    task, made = s.tasks[2], []                               # "c", switched off
+    task.upgrades, task.upgrade = "jewels", lambda game, order: made.append(order)
+    order = {"kind": "jewels", "hero": 5, "slot": 0, "from": 6}
+    s.control.paused = True
+    s.control.request_upgrade(order)
+    s.control.request_upgrade(dict(order))                    # pressed twice: once is enough
+    s.step()
+    assert made == [] and s.control.upgrades == [order]       # paused: it waits
+    s.control.paused = False
+    s.step()
+    assert made == [order] and s.control.upgrades == [] and task.runs == 0
+
+    def paused(game, order):
+        raise Paused()
+    task.upgrade = paused
+    s.control.request_upgrade(order)
+    s.step()
+    assert s.control.upgrades == [order]                      # stopped midway: again after Resume
+    task.upgrade = lambda game, order: 1 / 0
+    s.step()
+    assert s.control.upgrades == []                           # failed: reported, not tried for ever
+    s.control.request_upgrade({**order, "kind": "gear"})      # no task for it
+    s.step()
+    assert s.control.upgrades == []

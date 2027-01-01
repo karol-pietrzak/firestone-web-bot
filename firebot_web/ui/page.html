@@ -179,6 +179,8 @@
   table.t td { font-variant-numeric: tabular-nums; font-size: 14px; }
   .tag { font-size: 12px; border: 1px solid var(--line); border-radius: 999px; padding: 1px 8px; color: var(--muted); }
   .tag.ok { color: var(--ok); border-color: var(--ok); }
+  .upnow { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+  button.mini-btn { font-size: 12px; padding: 2px 10px; }
   .gearcell { display: inline-block; min-width: 34px; text-align: center; border-radius: 6px; padding: 1px 4px;
               margin: 1px; font-size: 12.5px; color: #fff; }
   /* Rarity colours sampled from the game's own tiles (2026-12-11): gear and jewels for uncommon..legendary, a
@@ -1749,6 +1751,24 @@ function showUpgrades(r) {
     }));
 }
 
+// One upgrade on request: "can afford" with an "Upgrade now" button. Any list of upgrade steps can use it: `kind`
+// as in analytics/enchants.py, `asked` the orders still waiting. Only an item's next level gets the button.
+function upgradeNow(kind, o, have, isNext, asked) {
+  if (o.cost > (have || 0)) return el('span', {class: 'tag'}, 'need more');
+  const tag = el('span', {class: 'tag' + ' ok'}, 'can afford');
+  if (!isNext) return tag;
+  const order = {kind, hero: o.hero_code, slot: o.slot_index, from: o.from};
+  const waiting = (asked || []).some(a => Object.keys(order).every(k => a[k] === order[k]));
+  const button = el('button', {class: 'mini-btn', onclick: async () => {
+    button.disabled = true;
+    const ok = await fetch('/api/upgrade', {method: 'POST', body: JSON.stringify(order)}).then(x => x.ok, () => false);
+    button.disabled = ok;
+    button.textContent = ok ? 'Asked' : 'Upgrade now';
+  }}, waiting ? 'Asked' : 'Upgrade now');
+  button.disabled = waiting;
+  return el('span', {class: 'upnow'}, tag, button);
+}
+
 function showJewels(r) {
   const plan = r.jewels_plan || [], have = r.jewels_currency, currency = 'jewel dust';
   if (!r.jewels_machines) { $('#wm-jewel-next').replaceChildren(); $('#wm-jewel-note').textContent = ''; $('#wm-jewel-machines').replaceChildren(); return; }
@@ -1780,16 +1800,18 @@ function showJewels(r) {
     ' ', 'A jewel helps only the machine its hero crews.', ' ',
     reach ? `Your ${fmt(have)} ${currency} cover the first ${reach} steps (the # column), best for the dust first.` : '',
     reach ? ' ' : '', '"Can afford" is each enchant on its own, as the green Enchant button in the game shows it.',
+    ' ', 'Upgrade now makes that one enchant, even out of order.',
     r.jewels_note ? ' ' : '', r.jewels_note || '');
   const cards = machines.map(m => {
     const head = row(['#', 'Hero', 'Jewel', 'Item effect', 'Machine stats', jobWord(m), 'Cost', ''], true);
     [3, 5, 6].forEach(c => head.cells[c].classList.add('num'));
-    const table = m.steps.length ? el('table', {class: 't plan'}, head, ...m.steps.map(o => {
+    const table = m.steps.length ? el('table', {class: 't plan'}, head, ...m.steps.map((o, i) => {
+      const isNext = !m.steps.slice(0, i).some(p => p.hero_code === o.hero_code && p.slot_index === o.slot_index);
       const tr = row([String(o.order), o.hero, itemLabel(o),
         `+${fmt(o.effect_from)}% → +${fmt(o.effect_to)}%`, stats(o), `+${fmt(o.gain_pct)}%`,
         fmt(o.cost) + (o.cost_confirmed === false ? ' ?' : ''),
         // On its own: what the game's own green Enchant button says. The # column gives the order to spend in.
-        el('span', {class: 'tag' + (o.cost <= (have || 0) ? ' ok' : '')}, o.cost <= (have || 0) ? 'can afford' : 'need more')]);
+        upgradeNow('jewels', o, have, isNext, r.upgrades_asked)]);
       [3, 5, 6].forEach(c => tr.cells[c].classList.add('num'));
       if (o.cost > (have || 0)) tr.classList.add('later');
       return tr;

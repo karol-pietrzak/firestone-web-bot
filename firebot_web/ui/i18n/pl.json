@@ -1000,5 +1000,11 @@
  "{0}% damage to every enemy": "{0}% obrażeń każdemu wrogowi",
  "{0}% damage to the enemy it attacks": "{0}% obrażeń atakowanemu wrogowi",
  "{0}% damage to the last 2 enemies": "{0}% obrażeń 2 ostatnim wrogom",
+ "Asked": "Zlecono",
+ "Upgrade now": "Ulepsz teraz",
+ "Upgrade now makes that one enchant, even out of order.": "Ulepsz teraz robi tylko to jedno zaklęcie, nawet poza kolejnością.",
+ "enchanted as asked: {0}'s {1} {2}->{3}": "zaklęto na życzenie: {0}, {1} {2}->{3}",
+ "nothing enchanted: that jewel's level has changed since you asked": "nic nie zaklęto: poziom tego klejnotu zmienił się od zlecenia",
+ "nothing enchanted: the bot doesn't know this hero's name yet": "nic nie zaklęto: bot nie zna jeszcze imienia tego bohatera",
  "the game didn't confirm a start: looking again in 5 minutes ({0})": "gra nie potwierdziła startu: sprawdzę ponownie za 5 minut ({0})"
 }

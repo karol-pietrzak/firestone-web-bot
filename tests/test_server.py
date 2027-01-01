@@ -81,3 +81,12 @@ def test_rejects_dns_rebinding_and_form_posts(running):
     # A plain HTML form post can't send JSON.
     assert call(base + "/api/config", {"bot": {}}, {"Content-Type": "text/plain"})[0] == 415
     assert call(base + "/api/status", headers={"Host": f"localhost:{port}"})[0] == 200
+
+
+def test_upgrade_one_item(running):
+    base, control, _ = running
+    order = {"kind": "jewels", "hero": 5, "slot": 0, "from": 6}
+    assert call(base + "/api/upgrade", order)[0] == 200 and control.upgrades == [order]
+    for bad in ({**order, "kind": "gold"}, {**order, "slot": 9}, {"kind": "jewels"}, {**order, "hero": "x"}, []):
+        assert call(base + "/api/upgrade", bad)[0] == 400
+    assert control.upgrades == [order]

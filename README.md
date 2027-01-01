@@ -83,7 +83,7 @@ level unlocks it in the game ([level table](RULES.md#level-requirements)).
 | Campaign | Every 3 hours tries the next campaign mission of each difficulty (easy, normal, hard, any new one). Up to 3 losses in a row each (setting). Win: on to the next mission. 0% chance to win: not fought. Result comes from the server's battle data |
 | Warfront loot | Claims campaign loot when ready |
 | Adjust crews | Puts heroes on war machines as the crew advice says, by your machine priority, checked against the game's save (off by default; **Apply best crews now** on the War machines tab does it once). *Choose the machines too*: first swaps a squad machine for a clearly stronger owned one of the same kind |
-| Enchant jewels | Spends jewel dust on planned jewel enchants, best value first. Next one too dear: saves up, no lesser buys. Each enchant checked against the on-screen price and confirmed by the game (off by default; **Enchant now** does it once) |
+| Enchant jewels | Spends jewel dust on planned jewel enchants, best value first. Next one too dear: saves up, no lesser buys. Each enchant checked against the on-screen price and confirmed by the game (off by default; **Enchant now** does it once, **Upgrade now** beside a jewel does only that one) |
 
 **Runs and heroes**
 
@@ -118,7 +118,7 @@ after a game reload.
 - **Knowledge:** every beast, ancient artifact, hero, war machine, map mission, map rank and campaign unlock the
   bot knows (community wiki). Search, *only what I own*.
 - **War machines:** **machine priority** (order and a job each: Damage or Sustain), crews now versus best crews
-  for your jewels (**Apply best crews now**), chance to win the next campaign missions, upgrades that help most, next jewel enchants per machine (**Enchant now**).
+  for your jewels (**Apply best crews now**), chance to win the next campaign missions, upgrades that help most, next jewel enchants per machine (**Enchant now**, or **Upgrade now** for one jewel).
 - **Settings:** each task on or off, with its options. Saves as you go (switches and lists at once, numbers on
   leaving the box). One tab per group (general, missions and timers, daily and free rewards, war machines, run
   and heroes), each showing how many tasks are on. **General**: language, number format, update checks, "Wait
@@ -177,7 +177,7 @@ First machine picks its crew first. Percentage = measured strength.
 
 ![Jewel upgrades: each war machine's job, crew, crew bonuses and best next jewel enchants](docs/screenshots/next-upgrades-jewels.png)
 **War machines → Jewel upgrades**, per machine: job, crew and crew bonuses, jewels that help the job, best next
-jewel enchants, and "can afford" as the game's green Enchant button shows it.
+jewel enchants, and "can afford" as the game's green Enchant button shows it. **Upgrade now**: that one jewel, out of order too.
 
 ![War machine crews: the crew now and the best crew for your jewels](docs/screenshots/crews.png)
 **War machines → War machine crews**: each machine's crew now and the best one for your jewels and priority.

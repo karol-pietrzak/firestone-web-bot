@@ -2,6 +2,11 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.63.0 — 2026-12-31
+
+### Added
+- War machines tab, Jewel upgrades: an "Upgrade now" button beside "can afford". It enchants that one jewel, even when another comes first in the list, and nothing else. It works with the automatic enchanting switched off too.
+
 ## 0.62.5 — 2027-01-01
 
 ### Fixed
