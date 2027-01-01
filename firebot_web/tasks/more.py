@@ -262,6 +262,10 @@ class Alchemist(Task):
             game.back_to("alchemist")
 
 
+class StartNotConfirmed(Exception):
+    """A research start was pressed and the game didn't answer: it may have started all the same."""
+
+
 class FirestoneResearch(Task):
     """Claims finished research, then fills both slots with talents.
 
@@ -295,7 +299,14 @@ class FirestoneResearch(Task):
         click_green(game, self.SLOTS_AREA, limit=4, screen="library")   # Claim
         self._free_speedups(game)
         click_green(game, self.SLOTS_AREA, limit=4, screen="library")   # Claim what that finished
-        self._fill_slots(game)
+        try:
+            self._fill_slots(game)
+        except StartNotConfirmed:
+            # Another card must not be tried: the slot may be taken by now (2026-12-31: the connection dropped
+            # right after a start that worked, and the bot tried every card for 8 minutes with both slots busy).
+            report(game, f"[research] the game didn't confirm a start: looking again in 5 minutes "
+                         f"({game.save_shot('research-not-confirmed')})")
+            return datetime.now() + timedelta(minutes=5)
         img = game.shot()
         timers = [v.read_duration(img, rect) for rect in self.SLOT_TIMERS]
         soonest = earliest(*timers)
@@ -411,18 +422,20 @@ class FirestoneResearch(Task):
 
     def _research(self, game: Game, node: tuple[int, int]) -> bool:
         game.click(node, wait=1.5)
-        started = False
+        started = pressed = False
         if v.is_green(game.shot(), self.PREVIEW_RESEARCH):
             x1, y1, x2, y2 = self.PREVIEW_RESEARCH
             sent = time.time()
             game.click(((x1 + x2) // 2, (y1 + y2) // 2), wait=1.0)
-            reply = game.wait_for_message("StartFirestoneResearchReply", since=sent)
-            started = reply is not None
+            reply = game.wait_for_message("StartFirestoneResearchReply", since=sent, timeout=8)
+            pressed, started = True, reply is not None
             try:
                 self.last_kind = int(reply.data[1]) if reply is not None else None   # [slot, kind, start, start]
             except (AttributeError, IndexError, TypeError, ValueError):
                 self.last_kind = None
         game.back_to("library")
+        if pressed and not started:
+            raise StartNotConfirmed
         return started
 
 

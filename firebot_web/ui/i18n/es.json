@@ -999,5 +999,6 @@
  "{0}% damage to 3 random enemies": "{0}% de daño a 3 enemigos al azar",
  "{0}% damage to every enemy": "{0}% de daño a todos los enemigos",
  "{0}% damage to the enemy it attacks": "{0}% de daño al enemigo que ataca",
- "{0}% damage to the last 2 enemies": "{0}% de daño a los 2 últimos enemigos"
+ "{0}% damage to the last 2 enemies": "{0}% de daño a los 2 últimos enemigos",
+ "the game didn't confirm a start: looking again in 5 minutes ({0})": "el juego no confirmó un inicio: vuelvo a mirar en 5 minutos ({0})"
 }

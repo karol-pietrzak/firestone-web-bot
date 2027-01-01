@@ -124,11 +124,31 @@ MAP_CLOSE = (1227, 40)        # the map's own large X; a popup over the map has 
 PREVIEW_CLOSE = (1023, 148)   # a mission preview's X
 
 
+# The library's two tabs are the same side panel; only the gold ring around the selected tab's icon tells them
+# apart. The panel's picture alone scored 0.878 as Firestone and 0.890 as Meteorite with the Meteorite tab open
+# (2026-12-29 to 2027-01-01), so the bot stayed there and left the Firestone research waiting.
+LIBRARY_TABS = {"meteorite": (1207, 301), "library": (1207, 418)}     # each tab's icon centre
+
+
+def library_tab(img: np.ndarray) -> str:
+    """Which of the library's tabs is selected, on a picture already known to show the library."""
+    def gold(centre: tuple[int, int]) -> float:
+        cx, cy = centre
+        box = cv2.cvtColor(img[cy - 38:cy + 39, cx - 38:cx + 39], cv2.COLOR_BGR2HSV)
+        yy, xx = np.mgrid[-38:39, -38:39]
+        r = np.hypot(xx, yy)
+        ring = box[(r > 31) & (r < 37)]
+        return float(((ring[:, 0] >= 10) & (ring[:, 0] <= 30) & (ring[:, 1] > 100)).mean())
+    return max(LIBRARY_TABS, key=lambda tab: gold(LIBRARY_TABS[tab]))
+
+
 def recognise(img: np.ndarray) -> str | None:
     """Which known screen is showing, or None."""
     for screen in SCREEN_ORDER:
         best = max(match(img, f"screen_{name}")[0] for name in (screen, *ALTERNATES.get(screen, ())))
         if best >= MATCH_THRESHOLD:
+            if screen in LIBRARY_TABS and library_tab(img) != screen:
+                continue
             if best < WEAK_SCORE and screen not in _weak:
                 _weak[screen] = (best, img.copy())
             return _popup_over_map(img) if screen == "map" else screen

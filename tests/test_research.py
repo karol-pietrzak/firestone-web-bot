@@ -121,3 +121,34 @@ def test_unknown_kinds_are_learned_from_a_card_read_by_name(tmp_path, monkeypatc
     assert not research.learn(t, 0, 99)                       # Guardian Power has its number already
     levels = [24, 25, 17, 16, 15, 9, 12, 7, 1, 1] + [0] * 6
     assert research.current_levels(t, levels, {27: 3})[8] == 4
+
+
+def research_game(monkeypatch, reply):
+    """A game whose research preview always shows a green Research button; starts are answered with `reply`."""
+    monkeypatch.setattr(more.v, "is_green", lambda img, rect: True)
+    monkeypatch.setattr(more.v, "has", lambda img, name, region=None: name == "research_select")
+    monkeypatch.setattr(more, "click_green", lambda *a, **k: 0)
+    monkeypatch.setattr(more, "available_talents", lambda img, area: sorted(CARDS))
+    monkeypatch.setattr(more, "same_view", lambda a, b, rect: True)
+    monkeypatch.setattr(FirestoneResearch, "_free_speedups", lambda self, game: None)
+    game = SimpleNamespace(clicks=[], said=[], socket=None, go=lambda name: None, drag=lambda *a, **k: None,
+                           shot=lambda: np.zeros((720, 1280, 3), np.uint8), back_to=lambda name: True,
+                           save_shot=lambda label: label, wait_for_message=lambda *a, **k: reply)
+    game.click = lambda point, wait=None: game.clicks.append(point)
+    game.say = game.said.append
+    return game
+
+
+def test_a_start_without_an_answer_tries_no_other_card(monkeypatch):
+    from datetime import datetime, timedelta
+    game = research_game(monkeypatch, reply=None)
+    due = FirestoneResearch({}).run(game)
+    assert len(game.clicks) == 2                                    # one card, its Research button, nothing more
+    assert timedelta(minutes=4) < due - datetime.now() <= timedelta(minutes=5)
+    assert "didn't confirm" in game.said[0]
+
+
+def test_an_answered_start_fills_the_slot(monkeypatch):
+    game = research_game(monkeypatch, reply=SimpleNamespace(data=[0, 6, 1, 1]))
+    FirestoneResearch({})._fill_slots(game)
+    assert len(game.clicks) == 4 and not game.said                  # both slots: a card and its button each

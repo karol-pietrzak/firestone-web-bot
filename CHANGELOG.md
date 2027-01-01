@@ -2,6 +2,12 @@
 
 What changed in each version of Firestone Bot. Download the newest from the [releases page](https://github.com/karol-pietrzak/firestone-web-bot/releases).
 
+## 0.62.5 — 2027-01-01
+
+### Fixed
+- Firestone research: when the library opened on the Meteorite tab, the bot could take it for the Firestone tab, find nothing to do and leave, so research waited until you switched the tab yourself. It now sees which tab is open and switches to Firestone.
+- Firestone research: if the connection dropped just as a research started, the bot kept trying other researches for minutes although both slots were busy. It now stops and looks again 5 minutes later.
+
 ## 0.62.4 — 2026-12-30
 
 ### Fixed

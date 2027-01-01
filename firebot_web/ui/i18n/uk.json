@@ -999,5 +999,6 @@
  "{0}% damage to 3 random enemies": "{0}% шкоди 3 випадковим ворогам",
  "{0}% damage to every enemy": "{0}% шкоди кожному ворогові",
  "{0}% damage to the enemy it attacks": "{0}% шкоди ворогові, якого атакує",
- "{0}% damage to the last 2 enemies": "{0}% шкоди 2 останнім ворогам"
+ "{0}% damage to the last 2 enemies": "{0}% шкоди 2 останнім ворогам",
+ "the game didn't confirm a start: looking again in 5 minutes ({0})": "гра не підтвердила запуск: перевірю знову за 5 хвилин ({0})"
 }
